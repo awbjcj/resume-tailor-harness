@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import os
 import random
@@ -891,6 +892,10 @@ class UnparsedAgentOutput(TypeError):
     """
 
 
+class AgentRunFailed(UnparsedAgentOutput):
+    """An errored run, compatible with existing unusable-output handlers."""
+
+
 #: Where a provider adapter records "this response did not finish". Rides
 #: agno's own ``ModelResponse.provider_data``, which ``agent/_response.py``
 #: copies onto ``RunOutput.model_provider_data`` -- the only channel that
@@ -976,11 +981,11 @@ def expect_schema(result: Any, schema: type[_SchemaT], *, source: str) -> _Schem
     The single seam every structured-output call site should use, so a parse
     failure is diagnosable from the error alone instead of needing a redeploy.
     """
+    _raise_failed_run(result, source=source)
     content = getattr(result, "content", None)
     data = getattr(result, "model_provider_data", None)
     if (
         isinstance(content, schema)
-        and not _run_failed(result)
         and _incomplete_detail(result) is None
         and not (isinstance(data, dict) and data.get("structured_output_error"))
     ):
@@ -1000,6 +1005,32 @@ def _run_failed(result: Any) -> bool:
     """
     status = getattr(result, "status", None)
     return str(getattr(status, "value", status) or "").casefold() == "error"
+
+
+def _raise_failed_run(result: Any, *, source: str) -> None:
+    if not _run_failed(result):
+        return
+    content = getattr(result, "content", None)
+    headline = f"The {source} agent run failed"
+    if isinstance(content, str) and content.lstrip().startswith("{"):
+        try:
+            error = value(json.loads(content), "error")
+        except (ValueError, RecursionError):
+            error = None
+        message = value(error, "message")
+        if (
+            value(error, "code") == 404
+            and value(error, "status") == "NOT_FOUND"
+            and isinstance(message, str)
+            and message.endswith("is not supported by any configured account in this group")
+        ):
+            headline = (
+                f"The {source} agent could not use the selected model (HTTP 404). "
+                f"{_preview(message)}. Choose a model supported by the active Sub2API "
+                "group or configure a group account that serves the selected model."
+            )
+            content = None
+    raise AgentRunFailed(_describe_unparsed(result, content, headline))
 
 
 def expect_text(result: Any, *, source: str) -> str:
@@ -1027,11 +1058,11 @@ def expect_text(result: Any, *, source: str) -> str:
     non-empty ``str`` on a run the provider reports as successful. It passed
     both checks above and reached the caller as a whole answer.
     """
+    _raise_failed_run(result, source=source)
     content = getattr(result, "content", None)
     truncated = _incomplete_detail(result) is not None
     if (
         not truncated
-        and not _run_failed(result)
         and isinstance(content, str)
         and content.strip()
     ):
@@ -1039,7 +1070,7 @@ def expect_text(result: Any, *, source: str) -> str:
     if truncated:
         reason = "cut off before finishing"
     else:
-        reason = "run failed" if _run_failed(result) else "no usable text"
+        reason = "no usable text"
     headline = (
         f"Expected prose from {source} agent, got {type(content).__name__} ({reason})"
     )
