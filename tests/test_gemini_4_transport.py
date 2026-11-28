@@ -2,13 +2,22 @@
 
 import json
 
+from agno.agent import Agent
 from agno.models.message import Message
 import httpx
 from pydantic import BaseModel
 import pytest
 
 from resume_tailor_harness.config import Settings
-from resume_tailor_harness.llm_runner import build_model, build_search_equipped
+from resume_tailor_harness.llm_runner import (
+    AgentRunFailed,
+    AgentRunner,
+    build_model,
+    build_search_equipped,
+    expect_schema,
+    retry_kwargs,
+)
+from resume_tailor_harness.models.resume import ResumeContent
 
 
 class Report(BaseModel):
@@ -22,6 +31,52 @@ def isolate_google_routing_environment(monkeypatch):
         "GOOGLE_GENAI_USE_ENTERPRISE",
     ):
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.mark.asyncio
+async def test_tailor_reports_sub2api_model_rejection_without_retrying():
+    model_name = "gemini-4-neon"
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        gemini_route_mode="subscription",
+        sub2api_base_url="https://gateway.invalid",
+        sub2api_gemini_key="offline-gateway-key",
+        llm_retries=2,
+    )
+    model = build_model(f"gemini:{model_name}", settings=settings)
+    requests = []
+
+    def respond(request):
+        requests.append(request)
+        return httpx.Response(
+            404,
+            json={"error": {
+                "code": 404,
+                "message": (
+                    f'Model "{model_name}" is not supported by any configured account in this group'
+                ),
+                "status": "NOT_FOUND",
+            }},
+        )
+
+    model.client_params["http_options"]["async_client_args"] = {
+        "transport": httpx.MockTransport(respond)
+    }
+    runner = AgentRunner(
+        Agent(model=model, output_schema=ResumeContent, telemetry=False, **retry_kwargs()),
+        settings=settings,
+    )
+    try:
+        result = await runner.arun("Tailor a résumé from synthetic evidence.")
+        assert len(requests) == 1
+        assert requests[0].url.path == f"/v1beta/models/{model_name}:generateContent"
+        with pytest.raises(AgentRunFailed, match="HTTP 404") as error:
+            expect_schema(result, ResumeContent, source="tailor")
+        assert 'Model "gemini-4-neon"' in str(error.value)
+        assert "Sub2API group" in str(error.value)
+        assert "Expected ResumeContent" not in str(error.value)
+    finally:
+        await runner.aclose()
 
 
 @pytest.mark.parametrize("api_version", [None, "v1", "beta"])
