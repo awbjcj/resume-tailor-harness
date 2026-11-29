@@ -1,9 +1,9 @@
 # Official interview voice and OpenAI credit accounting
 
-Official voice is off by default. It records a bounded clip, transcribes it,
-and places the text in the answer editor. A candidate can edit the text and
-must send it explicitly. Interview scoring and run history still use the normal
-text interview flow. If voice is unavailable, typing remains available.
+Voice recording is off by default. When it's available in a mock interview,
+choose **Record answer** and speak for up to two minutes. Stop to turn the
+recording into text. Read it, fix any mistakes, then send your answer. The app
+scores and saves it like a typed answer. You can type whenever you prefer.
 
 ## Configure the actual credit period
 

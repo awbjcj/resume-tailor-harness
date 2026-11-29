@@ -184,7 +184,7 @@ test("several recent runs use the full dashboard width beneath status", async ({
   await page.goto("/");
   const status = page.getByRole("complementary", { name: "System status" });
   const recentRuns = page.getByRole("region", { name: "Recent runs" });
-  await expect(status.getByText("All sources are healthy.")).toBeVisible();
+  await expect(status.getByText("All job sources are working.")).toBeVisible();
   await expect(recentRuns.getByRole("button", { name: "View logs" })).toHaveCount(4);
 
   for (const width of [320, 768, 1024, 1440]) {
@@ -259,7 +259,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByText("Imported source documents", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Clear operation history" }).click();
     await page.getByRole("button", { name: "Clear history", exact: true }).click();
-    await expect(page.getByText("No completed operations in your history.")).toBeVisible();
+    await expect(page.getByText("No finished tasks yet.")).toBeVisible();
     await page.getByRole("button", { name: /Notifications/ }).click();
     await expect(page.getByText("Discovery succeeded")).toBeVisible();
     await page.getByRole("button", { name: "Clear run history", exact: true }).click();

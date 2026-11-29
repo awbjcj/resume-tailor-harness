@@ -52,7 +52,7 @@ export function RenderingSettingsPage() {
   if (!draft) return <SettingsPage title="Rendering" loading={!error} error={error} onRetry={refetch} />;
 
   return (
-    <SettingsPage title="Rendering" error={error} onRetry={refetch} description="Choose a resume layout and page length. Template uploads apply immediately; save layout options together below." actions={
+    <SettingsPage title="Rendering" error={error} onRetry={refetch} description="Choose how your resume looks and how many pages it can use. Uploads take effect right away. Save layout changes below." actions={
         <ResetSectionButton
           sectionId="render"
           onReset={() => setDraft(null)}
@@ -146,7 +146,7 @@ export function RenderingSettingsPage() {
               sectionId="templates"
               label="Custom resume templates"
               buttonLabel="Reset custom templates"
-              note="This deletes every custom template you uploaded; the bundled templates remain."
+              note="This deletes all templates you uploaded. The app keeps its built-in templates."
             />
           </div>
           <Input
@@ -192,7 +192,7 @@ export function RenderingSettingsPage() {
       </FieldGroup>
 
       <p className="text-sm text-muted-foreground">
-        Rendered PDFs are stored in your workspace and downloaded from each job&apos;s page.
+        Your workspace keeps the PDFs you make. Open a job to download them.
       </p>
       <SaveBar
         dirty={dirty}

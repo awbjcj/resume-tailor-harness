@@ -1,8 +1,11 @@
 # Workflow continuation
 
-The workspace carries the Job, chosen materials, reviewed evidence, and original
-destination through preparation and recovery. It never treats preparation as
-submission or a saved source as an incorporated profile fact.
+The dashboard links to your next step for each job. When you return to an
+application, you can see which resume and other files you picked. Record the
+application once you know it was sent.
+
+If a profile update stops halfway through, open the coaching session to try
+again. A source file can be saved before its facts are ready to use.
 
 ## Shared contracts
 

@@ -19,11 +19,11 @@ type PruneDoc = paths["/api/config/prune"]["get"]["responses"][200]["content"]["
 
 const RULES: { key: "enableRejected" | "enableLowFit" | "enableStale"; label: string; help: string }[] = [
   { key: "enableRejected", label: "Archive rejected jobs",
-    help: "Jobs the discovery filter already rejected" },
+    help: "Jobs that did not pass your search filters" },
   { key: "enableLowFit", label: "Archive low-fit jobs",
-    help: "Scored jobs below the fit threshold" },
+    help: "Jobs with a match score below your limit" },
   { key: "enableStale", label: "Archive stale jobs",
-    help: "Postings older than the stale window" },
+    help: "Jobs posted more than this many days ago. If the date is missing, count from when the job was added." },
 ];
 
 export function PruningSettingsPage() {
@@ -36,10 +36,10 @@ export function PruningSettingsPage() {
     setDraft({ ...draft, [key]: Number(e.target.value || 0) });
 
   return (
-    <SettingsPage title="Pruning" error={error} onRetry={refetch} description="Keep your job list focused with archive rules and a separate retention policy."
+    <SettingsPage title="Pruning" error={error} onRetry={refetch} description="Choose when to hide old jobs and when to delete them for good."
       actions={<ResetSectionButton sectionId="prune" label="Pruning" onReset={() => setDraft(null)} />}>
       <FieldSet disabled={save.isPending} className="gap-7">
-      <SettingsSection title="Archive rules" description="You can restore archived jobs. Jobs with progress are not archived.">
+      <SettingsSection title="Archive rules" description="You can bring back archived jobs. Jobs you've worked on are kept out of automatic archiving.">
       <FieldGroup>
         <div className="grid grid-cols-1 gap-4 @lg/settings:grid-cols-2">
           <Field>
@@ -66,9 +66,9 @@ export function PruningSettingsPage() {
         ))}
       </FieldGroup>
       </SettingsSection>
-      <SettingsSection title="Archived job retention" description="This controls permanent deletion after archiving. Deleted jobs cannot be restored.">
+      <SettingsSection title="Archived job retention" description="Choose how long to keep archived jobs. After that, cleanup can permanently delete jobs with no saved progress.">
         <Field className="max-w-sm">
-          <FieldLabel htmlFor="retentionDays">Delete archived after (days)</FieldLabel>
+          <FieldLabel htmlFor="retentionDays">Days to keep archived jobs</FieldLabel>
           <Input id="retentionDays" type="number" min={0} value={draft.retentionDays} onChange={setNum("retentionDays")} />
         </Field>
       </SettingsSection>

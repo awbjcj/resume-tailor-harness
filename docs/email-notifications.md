@@ -1,22 +1,21 @@
 # Email notifications
 
-To connect inboxes for analysis, see [Email provider connections](mailbox-connections.md).
-Manage Gmail, Outlook/Microsoft 365, and custom IMAP accounts on the same page
-as notification preferences. Connecting an inbox does not change the platform's
-provider for sending digests or account notices.
+Go to **Settings → Email & notifications** to choose which job-search emails
+you want and where to receive them. You can also connect an inbox on this page.
+The app sends its updates through its own mail provider. See
+[Email provider connections](mailbox-connections.md) for inbox setup.
 
-Email subjects and bodies follow the language selected in the dashboard
-(English or Simplified Chinese). The dashboard saves that selection to the
-account when opened and when the language changes, so background digests and
-account notices use it too. Existing accounts default to English until their
-dashboard language is saved. Verification and password-reset emails use the
-same account preference; registration codes use the language of the registration
-page. Names, job titles and user-written reasons stay as entered. A delivery
-already attempted keeps its rendered payload for retries and provider idempotency.
-The notification settings, verification errors, and public unsubscribe pages
-also use the selected interface language. There is no separate email-language
-setting. Account notices waiting for their first delivery use the recipient's
-latest saved choice; deletion notices retain that choice after account removal.
+The app writes emails in the language you pick on the dashboard, English or
+Simplified Chinese. It saves your choice when you open the dashboard or change
+languages. Existing accounts use English until the app saves a choice.
+Registration codes use the language of the registration page. Verification
+and password-reset messages use your saved account language.
+
+Names, job titles, and text you write stay as you entered them. The notification
+settings, verification errors, and unsubscribe pages also follow the selected
+language. The app uses your latest choice the first time it sends an account
+notice and keeps that choice for account deletion notices. If an email needs
+another delivery attempt, the app reuses the version it already prepared.
 
 ## Account activity notices
 
@@ -73,11 +72,10 @@ the worker with the configured mail provider.
 
 ## Optional job-search digests
 
-Gmail connection, manual sync, and optional OAuth client settings share this page.
-Job-search digests do not require a Gmail connection.
-
-Open **Settings → Email & notifications** (`/settings/notifications`) to enter a recipient address, opt in,
-choose **Daily**, **Weekly**, or **Every 30 days**, and select digest topics:
+You can receive summaries at any email address, even without connecting Gmail.
+Open **Settings → Email & notifications** (`/settings/notifications`). Enter
+the address, turn on emails, pick **Daily**, **Weekly**, or **Every 30 days**,
+and choose what to include.
 
 - **Jobs awaiting review:** the active shortlist count and up to ten recent jobs.
 - **Job-search statistics:** active jobs, submitted applications, applications in
@@ -100,9 +98,8 @@ Delivery starts one full selected interval after verification. Frequency changes
 and opting back in restart that interval; previously verified unchanged addresses
 do not need another code. The server checks due work once per minute while it is
 running. Missed intervals produce one digest after restart, not a catch-up burst.
-Empty digests are skipped unless statistics are enabled. Times are stored in UTC
-and displayed in the browser's local time. Emails are currently in English; the
-settings page supports English and Chinese.
+The app skips empty digests unless you asked for statistics. It saves times in
+UTC and shows them in your browser's local time.
 
 **Turn off email notifications** stops future digests immediately. Each digest
 also includes a public unsubscribe link and one-click unsubscribe headers. Opening

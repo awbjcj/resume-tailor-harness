@@ -56,7 +56,7 @@ describe("interview voice recording", () => {
     const send = vi.fn();
     render(<Composer send={send} />, { wrapper: Wrapper });
     await userEvent.click(await screen.findByRole("button", { name: /record answer/i }));
-    await userEvent.click(await screen.findByRole("button", { name: /stop and transcribe/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /stop and turn into text/i }));
     const input = await screen.findByRole("textbox", { name: /your answer/i });
     await waitFor(() => expect(input).toHaveValue("original answer"));
     expect(send).not.toHaveBeenCalled();
@@ -83,7 +83,7 @@ describe("interview voice recording", () => {
     });
     render(<Composer send={vi.fn()} />, { wrapper: Wrapper });
     await userEvent.click(await screen.findByRole("button", { name: /record answer/i }));
-    await userEvent.click(await screen.findByRole("button", { name: /stop and transcribe/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /stop and turn into text/i }));
     await userEvent.click(await screen.findByRole("button", { name: /try again/i }));
     await screen.findByDisplayValue("recovered");
     const uploads = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith("/official"));
@@ -99,7 +99,7 @@ describe("interview voice recording", () => {
     });
     render(<Composer send={vi.fn()} />, { wrapper: Wrapper });
     await userEvent.click(await screen.findByRole("button", { name: /record answer/i }));
-    await userEvent.click(await screen.findByRole("button", { name: /stop and transcribe/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /stop and turn into text/i }));
     const upload = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/official"));
     await userEvent.click(await screen.findByRole("button", { name: /cancel/i }));
     await act(async () => finish({ ok: true, json: async () => ({ text: "late", billingPending: false }) } as Response));
@@ -122,7 +122,7 @@ describe("interview voice recording", () => {
     const record = await screen.findByRole("button", { name: /record answer/i });
     vi.useFakeTimers();
     await act(async () => { fireEvent.click(record); await Promise.resolve(); });
-    expect(screen.getByRole("button", { name: /stop and transcribe/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /stop and turn into text/i })).toBeInTheDocument();
     await act(async () => { vi.advanceTimersByTime(120_000); await Promise.resolve(); });
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/official"))).toBe(true);
   });

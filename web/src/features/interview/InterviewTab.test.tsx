@@ -42,7 +42,7 @@ describe("InterviewTab", () => {
   it("disables start with a hint when no resume versions exist", () => {
     renderTab({ versions: [] });
     expect(screen.getByRole("button", { name: /start mock interview/i })).toBeDisabled();
-    expect(screen.getByText(/tailor a resume first/i)).toBeInTheDocument();
+    expect(screen.getByText(/make a resume for this job first/i)).toBeInTheDocument();
   });
 
   it("disables start when the job has no JD", () => {
@@ -112,8 +112,8 @@ describe("InterviewTab", () => {
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/interview?session=s2");
     expect(screen.getByText("Resume")).toBeInTheDocument();
-    expect(screen.getAllByText(/In progress/i)).toHaveLength(2);
+    expect(screen.getByText(/In progress/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /start mock interview/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/interview for this job is in progress/i)).toBeInTheDocument();
+    expect(screen.getByText(/you already started an interview for this job/i)).toBeInTheDocument();
   });
 });

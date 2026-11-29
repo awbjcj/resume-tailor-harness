@@ -58,12 +58,12 @@ export function KeysSettingsPage() {
     secret.key !== "googleOauthClientId" && secret.key !== "googleOauthClientSecret");
 
   return (
-    <SettingsPage title="API keys & models" error={error} onRetry={() => Promise.all([secrets.refetch(), models.refetch()])} description="Connect your AI providers, then choose the models used by each tier.">
-      <SettingsSection title="AI provider keys" description="Keys save individually. Saved keys show only their last four characters.">
+    <SettingsPage title="API keys & models" error={error} onRetry={() => Promise.all([secrets.refetch(), models.refetch()])} description="Connect an AI provider, then pick a model for each price tier.">
+      <SettingsSection title="AI provider keys" description="Save each key on its own. After saving, you'll only see its last four characters.">
         <SecretsForm statuses={secrets.data.filter((secret) => AI_KEYS.has(secret.key))} saving={saveSecrets.isPending}
           onSave={(patch) => saveSecrets.mutateAsync(patch)} />
       </SettingsSection>
-      <SettingsSection title="Model tiers" description="Choose a model for each tier. Save these changes together below.">
+      <SettingsSection title="Model tiers" description="Pick a model for each tier, then save all your model choices below.">
         <FieldSet disabled={saveModels.isPending}>
         <FieldGroup className="gap-6">
           {MODEL_FIELDS.map((f) => {
@@ -104,7 +104,7 @@ export function KeysSettingsPage() {
         </FieldGroup>
         </FieldSet>
       </SettingsSection>
-      {serviceKeys.length > 0 && <SettingsSection title="Discovery & service access" description="These credentials connect job sources and supporting services. Each key saves individually.">
+      {serviceKeys.length > 0 && <SettingsSection title="Discovery & service access" description="Use these keys to connect job sites and other services. Save each key on its own.">
         <SecretsForm statuses={serviceKeys} saving={saveSecrets.isPending} onSave={(patch) => saveSecrets.mutateAsync(patch)} />
       </SettingsSection>}
       <SaveBar dirty={dirty} saving={saveModels.isPending} canSave={MODEL_FIELDS.every((field) => draft[field.key].trim().length > 0)}

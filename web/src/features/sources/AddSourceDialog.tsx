@@ -61,8 +61,7 @@ export function AddSourceDialog() {
         <DialogHeader>
           <DialogTitle>Connect a job source</DialogTitle>
           <DialogDescription>
-            Choose the hiring platform, verify the live board, then add it to
-            discovery.
+            Choose the hiring platform and check the job page. Then save it as a source.
           </DialogDescription>
         </DialogHeader>
 
@@ -97,7 +96,7 @@ export function AddSourceDialog() {
         {preview && !preview.ok ? (
           <Alert variant="destructive">
             <PlugZap aria-hidden="true" />
-            <AlertTitle>Could not verify this source</AlertTitle>
+            <AlertTitle>Could not check this source</AlertTitle>
             <AlertDescription>{preview.error}</AlertDescription>
           </Alert>
         ) : null}

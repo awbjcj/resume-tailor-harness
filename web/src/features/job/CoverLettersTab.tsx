@@ -63,8 +63,7 @@ export function CoverLettersTab({
           <li className="rounded-xl border border-dashed bg-muted/20 p-6 text-center">
             <p className="text-sm font-medium">No cover letter yet</p>
             <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-muted-foreground">
-              Draft one from your profile facts and this job description. You can
-              revise it afterwards.
+              Use your profile and the job description to write a cover letter. You can edit the draft later.
             </p>
             <Button
               className="mt-4"

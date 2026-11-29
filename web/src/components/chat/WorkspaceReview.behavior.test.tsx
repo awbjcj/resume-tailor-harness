@@ -78,7 +78,7 @@ describe("workspace review interactions", () => {
     render(<WorkspaceReview surface="coach" sessionId="s1" />, { wrapper: withQueryClient });
     await user.click(await screen.findByRole("checkbox", { name: /Add note.*#2/ }));
     await user.click(screen.getByRole("button", { name: "Approve and save" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Ask the agent for a new preview");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ask the assistant for a new one");
     expect(screen.getByRole("button", { name: "Approve and save" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: /Add note.*#2/ })).not.toBeChecked();
     expect(screen.queryByText("Saved")).not.toBeInTheDocument();
@@ -141,7 +141,7 @@ describe("workspace review interactions", () => {
     saved.actions[0].receipt = { state: "unconfirmed", result: {}, approvedBy: "local-user", createdAt: saved.createdAt };
     serve(saved);
     render(<WorkspaceReview surface="coach" sessionId="s1" />, { wrapper: withQueryClient });
-    expect((await screen.findAllByText("The outcome is unconfirmed. Check the record to see what happened. Don't retry this change.")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("We can't tell if the change went through. Check the record to see what happened. Don't try this change again.")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve and save" })).not.toBeInTheDocument();
   });
@@ -152,7 +152,7 @@ describe("workspace review interactions", () => {
     saved.actions[0].receipt = { state: "outcome_unknown", result: {}, approvedBy: "local-user", createdAt: saved.createdAt };
     serve(saved);
     render(<WorkspaceReview surface="coach" sessionId="s1" />, { wrapper: withQueryClient });
-    expect((await screen.findAllByText("The outcome is unconfirmed. Check the record to see what happened. Don't retry this change.")).length).toBeGreaterThan(1);
+    expect((await screen.findAllByText("We can't tell if the change went through. Check the record to see what happened. Don't try this change again.")).length).toBeGreaterThan(1);
     expect(screen.queryByText("All changes have been reviewed.")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve and save" })).not.toBeInTheDocument();
   });

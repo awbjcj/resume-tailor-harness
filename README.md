@@ -7,22 +7,26 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Résumé Tailor Harness supports the full job-application workflow. It gathers job
-posts from connectors, LinkedIn, or pasted descriptions; scores them against a
-**fact-locked** profile of your experience; tailors a resume; drafts a matching
-cover letter; renders both to PDF; and tracks each application in a
-workspace-scoped SQLite database. Use it as a CLI, a local web app, or a hosted
-multi-user service.
+Résumé Tailor Harness helps you find jobs, make a resume for each one, and keep
+track of where you applied.
 
-For programmatic access from Codex, Claude Code, pi, or your own agent, use the
-[Python SDK and agent skills](sdk/python/README.md). Authenticate with a personal
-access token, pull jobs, run hosted tailoring, or submit an externally authored
-resume through the harness's review gates.
+1. **Add your resume.** The app uses it to build a profile of your experience.
+2. **Add jobs.** Get them from hiring sites or LinkedIn, or paste a job description.
+3. **Pick a job.** Check how well it matches your experience, then approve it if
+   you want the app to write a draft for it.
+4. **Check your draft.** Make a resume or cover letter PDF. After you apply,
+   record what happened.
 
-**Fact-lock** requires every tailored-resume bullet to trace back to a fact you
-provided. Agents can draft, reframe, and critique. Deterministic control-flow
-gates decide what can reach a saved document. [The harness](#the-harness)
-explains those safeguards.
+Every bullet in a tailored resume must point to something you provided. The app
+calls this **fact-lock**. [The harness](#the-harness) explains what gets checked.
+
+Use the app in a browser on your computer or through a hosted service. You can
+also use the command line. Each workspace keeps its applications in its own
+SQLite database. To set up your own copy, see [Run with Docker](#run-with-docker).
+
+Codex, Claude Code, pi, and other agents can use a personal access token to
+fetch jobs, tailor a resume on the server, or submit their own draft for review.
+See the [Python SDK and agent skills](sdk/python/README.md).
 
 _The screenshots use a disposable demo workspace with fictional companies and
 jobs._
@@ -84,7 +88,7 @@ and the service controls its evidence, tools, model tier, and persistence.
 | --- | --- | --- |
 | Job analysis and Source Scout | Extract requirements, score fit, and propose job sources | Source proposals are rechecked before approval and saving |
 | Resume writer and reviser | Draft and revise against cited profile facts | Three deterministic gates and required fact verification govern acceptance |
-| Reviewer panel | Verify facts and assess relevance, style, and presentation | Fact-check blocks acceptance; advisory scores cannot override it |
+| Reviewer panel | Check facts, relevance, wording, and layout | By default, a failed fact check blocks the draft |
 | Cover-letter writer and reviser | Draft paragraphs grounded in profile evidence | Deterministic provenance checks; no reviewer panel |
 | Profile extraction and Coach | Build evidence records and draft missing-experience notes | Project extraction cannot emit employment or education; coach notes need approval |
 | Mock Interview and Career Lab | Rehearse roles, debrief answers, and prepare career drafts | Career Lab cannot submit applications, send messages, or update the profile |
@@ -99,18 +103,16 @@ their browser actions execute outside the server's internal agent loops.
 
 ## The harness
 
-The repository combines six safeguards that make an open-ended writing task
-trustworthy, repeatable, and easier to control.
+These checks decide what the app can write, when it stops, and what it saves.
 
 ### 1. Fact-lock protects every claim
 
-Your resume and repositories are extracted into a **closed-schema** evidence
-profile (`data/profile/facts.json`): every fact carries an id, and the extraction
-schemas refuse fields they do not define, so a project source cannot quietly emit
-employment or education history.
+The app reads your resume and repositories and gives each fact an ID in
+`data/profile/facts.json`. Each source can supply only certain kinds of facts.
+For example, a project source can add project details and cannot add jobs or
+education.
 
-Every tailoring round is then judged by **three deterministic gates** that run
-in-process, with no model involved:
+The app runs three checks on each draft before asking an AI model to review it.
 
 | Gate               | Blocks the round when a draft…                       |
 | ------------------ | ---------------------------------------------------- |
@@ -124,10 +126,11 @@ critiques flow through one verdict constructor
 (`tailor/verdict.py::aggregate`), so "what makes a round pass" has exactly one
 definition, and any failed gate blocks the round no matter how well it scored.
 
-The model-backed `fact-check` reviewer is blocking and unscored. Legacy settings
-that mark it advisory are normalized to a gate. The shipped rosters include it,
-and external draft submission rejects a roster without it. A deterministic
-preflight pass alone does not approve an externally authored resume.
+The `fact-check` reviewer uses AI to compare the draft with the facts it cites.
+By default, a failed fact check stops the draft from passing. In the
+**Review panel**, turn off **Gate** to count that reviewer's score toward the
+total. The three checks above still have to pass. Drafts submitted through the
+API must have a `fact-check` reviewer configured and go through review on the server.
 
 Cover letters use the same deterministic provenance gate. They do not use a
 reviewer panel.
@@ -200,24 +203,23 @@ address it validated.
 
 ## How it works
 
-Jobs flow through a funnel. Each stage has one command that advances it, and you
-make the decision at two points. The two document-producing stages use the
-deterministic gates from [The harness](#1-fact-lock-protects-every-claim) before
-they save an artifact.
+Start by adding a job. Decide if you want to apply, then approve the job to make
+materials for it. After you apply, record what happened. The app
+[checks the facts](#1-fact-lock-protects-every-claim) when it makes a resume or cover letter.
 
 ![Fact-locked resume lifecycle](docs/diagrams/resume-lifecycle.svg)
 
 [Open the self-contained lifecycle diagram](docs/diagrams/resume-lifecycle.html).
 
-| Stage            | Command                      | What happens                                                                                                                                                                    |
-| ---------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ingest**       | `pull` / `scrape` / `addjob` | Raw jobs land in the DB (deduped by URL or JD text). `pull` runs every enabled job-board connector; `scrape` drives LinkedIn; `addjob` takes one by hand.                       |
-| **Discover**     | `discover`                   | Agents extract structured criteria, apply hard filters, score fit, and move eligible jobs to `shortlisted`.                                                                      |
-| **👤 Approve**   | web app or `approve`         | The cost gate: you approve only the jobs worth paying to tailor.                                                                                                                |
-| **Tailor**       | `tailor`                     | A writer agent drafts a fact-locked resume; a reviewer panel critiques and a reviser loops until it passes.                                                                     |
-| **Cover letter** | `cover-letter`               | Drafts a fact-locked cover letter per job, gated by a deterministic provenance check, and renders it to PDF.                                                                    |
-| **Render**       | `render`                     | A chosen resume version becomes a PDF in `output/`.                                                                                                                             |
-| **👤 Track**     | web app / `sync-status`      | Record dated application events, outcomes, reflections, and offer details; export calendars/CSV, or let `sync-status` read Gmail and **propose** status moves for you to apply. |
+| Step | Command | What happens |
+| --- | --- | --- |
+| **Add jobs** | `pull` / `scrape` / `addjob` | Get jobs from the sources you turned on, get jobs from LinkedIn, or add one yourself. The app checks for copies by link or description. |
+| **Find matches** | `discover` | The app reads the job requirements, applies your filters, and scores the jobs. Jobs that qualify move to `shortlisted`. |
+| **Approve** | web app or `approve` | Pick the jobs you want to spend model credits on. |
+| **Tailor** | `tailor` | The app writes a resume using your facts. It checks the draft and tries again if needed and there are rounds left. |
+| **Cover letter** | `cover-letter` | The app writes a letter for the job, checks its fact references, and makes a PDF. |
+| **Make a PDF** | `render` | The app saves the resume you pick as a PDF in `output/`. |
+| **Track** | web app / `sync-status` | Record dates, outcomes, notes, and offers. Export a calendar or CSV. You can also let Gmail sync suggest updates for you to review. |
 
 ### What it looks like
 
@@ -420,9 +422,8 @@ created automatically on first run.
 
 ## Tools for the job search
 
-These tools use the same fact-lock profile, verified skill registry, read-only
-tool loops, and durable run history. They help with the repeat work of a job
-search:
+Use these tools when you want to add to your profile, practice for an interview,
+or check how your applications are going.
 
 | Tool                     | How it helps                                                                                       |
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
@@ -463,15 +464,14 @@ to protect concurrent edits.
 The sidebar has three coaching tools, each for a different point in the job
 search.
 
-**Profile Coach** (`/coach`) reviews your current fact-lock profile, asks one
-focused question at a time about outcomes, scope, or project evidence you may
-have left out, and drafts only claims grounded in what you actually answered:
+**Profile Coach** (`/coach`) reads your profile and asks one question at a time.
+It might ask what you built or what changed because of your work. It uses your
+answers to draft notes for you to check.
 
 ![Profile Coach: guided evidence discovery](docs/screenshots/profile-coach.png)
 
-**Mock Interviews** (`/interview`) runs a focused rehearsal against a
-specific tailored role, then turns the conversation into a scored debrief you
-can act on:
+**Mock Interviews** (`/interview`) lets you practice for a specific job. At the
+end, you get scores and tips on what to practice next.
 
 ![Mock Interviews: rehearse for a tailored role](docs/screenshots/mock-interview.png)
 
@@ -831,12 +831,13 @@ saved as a `ResumeVersion`. The three deterministic gates and the reviewer panel
 judge the round. The loop revises until a draft passes or it uses all
 `max_rounds` quality passes.
 
-The **fact-check** reviewer, `provenance`, `skill-naming`, and
-`numeric-evidence` are hard gates. A round that fails _only_ on provenance gets
-an extra retry without consuming a quality pass; model usage is still billed.
-Optional `config/style_guide.md` prose is appended below the fixed fact-lock rules for the writer, reviser, and
-reviewers. It controls how resumes are written, never what is claimed. See
-[The harness](#the-harness) for the full control flow.
+Every round must pass `provenance`, `skill-naming`, and `numeric-evidence`.
+The **fact-check** reviewer can also block a round when its **Gate** is on.
+If only the provenance check fails, the app can try again without using a
+quality round. You still pay for any model calls. The writer, reviser, and
+reviewers use the optional `config/style_guide.md` after the fixed fact-lock
+rules. The style guide controls the wording. Your facts decide what the resume
+can claim. See [The harness](#the-harness).
 
 ```bash
 uv run resume-tailor-harness tailor --approved

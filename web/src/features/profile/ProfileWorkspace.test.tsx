@@ -175,7 +175,7 @@ describe("ProfileWorkspace", () => {
       screen.getByRole("button", { name: "Build profile" }),
     ).toBeDisabled();
     expect(screen.getByRole("button", { name: "Sync GitHub" })).toBeDisabled();
-    expect(screen.getByText(/Save your GitHub changes before syncing/)).toBeInTheDocument();
+    expect(screen.getByText(/Save your GitHub changes first/)).toBeInTheDocument();
   });
 
   it("retains committed and unfinished GitHub edits across profile tabs and guards leaving", async () => {

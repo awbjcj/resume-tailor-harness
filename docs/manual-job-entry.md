@@ -1,23 +1,20 @@
 # Manual job entry
 
-Use **Add job manually** in the discovery actions or **Triage** when a posting
-cannot be imported automatically, such as when it requires an interactive
-browser. You or a browser/computer-use agent can fill in the same form.
+If a job page won't import, open **Triage** or the discovery actions and choose
+**Add job manually**. You or a browser assistant can fill in the form.
 
 1. Read the posting and copy the **job title**, **company**, and **full job
    description**. These three fields are required by the form.
-2. Fill in any known optional information: posting and application URLs, requisition ID,
-   posted/closing dates, locations, work policy and restrictions, office
-   attendance, employment type, seniority, sponsorship wording, industry,
-   company size, experience, technology stack, required/preferred skills, and
-   salary range. Separate locations with semicolons and skills with newlines.
-   Leave information that the posting does not state blank; do not infer it.
-3. For salary amounts, specify the original three-letter currency and pay period.
-   No currency conversion takes place when saving.
-4. Select **Save job** and wait for the confirmation containing the saved ID.
-   **View saved job** opens its details in Triage. **Add another job** clears the
-   form for a new posting. Duplicate, quota, validation, and request errors leave
-   your entries in place so you can correct them or try again.
+2. Copy any other details the posting gives you. That might include links, the
+   job ID, dates, locations, work arrangements, office days, restrictions, job
+   type, level, visa sponsorship, industry, company size, experience, tools,
+   skills, or pay. Leave unknown fields blank. Separate locations with semicolons.
+   Put each skill on its own line.
+3. If you enter pay, use the currency from the posting, such as USD, and the
+   same pay period, such as per hour or per year. The app saves the amount as entered.
+4. Select **Save job**. When you see the saved ID, select **View saved job** to
+   open it in Triage, or **Add another job** to start a new form. If you see an
+   error, what you typed stays in the form so you can fix it or try again.
 
 Every field has an associated visible label and a stable HTML `name`. All
 optional sections are expanded, and selectors are native HTML selects. The form

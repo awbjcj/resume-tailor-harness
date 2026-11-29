@@ -93,15 +93,14 @@ export function BackupSettingsPage() {
   }
 
   return (
-    <SettingsPage title="Backup" description="Export your settings, preview an import, or reset an individual section.">
+    <SettingsPage title="Backup" description="Save a copy of your settings, see what an import will change, or reset one section.">
       <Card>
         <CardHeader className="border-b">
           <CardTitle>
             <h2>Settings bundle</h2>
           </CardTitle>
           <CardDescription>
-            Move your customizations between installs. A bundle includes only the
-            settings below. It never includes your jobs, profile, or API keys.
+            Use this file to move the settings below to another installation. Jobs, your profile, and API keys stay out of the file.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

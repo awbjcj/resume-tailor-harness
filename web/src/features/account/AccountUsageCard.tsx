@@ -60,7 +60,7 @@ export function AccountUsageCard({
               <h3>Shared-cost allowance</h3>
             </CardTitle>
             <CardDescription>
-              Platform-key cost draws from your recurring allowance, then durable credits.
+              When you use the app's API key, it spends your plan allowance first, then your top-up credits.
             </CardDescription>
           </div>
         </div>
@@ -140,7 +140,7 @@ export function AccountUsageCard({
       </CardContent>
       <CardFooter className="justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          BYOK use is estimated for visibility and never reduces your quota.
+          If you use your own API key, this page shows an estimate. It uses none of your app allowance.
         </p>
         <a
           href="/api/account/export"

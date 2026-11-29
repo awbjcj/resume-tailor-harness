@@ -1,8 +1,7 @@
 # Web client
 
-This directory contains the React and TypeScript client for Résumé Tailor
-Harness. It provides the browser workspace for job discovery, tailoring,
-application tracking, and the rest of the product workflow.
+This is the part of Résumé Tailor Harness that runs in your browser. Use it to
+find jobs, make resumes, and track your applications.
 
 ## Run it locally
 
@@ -29,21 +28,18 @@ Open the address Vite prints, usually <http://localhost:5173>. Requests to
 
 ## English and Simplified Chinese copy
 
-The client supports English and Simplified Chinese. User-facing copy in
-components is collected into the checked-in catalog at
-`src/i18n/auto-catalog.json`. Every entry has a hand-written Chinese
-translation; the app does not fall back to machine translation.
+The app has English and Simplified Chinese text. When you change text in a
+component, look for it in `src/i18n/auto-catalog.json`. If the text uses a
+translation key, edit both languages in the source file under `src/i18n/`.
+Write the Chinese wording for the same action or message.
 
-After changing visible copy, keep its Chinese counterpart clear and equivalent,
-then run:
+After editing the catalog, regenerate the files the app loads. Then check for
+missing translations and old entries.
 
 ```
-npm run i18n:check
 npm run i18n:generate
+npm run i18n:check
 ```
-
-The check reports missing or stale entries. The generation step refreshes the
-compact runtime catalogs that the app loads for English and Chinese.
 
 ## Before you open a pull request
 

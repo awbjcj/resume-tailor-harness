@@ -14,7 +14,7 @@ export function StyleGuideSettingsPage() {
   if (draft === null) return <SettingsPage title="Style guide" loading={!error} error={error} onRetry={refetch} />;
 
   return (
-    <SettingsPage title="Style guide" error={error} onRetry={refetch} description="Set the writing rules used when tailoring your resume. Use Markdown for headings and lists." actions={<ResetSectionButton sectionId="style_guide" label="Style guide" onReset={() => setDraft(null)} />}>
+    <SettingsPage title="Style guide" error={error} onRetry={refetch} description="Tell the app how to write your resume. Use Markdown to add headings and lists." actions={<ResetSectionButton sectionId="style_guide" label="Style guide" onReset={() => setDraft(null)} />}>
       <Field>
         <FieldLabel htmlFor="style-guide">Style guide</FieldLabel>
         <Textarea id="style-guide" value={draft} rows={20}

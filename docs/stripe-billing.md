@@ -1,11 +1,12 @@
 # Stripe billing for hosted deployments
 
-Members can buy durable credits and subscribe from **Account → Plans and
-credits**. Stripe hosts Checkout and the customer portal; card details never
-reach this application. The backend is Python/FastAPI on Railway, so the Vercel
-payments skill is adapted to this deployment rather than installing a second
-Next.js backend. Billing is disabled by default and always unavailable in local
-mode. Administrator accounts are quota exempt and cannot buy member plans.
+Members of a hosted workspace can open **Account → Plans and credits** to
+buy credits or subscribe when billing is enabled. Stripe handles payments and
+stores card details. Billing starts off and is available only in hosted mode.
+Administrators are exempt from member quotas, and member plans are for other
+accounts.
+
+The app handles billing in its Python API on Railway.
 
 ## Configure the deployed service
 

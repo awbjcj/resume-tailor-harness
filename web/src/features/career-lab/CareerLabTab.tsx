@@ -32,16 +32,16 @@ export function CareerLabTab({
     <div className="space-y-5">
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">
-          Draft application answers, outreach, or negotiation notes for this role.
+          Draft answers for this job, write a message, or plan what to say when you negotiate.
         </p>
         {activeRow ? (
           <p className="text-sm text-muted-foreground">
-            A thread for this job is open. Continue it from the list below.
+            There's already a chat for this job. Pick it below to continue.
           </p>
         ) : (
           <Button onClick={() => setOpen(true)}>
             <Sparkles aria-hidden="true" />
-            Start a Career Lab thread
+            Start a Career Lab chat
           </Button>
         )}
       </div>

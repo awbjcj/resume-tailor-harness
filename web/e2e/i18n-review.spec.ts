@@ -68,8 +68,8 @@ test("renders localized gates, tiers, and reviewer notes without altering model 
   await page.goto("/settings/review");
 
   await expect(page.getByText("硬性门槛", { exact: true })).toBeVisible();
-  await expect(page.getByText(/硬性门槛评审未通过时，无论本轮得分如何，本轮都不通过/)).toBeVisible();
-  await expect(page.getByText(/核查表述是否有个人资料中的事实支持/)).toBeVisible();
+  await expect(page.getByText(/只要这项检查失败，草稿就不能通过/)).toBeVisible();
+  await expect(page.getByText(/对照草稿和它引用的事实/)).toBeVisible();
   await expect(page.getByRole("button", { name: "写作模型档位：标准型" })).toBeVisible();
   await expect(page.getByRole("button", { name: "修订模型档位：高级型" })).toBeVisible();
   await expect(page.getByText("mid", { exact: true })).toHaveCount(0);
@@ -81,7 +81,7 @@ test("switches settings navigation language while preserving unsaved form input"
   await page.goto("/settings/review");
   await page.getByRole("combobox", { name: "语言", exact: true }).selectOption("en");
   await expect(page.getByRole("heading", { name: "Review panel", exact: true })).toBeVisible();
-  await expect(page.getByText("If a gated reviewer fails, the round fails regardless of its score. Gate reviewers do not contribute a score, so their weight and score bands are disabled.")).toBeVisible();
+  await expect(page.getByText("Turn on Gate when a check must pass. If it fails, the draft can't pass. That reviewer gives no score, so weight and score bands are off.")).toBeVisible();
   await page.locator("#maxRounds").fill("4");
   await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("zh-CN");
   await expect(page.getByRole("link", { name: "备份", exact: true }).last()).toBeVisible();
@@ -150,7 +150,7 @@ test("localizes interview style values and keeps the answer when switching langu
   await expect(page.getByText("标准", { exact: true })).toBeVisible();
   await expect(page.getByText("第 1 题，共 4 题", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "结束面试", exact: true }).click();
-  await expect(page.getByText("面试官将停止提问，系统会对你目前的回答评分。")).toBeVisible();
+  await expect(page.getByText("面试会结束。你会收到已回答题目的评分。")).toBeVisible();
   await page.getByRole("button", { name: "继续", exact: true }).click();
   const answer = page.locator("textarea").last();
   await answer.fill("保留这段尚未提交的回答");
@@ -160,7 +160,7 @@ test("localizes interview style values and keeps the answer when switching langu
   await expect(page.getByText(/^Question 1 of 4 ·/)).toBeVisible();
   await expect(answer).toHaveValue("保留这段尚未提交的回答");
   await page.locator('[data-slot="alert-dialog-trigger"]').filter({ hasText: "End interview" }).click();
-  await expect(page.getByText("The interviewer will stop, and your coach will score the answers you have given so far.")).toBeVisible();
+  await expect(page.getByText("The interview will end. You'll get scores for the answers you've given so far.")).toBeVisible();
   await page.getByRole("button", { name: "Keep going", exact: true }).click();
   await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("zh-CN");
   await expect(page.getByText("技术面试", { exact: true })).toBeVisible();

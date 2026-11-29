@@ -1,19 +1,24 @@
 # Gmail synchronization
 
-The web Sync action and scheduled sync share a durable, incremental pipeline.
-Status changes are proposed for review by default. In **Settings → Email &
-notifications**, you can opt in to auto-applying confirmed rejections for the
-connected Gmail account.
+Open **Settings → Email & notifications** to sync Gmail. Each sync saves its
+place so the next one can pick up where it left off. By default, you review
+every suggested change before it updates an application.
 
-Automation covers messages received after you enable the setting. It requires
-Gmail to authenticate the sender, the full registered sender domain to match
-the tracked posting or application URL, an exact requisition for a single
-application, an explicit rule-based rejection, and a current status of
-Submitted. Shared recruiting domains alone are insufficient. Automation waits
-for arrival, label recovery, and backfill queues to catch up. Other decisions and messages that do not meet these criteria remain
-available for review. Each automated rejection records the email on the
-application timeline. Reconnecting Gmail or resetting tracked applications clears
-the opt-in.
+You can turn on automatic updates for confirmed rejections. This applies to
+new mail after you turn it on. The app waits for its mail scans to catch up
+before it starts making changes. An email can mark a job as rejected when all
+of these are true.
+
+- Gmail confirms who sent the email. The sender's full registered domain
+  matches the job posting or application link. A recruiting domain shared by
+  several employers is too broad on its own.
+- The exact job posting ID points to one tracked application. Its status is
+  **Submitted**.
+- The email clearly says you were rejected, and it matches a saved rule.
+
+You can still review other suggested updates yourself. For an automatic
+rejection, the app saves the email on the application timeline. Reconnecting
+Gmail or resetting tracked applications turns off automatic rejections.
 
 ## Large mailboxes
 

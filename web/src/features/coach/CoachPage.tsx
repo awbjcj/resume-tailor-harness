@@ -313,7 +313,7 @@ export function CoachPage() {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Finish this coaching session?</AlertDialogTitle>
-                <AlertDialogDescription>{pendingCount ? t("profileChanges.pendingEnd", { count: pendingCount }) : "The coach will prepare a recap and close the thread."}</AlertDialogDescription>
+                <AlertDialogDescription>{pendingCount ? t("profileChanges.pendingEnd", { count: pendingCount }) : "The coach will summarize the chat and end it."}</AlertDialogDescription>
               </AlertDialogHeader>
               <label className="flex items-center gap-3 rounded-lg border p-3 text-sm">
                 <Checkbox checked={build} onCheckedChange={(checked) => setBuild(checked === true)} />
@@ -360,7 +360,7 @@ export function CoachPage() {
               <WorkspaceEmptyState
                 icon={Sparkles}
                 title="Find the evidence your profile is missing"
-                description="The coach reviews your current facts, asks one focused question at a time, and drafts only claims grounded in your answers."
+                description="The coach reads your profile and asks one question at a time. It uses your answers to draft notes for you to check."
                 actionLabel="Start coaching session"
                 actionIcon={starting || start.isPending ? <Spinner data-icon="inline-start" /> : <Sparkles aria-hidden="true" />}
                 busy={starting || start.isPending}
@@ -508,7 +508,7 @@ export function CoachPage() {
         onDelete={(sessionId) => remove.mutate({ sessionId }, { onSuccess: () => { if (sessionId === displayedSessionId) setCurrentSessionId(null); } })}
         renamePending={rename.isPending}
         deletePending={remove.isPending}
-        deleteDescription="The conversation transcript and recap will be permanently removed. Saved notes are kept in your profile."
+        deleteDescription="This permanently deletes the chat and its recap. Notes you saved stay in your profile."
       />
     </div>
   );

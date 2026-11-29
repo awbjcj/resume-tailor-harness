@@ -90,6 +90,7 @@ const REVIEWER_NOTE_KEYS: Record<string, ReviewerNoteKey> = {
 };
 
 export function ReviewSettingsPage() {
+  useTranslation();
   const [rosterId, setRosterId] = useState<RosterId>("fast");
   const [resetVersion, setResetVersion] = useState(0);
   // Switching rosters swaps `key` below, which unmounts the form and takes the
@@ -106,7 +107,7 @@ export function ReviewSettingsPage() {
   };
 
   return (
-    <SettingsPage title="Review panel" description="Choose how tailored resumes are reviewed, scored, and revised. Fast and Deep each have their own saved settings." actions={<ResetSectionButton sectionId="review" label="Review panel" onReset={() => setResetVersion((version) => version + 1)} />}>
+    <SettingsPage title="Review panel" description="Choose how the app checks, scores, and revises your resume. Fast and Deep reviews save their settings separately." actions={<ResetSectionButton sectionId="review" label="Review panel" onReset={() => setResetVersion((version) => version + 1)} />}>
 
       {/* Fast/Deep is the SCOPE of this page, not a setting on it — every
           control below belongs to the selected roster. Rendering it as a
@@ -338,14 +339,14 @@ function ReviewRosterForm({
             id="maxRounds"
             label="Max rounds"
             min={1}
-            description="Maximum number of writing and review rounds. The best version is kept."
+            description="Set how many times the app can write and check the draft. It keeps the best version."
             value={draft.maxRounds}
             onChange={(v) => setDraft({ ...draft, maxRounds: v })}
           />
           <NumberField
             id="scoreThreshold"
             label="Score threshold"
-            description="Weighted panel score a round must reach to stop early."
+            description="The app can stop a review early when the draft reaches this total score."
             value={draft.scoreThreshold}
             onChange={(v) => setDraft({ ...draft, scoreThreshold: v })}
           />
@@ -357,7 +358,7 @@ function ReviewRosterForm({
         <SwitchField
           id="merged-advisory"
           label="Merge advisory reviews into one call"
-          description="Combining reviews saves time and cost. Turn this off to run each advisory reviewer separately."
+          description="Group the reviews that count toward the score to save time and money. Turn this off to run those reviews one at a time."
           checked={draft.mergedAdvisory}
           onChange={(v) => setDraft({ ...draft, mergedAdvisory: v })}
         />
@@ -387,7 +388,7 @@ function ReviewRosterForm({
       <FieldSet>
         <FieldLegend>Reviewers</FieldLegend>
         <FieldDescription>
-          If a gated reviewer fails, the round fails regardless of its score. Gate reviewers do not contribute a score, so their weight and score bands are disabled.
+          Turn on Gate when a check must pass. If it fails, the draft can't pass. That reviewer gives no score, so weight and score bands are off.
         </FieldDescription>
         <Table containerLabel="Reviewer settings table">
           <TableHeader>
@@ -582,7 +583,7 @@ function ReviewRosterForm({
             <NumberField
               id="provenanceRetryBudget"
               label="Provenance retry budget"
-              description="Allow extra retries when a round fails only because of citation IDs. Set to 0 to count these failures against the regular round limit."
+              description="If a draft fails only because of its citation IDs, let the app try again. Set this to 0 to count those tries toward the usual round limit."
               value={draft.provenanceRetryBudget}
               onChange={(v) => setDraft({ ...draft, provenanceRetryBudget: v })}
             />
@@ -594,14 +595,14 @@ function ReviewRosterForm({
                 onChange={(e) => setDraft({ ...draft, styleGuidePath: e.target.value })}
               />
               <FieldDescription>
-                Markdown file whose rules are handed to the writer.
+                The writer follows the rules in this Markdown file.
               </FieldDescription>
             </Field>
             <div className="sm:col-span-2">
               <SwitchField
                 id="early-stop-on-regression"
                 label="Stop early on regression"
-                description="End the loop when a round scores below the best so far. This preserves the remaining rounds."
+                description="Stop writing new drafts when the latest score drops below the best score. This saves the rounds still available."
                 checked={draft.earlyStopOnRegression}
                 onChange={(v) => setDraft({ ...draft, earlyStopOnRegression: v })}
               />

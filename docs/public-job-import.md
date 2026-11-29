@@ -1,28 +1,33 @@
 # Public job pages and boards
 
-Add a public URL from the job importer or choose browser extraction when adding
-a source. Known ATS URLs use their existing readers. A validated single posting
-imports directly. A board opens a preview with up to three sample postings.
+Paste a public job link in the importer. To add a careers page you want to check
+again later, choose browser extraction when you add a source. Links from
+supported hiring platforms use the reader for that platform. Once the app
+checks a single posting, it imports it. If the link points to a list of jobs,
+the app shows up to three for you to check first.
 
-Review the full descriptions, locations, salary bands, and work arrangements.
-Blank values mean unknown. Salary amounts retain their stated currency, period,
-and original text. The app does not convert or annualize them. Source evidence
-appears beside the preview and on imported jobs. Extraction conflicts require
-review. The app does not resolve them automatically based on model confidence.
+Read the descriptions and check the location, pay range, and work arrangement.
+Blank means the app could not fill in the field. Pay stays in the currency and
+pay period shown on the website. You can see the original pay text and other
+source details next to the preview and on saved jobs. If the page gives
+conflicting information, decide what to keep before saving.
 
-Job corrections and extraction rules have different scopes. Job corrections,
-including explicit unknown values, persist independently of future observations.
-Removing an override returns the field to its extracted value. The rule editor
-can select inert text from a captured page or accept an advanced CSS selector.
-Changed rules must be validated before approval. Approval saves the source and
-selected sample jobs in one transaction. Stale draft or override revisions are
-rejected.
+A correction changes one job and stays in place when you get jobs again. You
+can mark a field as unknown. If you remove your correction, the app shows what
+it read from the page again.
+
+An import rule tells the app what to read next time. Pick text from the captured
+page, or enter a CSS selector if you know one. Check changed rules before
+approving them. Approval saves the source and selected sample jobs together.
+If someone changed the draft or correction while you were editing, open the
+latest version before trying again.
 
 Sources bind to the normalized full URL, preserving meaningful query parameters
 and fragments. Several boards on one host can have separate configurations.
-Source controls support re-pull, cache refresh, edit and preview, relearn,
-enable or disable, and revision-history restore. Relearning proposes a draft and
-does not replace approved rules. Layout failures retain affected jobs for review.
+You can get jobs again, refresh saved results, edit and preview the source,
+turn it on or off, or restore older rules. If the page layout changes, ask the
+app to learn the page again. It saves a draft for you to check and keeps the
+approved rules in use. Jobs affected by layout problems stay available for review.
 
 ## Supported acquisition and limits
 
