@@ -25,9 +25,9 @@ from resume_tailor_harness.api.schemas.gmail import GmailAutomationIn, GmailConn
 from resume_tailor_harness.config import Settings, get_settings
 from resume_tailor_harness.gmail import auth as gmail_auth
 from resume_tailor_harness.gmail.automation import preference, set_automation
-from resume_tailor_harness.gmail.client import mailbox_profile
+from resume_tailor_harness.gmail import agent_auth
+from resume_tailor_harness.gmail.retention import disconnect_data
 from resume_tailor_harness.gmail.errors import (
-    GmailApiError,
     GmailNotConnected,
     GmailScopeMissing,
 )
@@ -47,8 +47,8 @@ def _build_flow(settings: Settings, redirect_uri: str) -> Any:
 
     client_config = {
         "web": {
-            "client_id": settings.google_oauth_client_id,
-            "client_secret": settings.google_oauth_client_secret,
+            "client_id": settings.workspace_agent_oauth_client_id,
+            "client_secret": settings.workspace_agent_oauth_client_secret,
             "auth_uri": "https://accounts.google.com/o/oauth2/auth",
             "token_uri": "https://oauth2.googleapis.com/token",
         }
@@ -112,12 +112,13 @@ def _redirect_uri(request: Request) -> str:
 
 
 def _require_client(settings: Settings) -> None:
-    if not (settings.google_oauth_client_id and settings.google_oauth_client_secret):
+    if (not settings.workspace_agent_oauth_client_id or not settings.workspace_agent_oauth_client_secret
+        or settings.workspace_agent_oauth_client_id == settings.google_oauth_client_id):
         raise ApiException(
             409,
             "GMAIL_CLIENT_MISSING",
-            "No Google OAuth client configured. Set GOOGLE_OAUTH_CLIENT_ID and "
-            "GOOGLE_OAUTH_CLIENT_SECRET (platform) or add your own in Settings.",
+            "Configure a separate Workspace AI agent client using WORKSPACE_AGENT_OAUTH_CLIENT_ID and "
+            "WORKSPACE_AGENT_OAUTH_CLIENT_SECRET.",
         )
 
 
@@ -165,9 +166,7 @@ def _account_email(request: Request) -> str:
 
 
 def _save_connection(request: Request, token_json: str) -> None:
-    with Session(get_engine(request)) as session:
-        set_automation(session, None)
-    gmail_auth.save_token_json(token_json, get_data_dir(request))
+    agent_auth.install(token_json, get_data_dir(request), get_engine(request))
 
 
 def _finish(outcome: str) -> RedirectResponse:
@@ -226,9 +225,7 @@ def gmail_callback(request: Request, code: str = "", state: str = "", error: str
                 flow = _build_flow(settings, _redirect_uri(request))
                 _save_connection(request, _exchange_token(flow, code))
     except ApiException as exc:
-        logger.exception(
-            "Gmail callback rejected (config/client): %s %s", exc.code, exc.message
-        )
+        logger.warning("Gmail callback rejected: %s", exc.code)
         return _finish("error")
     except GmailScopeMissing:
         # Distinct from the branch below: the exchange itself succeeded, the
@@ -236,21 +233,15 @@ def gmail_callback(request: Request, code: str = "", state: str = "", error: str
         logger.warning("Gmail callback: consent granted no Gmail access")
         return _finish("error")
     except Exception:  # noqa: BLE001 — never render a raw OAuth error page
-        logger.exception("Gmail callback token exchange failed")
+        logger.warning("Gmail callback token exchange failed")
         return _finish("error")
     return _finish("connected")
 
 
 def _status(request: Request, session: Session) -> GmailStatusOut:
-    creds = gmail_auth.load_credentials(get_data_dir(request))
-    context = current_context()
-    base_client = request.app.state.settings.google_oauth_client_id
-    effective_client = get_settings_dep(request).google_oauth_client_id
-    client_source = (
-        "own"
-        if context is not None and effective_client and effective_client != base_client
-        else "platform"
-    )
+    creds = agent_auth.credentials(get_data_dir(request), get_engine(request), get_settings_dep(request))
+    client_source = ("own" if get_settings_dep(request).workspace_agent_oauth_client_id !=
+                     request.app.state.settings.workspace_agent_oauth_client_id else "platform")
     if creds is None:
         return GmailStatusOut(connected=False, client_source=client_source)
     return GmailStatusOut(
@@ -271,34 +262,37 @@ def gmail_status(request: Request, session: Session = Depends(get_session)):
 def gmail_automation(
     request: Request, body: GmailAutomationIn, session: Session = Depends(get_session)
 ):
-    account = None
-    if body.auto_apply_rejections:
-        try:
-            account, _ = mailbox_profile(gmail_auth.build_service(get_data_dir(request)))
-        except (GmailNotConnected, GmailScopeMissing) as exc:
-            raise ApiException(409, exc.code, str(exc)) from exc
-    set_automation(session, account)
+    with agent_auth.connection_lock(get_data_dir(request)):
+        account = None
+        if body.auto_apply_rejections:
+            try:
+                account = agent_auth.identity(agent_auth.credentials(get_data_dir(request), get_engine(request), get_settings_dep(request)))
+            except (GmailNotConnected, GmailScopeMissing) as exc:
+                raise ApiException(409, exc.code, str(exc)) from exc
+        set_automation(session, account)
     return body
 
 
 @router.delete("/gmail/token", response_model=GmailStatusOut)
 def gmail_disconnect(request: Request, session: Session = Depends(get_session)):
-    set_automation(session, None)
     data_dir = get_data_dir(request)
-    try:
-        creds = gmail_auth.load_credentials(data_dir)
-    except GmailApiError:
-        creds = None  # Disconnect still works while Google is unreachable.
-    if creds is not None and creds.token:
-        try:
+    with agent_auth.connection_lock(data_dir, wait=True):
+        path = agent_auth.token_path(data_dir)
+        # Revoke without refreshing. A lost connection must still clear local data.
+        if path.exists():
+            import json
             import httpx
 
-            httpx.post(
-                "https://oauth2.googleapis.com/revoke",
-                params={"token": creds.token},
-                timeout=10,
-            )
-        except Exception:  # noqa: BLE001 — revoke is best-effort
-            pass
-    gmail_auth.delete_token(data_dir)
+            try:
+                grant = json.loads(path.read_text(encoding="utf-8"))
+                token = grant.get("refresh_token") or grant.get("token")
+                if token:
+                    response = httpx.post("https://oauth2.googleapis.com/revoke", data={"token": token}, timeout=10)
+                    response.raise_for_status()
+            except (ValueError, httpx.HTTPError):
+                logger.warning("Gmail remote revocation could not be confirmed")
+        disconnect_data(session)
+        path.unlink(missing_ok=True)
+        if current_context() is not None:
+            gmail_auth.delete_token(data_dir)
     return _status(request, session)

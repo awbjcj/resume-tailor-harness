@@ -10,13 +10,12 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any
 
 from sqlmodel import Session
 
 from resume_tailor_harness.config import get_settings
 from resume_tailor_harness.tenancy.paths import FACTS_PATH
-from resume_tailor_harness.gmail.client import fetch_message_body, fetch_recent_messages
+from resume_tailor_harness.gmail.mcp_transport import GmailMcp, UnavailableMessage
 from resume_tailor_harness.gmail.match import match_email_to_application
 from resume_tailor_harness.llm_runner import Runner
 from resume_tailor_harness.models.base import ExtensibleModel
@@ -104,22 +103,42 @@ def _sender_address(sender: str) -> str:
     return sender.strip() if "@" in sender else ""
 
 
-def _thread_context(service: Any, job) -> tuple[str, str, str] | None:
-    """(sender_addr, thread_id, excerpt) from the newest matched inbox message."""
-    emails = fetch_recent_messages(
-        service, max_results=get_settings().gmail_max_messages
-    )
-    for email in emails:
-        if match_email_to_application(email, [job]) is None:
-            continue
-        body = ""
-        if email.message_id:
+def _thread_context(service: GmailMcp, job) -> tuple[str, str, str, str] | None:
+    # Restrict even the metadata search to this employer. Treat job text as
+    # search terms only; it must never inject a Gmail query operator.
+    terms = " ".join(re.findall(r"[^\W_]+", job.company, re.UNICODE)[:12])
+    if not terms:
+        return None
+    args = {"query": f'newer_than:90d -in:sent -in:drafts -in:trash -in:spam "{terms}"',
+            "view": "THREAD_VIEW_IDS_ONLY"}
+    remaining = get_settings().gmail_max_messages
+    candidates = []
+    seen = set()
+    while remaining > 0:
+        page = service.call("search_threads", {**args, "pageSize": min(50, remaining)})
+        threads = page.get("threads", [])
+        for thread in threads:
             try:
-                body = fetch_message_body(service, email.message_id)
-            except Exception:  # noqa: BLE001 — snippet is enough context
-                body = ""
-        excerpt = f"{email.subject}\n{body or email.snippet}"[:_THREAD_CHAR_LIMIT]
-        return _sender_address(email.sender), email.thread_id or "", excerpt
+                candidates.extend(email for email in service.thread(thread["id"])
+                                  if email.incoming and match_email_to_application(email, [job]))
+            except UnavailableMessage:
+                continue
+        remaining -= max(len(threads), 1)
+        token = page.get("nextPageToken")
+        if not token:
+            break
+        if token in seen:
+            from resume_tailor_harness.gmail.errors import GmailApiError
+            raise GmailApiError("Gmail repeated a page cursor.")
+        seen.add(token)
+        args["pageToken"] = token
+    for email in sorted(candidates, key=lambda email: email.internal_date, reverse=True):
+        try:
+            service.hydrate(email)
+        except UnavailableMessage:
+            continue
+        excerpt = f"{email.subject}\n{email.body or email.snippet}"[:_THREAD_CHAR_LIMIT]
+        return _sender_address(email.sender), email.thread_id or "", excerpt, email.message_id or ""
     return None
 
 
@@ -157,7 +176,7 @@ def generate_email_draft(
     *,
     facts_path: str = FACTS_PATH,
     agent: Runner | None = None,
-    service: Any | None = None,
+    service: GmailMcp | None = None,
 ) -> EmailDraft:
     if draft_type not in DRAFT_TYPES:
         raise ValueError(f"Unknown draft type: {draft_type}")
@@ -183,6 +202,8 @@ def generate_email_draft(
             subject=content.subject,
             body=content.body,
             to_addr=thread[0] if thread else "",
+            gmail_reply_to=thread[3] if thread else None,
+            gmail_source_account=service.account if thread and service else None,
             gmail_thread_id=(thread[1] or None) if thread else None,
         ),
     )

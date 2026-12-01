@@ -483,11 +483,12 @@ def launch_gmail_sync(
     body: GmailSyncIn | None = None,
     mgr: RunManager = Depends(get_run_manager),
 ):
-    from resume_tailor_harness.gmail.auth import load_credentials
+    from resume_tailor_harness.gmail.agent_auth import credentials
+    from resume_tailor_harness.api.deps import get_settings_dep
 
     engine = _engine(request)
     data_dir = get_data_dir(request)
-    if load_credentials(data_dir) is None:
+    if credentials(data_dir, engine, get_settings_dep(request)) is None:
         raise ApiException(
             409, "GMAIL_NOT_CONNECTED", "Connect Gmail in Settings before syncing"
         )
@@ -500,6 +501,7 @@ def launch_gmail_sync(
             reporter,
             data_dir=data_dir,
             review_cleared=body.review_cleared if body else False,
+            settings=get_settings_dep(request),
         )
 
     return launch(mgr, "gmailSync", work, singleton_key="gmailSync")

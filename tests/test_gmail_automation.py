@@ -101,7 +101,7 @@ def test_applies_only_after_opt_in_and_records_the_email_once(tmp_path):
         ] == ["rejected", "submitted"]
         event = session.exec(select(ApplicationEvent)).one()
         assert event.kind == "rejected" and event.source == "mailbox"
-        assert event.notes and "https://mail.google.com/mail/#all/new" in event.notes
+        assert event.notes == "Automatically applied from Gmail."
         assert {row.state for row in session.exec(select(Notification))} == {
             "accepted",
             "pending",

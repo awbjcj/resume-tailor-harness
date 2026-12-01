@@ -104,6 +104,9 @@ def make_engine(url: str | None = None) -> Engine:
 
 def init_db(engine: Engine, *, artifact_root: Path | None = None) -> None:
     SQLModel.metadata.create_all(engine)
+    from resume_tailor_harness.gmail.retention import upgrade_workspace
+
+    upgrade_workspace(engine)
     gmail_tables.ensure_cross_account_index(engine)
     ensure_dedup_key_column(engine)
     ensure_posted_at_column(engine)

@@ -232,7 +232,7 @@ def test_tls_verifies_original_hostname(monkeypatch):
 
 
 def test_starttls_precedes_login_and_selects_readonly(monkeypatch):
-    client = Mock()
+    client = Mock(capabilities=(b'IMAP4REV1',))
     client.select.return_value = ("OK", [b"2"])
     monkeypatch.setattr(imap, "PublicIMAP", lambda *a, **kw: client)
     body = config()
@@ -262,7 +262,7 @@ def test_tls_failure_does_not_send_password(monkeypatch):
 def test_imap_auth_failure_is_distinct_from_transport_failure(monkeypatch):
     import imaplib
 
-    client = Mock()
+    client = Mock(capabilities=(b'IMAP4REV1',))
     monkeypatch.setattr(imap, "PublicIMAPSSL", lambda *a, **kw: client)
     for failure, code in [
         (imaplib.IMAP4.error("private-password"), "MAILBOX_CREDENTIALS"),
@@ -274,6 +274,15 @@ def test_imap_auth_failure_is_distinct_from_transport_failure(monkeypatch):
                 pass
         assert caught.value.code == code
         assert "private-password" not in str(caught.value)
+
+
+def test_google_imap_capability_blocks_login_on_custom_domains(monkeypatch):
+    client = Mock(capabilities=(b"IMAP4REV1", b"X-GM-EXT-1"))
+    monkeypatch.setattr(imap, "PublicIMAPSSL", lambda *a, **kw: client)
+    with pytest.raises(MailboxError, match="through Gmail"):
+        with imap.open_mailbox(config().imap, "INBOX"):
+            pytest.fail("Gmail IMAP reached the generic mailbox processor")
+    client.login.assert_not_called()
 
 
 def test_smtp_is_verified_without_sending(monkeypatch):

@@ -6,19 +6,22 @@ the two share the same proposal and opt-in automation policy.
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from pathlib import Path
 from threading import Lock
-from typing import Any
+from typing import Any, Protocol
 from weakref import WeakValueDictionary
 
 from filelock import FileLock, Timeout
 from sqlalchemy import func
 from sqlmodel import select
 
-from resume_tailor_harness.config import get_settings
+from resume_tailor_harness.config import Settings, get_settings
 from resume_tailor_harness.db import get_session
-from resume_tailor_harness.gmail.auth import build_service
+from resume_tailor_harness.gmail import agent_auth
+from resume_tailor_harness.gmail.mcp_scan import McpMailbox
+from resume_tailor_harness.gmail.processing import MessageProcessor
+from resume_tailor_harness.gmail.mcp_transport import AccessPurpose, connect
 from resume_tailor_harness.gmail.automation import apply_confirmed_rejections
 from resume_tailor_harness.gmail.classify import (
     build_classifier_llm,
@@ -26,10 +29,14 @@ from resume_tailor_harness.gmail.classify import (
     SyncClassifier,
 )
 from resume_tailor_harness.gmail.errors import GmailApiError
-from resume_tailor_harness.gmail.processing import MessageProcessor
-from resume_tailor_harness.gmail.scan import HISTORY_TYPES, LANES, MailboxScanner
 from resume_tailor_harness.llm_runner import Runner
 from resume_tailor_harness.tracking.tables import Notification
+
+
+class MailboxScan(Protocol):
+    """Provider-owned discovery delivers normalized email to the shared processor."""
+
+    def scan_pages(self, session, warn, classifier, reporter, settings) -> tuple[MessageProcessor, bool]: ...
 
 
 class _Unset:
@@ -78,28 +85,31 @@ def run_gmail_sync(
     engine: Any,
     reporter: Any,
     *,
-    service: Any | None = None,
+    service: MailboxScan | None = None,
     llm: Runner | None | _Unset = _UNSET,
     data_dir: Path | None = None,
+    settings: Settings | None = None,
+    background: bool = False,
     review_cleared: bool = False,
 ) -> dict:
     reporter.checkpoint()
     reporter.begin(1, "Scanning Gmail")
-    if service is None:
-        service = build_service(data_dir)
-    with _sync_lock(engine):
-        return _run_sync(engine, reporter, service, llm, review_cleared=review_cleared)
+    settings = settings or get_settings()
+    with _sync_lock(engine), ExitStack() as stack:
+        if service is None:
+            stack.enter_context(agent_auth.connection_lock(data_dir))
+            purpose = AccessPurpose.SCHEDULED_SYNC if background else AccessPurpose.SYNC
+            service = McpMailbox(stack.enter_context(connect(data_dir, engine, settings, purpose)))
+        return _run_sync(engine, reporter, service, llm, settings, review_cleared=review_cleared)
 
 
-def _run_sync(engine, reporter, service, llm, *, review_cleared: bool = False) -> dict:
+def _run_sync(engine, reporter, service, llm, settings, *, review_cleared: bool = False) -> dict:
     warnings: list[str] = []
 
     def warn(message: str) -> None:
         if message not in warnings:
             warnings.append(message)
 
-    settings = get_settings()
-    page_size = min(settings.gmail_max_messages, 500)
     ai_available = llm is not None and not isinstance(llm, _Unset)
     if isinstance(llm, _Unset) and settings.gmail_max_ai_calls > 0:
         try:
@@ -118,42 +128,11 @@ def _run_sync(engine, reporter, service, llm, *, review_cleared: bool = False) -
     )
     reporter.begin(settings.gmail_sync_max_pages, "Syncing Gmail")
     with get_session(engine) as session:
-        scanner = MailboxScanner(service, session, warn)
-        processor = MessageProcessor(
-            service, session, scanner.account, classifier, reporter.checkpoint
-        )
-        # Snapshot stale work once: deferred AI/errors must not spin within this
-        # run. Oldest attempts first keep one failing message from starving others.
-        stale = processor.stale_ids(page_size)
-        for page in range(settings.gmail_sync_max_pages):
-            reporter.checkpoint()
-            lane = scanner.next_lane(cached=bool(stale))
-            if lane is None:
-                break
-            if lane == "cached":
-                ids, stale = stale, []
-            else:
-                ids = scanner.take(lane, page_size)
-            processor.process(
-                ids,
-                recruiting=lane not in ("inbox", "cached"),
-                refresh=lane in HISTORY_TYPES,
-            )
-            scanner.complete(lane, len(ids))
-            session.commit()
-            reporter.step(
-                page + 1,
-                label=f"Processed {processor.stats['processed']} emails; reused {processor.stats['cached']} cached results",
-            )
+        processor, discovery_pending = service.scan_pages(session, warn, classifier, reporter, settings)
         auto_applied = 0
-        # Restored or backfilled mail may contain a newer decision even when
-        # the arrival cursor is current.
-        discovery_pending = any(scanner.has_work(lane) for lane in LANES)
         if not discovery_pending:
             reporter.checkpoint()
-            auto_applied = apply_confirmed_rejections(
-                session, scanner.account, processor.catalog
-            )
+            auto_applied = apply_confirmed_rejections(session, processor.account, processor.catalog)
         if review_cleared:
             reporter.checkpoint()
             processor.restore_cleared_proposals()
