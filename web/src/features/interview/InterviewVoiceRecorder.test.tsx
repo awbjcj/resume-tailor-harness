@@ -117,13 +117,15 @@ describe("interview voice recording", () => {
     expect(send).toHaveBeenCalledWith("typed answer");
   });
 
-  it("stops recording automatically at the two-minute limit", async () => {
+  it("stops recording with ten seconds of headroom before the server limit", async () => {
     render(<Composer send={vi.fn()} />, { wrapper: Wrapper });
     const record = await screen.findByRole("button", { name: /record answer/i });
     vi.useFakeTimers();
     await act(async () => { fireEvent.click(record); await Promise.resolve(); });
     expect(screen.getByRole("button", { name: /stop and turn into text/i })).toBeInTheDocument();
-    await act(async () => { vi.advanceTimersByTime(120_000); await Promise.resolve(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(109_999); });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/official"))).toBe(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/official"))).toBe(true);
   });
 });
