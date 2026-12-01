@@ -318,7 +318,10 @@ class EmailDraft(SQLModel, table=True):
     to_addr: str = ""
     gmail_thread_id: str | None = None
     gmail_draft_id: str | None = None
-    state: str = Field(default="generated")  # generated | saved
+    gmail_source_account: str | None = None
+    gmail_reply_to: str | None = None
+    gmail_saved_hash: str | None = None
+    state: str = Field(default="generated")  # generated | saving (remote outcome pending) | saved
     created_at: datetime = Field(default_factory=utcnow)
 
 

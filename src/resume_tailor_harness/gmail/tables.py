@@ -40,6 +40,7 @@ class GmailReceipt(SQLModel, table=True):
     # Only normalized metadata and at most BODY_CHAR_LIMIT characters, no MIME
     # attachments or authentication material. Retained for offline re-matching.
     email_json: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    fetched_at: datetime = Field(default_factory=utcnow)
     revision: str = ""
     application_id: int | None = None  # derived cache, deliberately not a foreign key
     bound_application_id: int | None = None

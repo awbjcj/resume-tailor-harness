@@ -65,7 +65,7 @@ def load_credentials(data_dir: Path | None = None) -> Any | None:
         return _load_credentials(path)
 
 
-def _load_credentials(path: Path) -> Any | None:
+def _load_credentials(path: Path, *, remove_revoked: bool = True) -> Any | None:
     if not path.is_file():
         return None
     from google.auth.exceptions import RefreshError, TransportError
@@ -95,7 +95,8 @@ def _load_credentials(path: Path) -> Any | None:
                         for arg in exc.args
                     )
                     if revoked and not exc.retryable:
-                        path.unlink(missing_ok=True)
+                        if remove_revoked:
+                            path.unlink(missing_ok=True)
                         return None
                     raise GmailApiError(
                         "Gmail could not refresh its connection. Try syncing again later."
