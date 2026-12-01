@@ -291,8 +291,7 @@ Optional integrations:
 - A **burner LinkedIn account** is needed only for `scrape`.
 - Job-board connector keys enable `pull` for sources such as
   [Adzuna API](https://developer.adzuna.com/). Greenhouse and RemoteOK need no key.
-- Gmail OAuth credentials enable `sync-status`, scheduled sync,
-  reminders, and email drafts. See [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts).
+- Gmail OAuth credentials enable `sync-status`, scheduled sync, and email drafts. See [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts).
 
 ---
 
@@ -631,12 +630,7 @@ presets for Yahoo/iCloud/Fastmail, or add a custom IMAP account. SMTP verificati
 is optional. See [Email provider connections](docs/mailbox-connections.md) for
 setup instructions and supported features.
 
-Gmail powers the CLI's `sync-status`, plus (in the API/web app) scheduled
-background inbox sync, stale-application follow-up reminders, and the
-email-draft writer. It only ever **reads** mail (readonly scope) and
-**creates drafts** (compose scope). It never sends anything. There's no
-password in `.env`; it authenticates via a Google OAuth client, and which
-_type_ of client you create depends on how you run the app:
+The standalone CLI classifies mail using deterministic rules. Web and scheduled sync and draft context use the official Gmail MCP service. Reminders run independently.
 
 **CLI, single machine:** an OAuth **Desktop app** client stored as a file:
 
@@ -647,23 +641,13 @@ _type_ of client you create depends on how you run the app:
 3. The first `sync-status` run opens a browser consent screen once; the granted
    token is cached to `data/gmail_token.json` (git-ignored) and reused after that.
 
-**Web app / API server** (used by a Railway deployment): an OAuth **Web
-application** client configured through environment variables instead of a file:
-
-1. Create an OAuth client ID of type _Web application_ (the same Cloud console
-   project as above is fine). Add an **authorized redirect URI** of
-   `<your-domain>/api/gmail/callback`, such as `http://localhost:8000/api/gmail/callback`
-   for local `resume-tailor-harness serve`, or your Railway domain for a cloud deploy
-   (see [Deploying to Railway](docs/deploy-railway.md#gmail-oauth-optional)).
-2. Set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` in `.env` (or
-   as platform environment variables on Railway). This is the **platform
-   client** every workspace connects through by default; any signed-in user
-   can instead paste their own client id/secret under Settings → Email &
-   notifications → Custom Gmail OAuth client (optional), which
-   overrides the platform client for their workspace only.
-3. Sign in to the web app, open **Settings → Email & notifications**, and click **Connect
-   Gmail** on the Gmail card to run the consent flow. The granted token is
-   stored per-workspace (never shared across users).
+**Web app / API server.** Configure a dedicated Google AI agent web client for
+Gmail with the callback `<APP_BASE_URL>/api/gmail/callback`. Set
+`WORKSPACE_AGENT_OAUTH_CLIENT_ID` and `WORKSPACE_AGENT_OAUTH_CLIENT_SECRET`.
+Google sign-in uses a separate client. Open **Settings → Email & notifications**
+and connect Gmail. Read access enables sync. Compose access enables draft saves.
+See [Gmail synchronization and drafts](docs/gmail-sync.md) and the
+[official client setup](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server).
 
 Either way, while your OAuth consent screen is in **Testing** publishing
 status (the default), add every Gmail address that will connect as a **test
@@ -913,7 +897,7 @@ make dev                                # http://localhost:5173
 
 Scans recent inbox mail (read-only), matches each message to a tracked
 application by company, classifies it (rejection / interview / assessment /
-offer) with deterministic rules plus an optional cheap-LLM fallback, and
+offer) with deterministic rules, and
 **proposes** forward-only status moves. Nothing changes until you re-run with
 `--apply`. Statuses are never changed silently. Requires
 [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts) (the
@@ -1001,7 +985,7 @@ Set only the keys for the providers you actually use; a provider's SDK is loaded
 lazily, so a Claude-only run never touches the OpenAI or Gemini libraries.
 
 > **Gmail** authenticates via `config/gmail_credentials.json` for the CLI only;
-> the API/web app instead uses the `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET` env vars
+> the API/web app instead uses the `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET` env vars
 > above. See [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts).
 
 ### `config/*.yaml`
@@ -1022,7 +1006,7 @@ The cover-letter and resume templates live in `templates/` (`cover_letter.typ`,
 (CLI-only `sync-status`) is the one config file with no example. It is the
 Desktop-app OAuth client secret you download from Google Cloud (see
 [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts)).
-The API/web app uses `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET` in `.env` instead.
+The API/web app uses `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET` in `.env` instead.
 
 ### Source priority
 
@@ -1058,7 +1042,7 @@ silently re-based).
 | `data/gmail_token.json`                               | Cached Gmail OAuth token for CLI/local-mode `sync-status` (git-ignored). The API/web app stores each user's token inside their own workspace instead.           |
 | `output/`                                             | Rendered resume **and** cover-letter PDFs (cover letters are suffixed `cl<id>`).                                                                                |
 | `.linkedin_profile/`                                  | Cached LinkedIn browser session (git-ignored).                                                                                                                  |
-| `config/gmail_credentials.json`                       | Your Gmail OAuth **Desktop app** client secret for CLI-only use (git-ignored; you provide it). The API/web app uses `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET` instead. |
+| `config/gmail_credentials.json`                       | Your Gmail OAuth **Desktop app** client secret for CLI-only use (git-ignored; you provide it). The API/web app uses `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET` instead. |
 | `templates/resume.typ` / `templates/cover_letter.typ` | The Typst templates the renderers use.                                                                                                                          |
 
 `data/`, `output/`, `.env`, `.linkedin_profile/`, and `config/gmail_credentials.json`

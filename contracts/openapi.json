@@ -8715,6 +8715,30 @@
         "title": "GmailConnectOut",
         "type": "object"
       },
+      "GmailDraftApproval": {
+        "properties": {
+          "requestState": {
+            "maxLength": 16384,
+            "minLength": 1,
+            "title": "Requeststate",
+            "type": "string"
+          },
+          "tool": {
+            "enum": [
+              "create_draft",
+              "update_draft"
+            ],
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "requestState"
+        ],
+        "title": "GmailDraftApproval",
+        "type": "object"
+      },
       "GmailStatusOut": {
         "properties": {
           "autoApplyRejections": {
@@ -18808,6 +18832,28 @@
               }
             ],
             "title": "Openaiapikey"
+          },
+          "workspaceAgentOauthClientId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspaceagentoauthclientid"
+          },
+          "workspaceAgentOauthClientSecret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspaceagentoauthclientsecret"
           }
         },
         "title": "SecretsUpdate",
@@ -30072,6 +30118,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GmailDraftApproval"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Approval"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

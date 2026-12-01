@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { api, unwrap } from "@/lib/api/client";
+import { api, ApiError, unwrap } from "@/lib/api/client";
 import { watchRun } from "@/lib/runs/sse";
 import type { components } from "@/lib/api/schema";
 
@@ -48,13 +48,24 @@ export function useGenerateEmailDraft(jobId: number) {
 export function useSaveEmailDraft(jobId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (draftId: number) =>
-      unwrap(
-        api.POST("/api/email-drafts/{draft_id}/save", {
+    mutationFn: async (draftId: number) => {
+      const save = (approval?: components["schemas"]["GmailDraftApproval"]) =>
+        unwrap(api.POST("/api/email-drafts/{draft_id}/save", {
           params: { path: { draft_id: draftId } },
-        }),
-      ),
-    onSuccess: () => {
+          body: approval,
+        }));
+      try {
+        return await save();
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.code !== "GMAIL_APPROVAL_REQUIRED") throw error;
+        const details = error.details as components["schemas"]["GmailDraftApproval"] | undefined;
+        if (!details?.requestState) throw error;
+        if (!window.confirm(error.message)) return null;
+        return save(details);
+      }
+    },
+    onSuccess: (draft) => {
+      if (!draft) return;
       qc.invalidateQueries({ queryKey: key(jobId) });
       toast.success("Saved to Gmail drafts");
     },

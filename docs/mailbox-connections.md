@@ -5,7 +5,7 @@ Gmail, sync mail, or make drafts. For any other provider, open **Other email acc
 
 | Provider | Connection | Email retrieval |
 | --- | --- | --- |
-| Gmail / Google Workspace | Existing Google OAuth consent | Existing Gmail sync |
+| Gmail / Google Workspace | Dedicated Google AI agent OAuth consent | Official Gmail MCP |
 | Outlook / Microsoft 365 | Microsoft sign-in and read consent | Microsoft Graph inbox delta |
 | Yahoo Mail | Server preset + app password | IMAP |
 | iCloud Mail | Server preset + app-specific password | IMAP |

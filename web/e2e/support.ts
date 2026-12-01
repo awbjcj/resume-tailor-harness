@@ -20,8 +20,8 @@ export async function mockGmailSettings(page: Page) {
   } }));
   await page.route("**/api/secrets", (route) => route.fulfill({ json: [
     { key: "openaiApiKey", isSet: false, hint: null },
-    { key: "googleOauthClientId", isSet: false, hint: null },
-    { key: "googleOauthClientSecret", isSet: false, hint: null },
+    { key: "workspaceAgentOauthClientId", isSet: false, hint: null },
+    { key: "workspaceAgentOauthClientSecret", isSet: false, hint: null },
   ] }));
 }
 

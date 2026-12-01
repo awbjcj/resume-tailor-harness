@@ -193,7 +193,7 @@ AI 功能需要相应提供商的访问权限。低成本和高质量档位默�
 - **GitHub token** 可以从代码仓库补充你的档案。
 - **LinkedIn 专用账号**只在使用 `scrape` 时需要。
 - 招聘网站连接器密钥可以为 [Adzuna API](https://developer.adzuna.com/) 等来源启用 `pull`。Greenhouse 和 RemoteOK 无需密钥。
-- Gmail OAuth 凭据可启用 `sync-status`、定时同步、提醒和邮件草稿。详见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)。
+- Gmail OAuth 凭据可启用 `sync-status`、定时同步和邮件草稿。详见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)。
 
 ---
 
@@ -391,7 +391,7 @@ SESSION_SECRET=<long random value>
 的服务器预设，或添加自定义 IMAP 邮箱。SMTP 验证为可选项。配置步骤和支持的功能见
 [邮箱服务商连接说明](docs/mailbox-connections.md)。
 
-Gmail 为 CLI 的 `sync-status` 提供支持；在 API/网页应用中，它还支持定时后台收件箱同步、长时间未更新申请的跟进提醒和邮件草稿撰写。它只会**读取**邮件（readonly scope）和**创建草稿**（compose scope），绝不会发送邮件。`.env` 中不保存密码；系统通过 Google OAuth 客户端认证，客户端类型取决于你的运行方式。
+独立 CLI 使用确定性规则识别状态。网页和定时任务通过 Google 官方 Gmail MCP 同步邮件、读取上下文和保存草稿。申请提醒独立运行。
 
 **CLI，单机：**将 OAuth **Desktop app** 客户端保存为文件：
 
@@ -399,11 +399,7 @@ Gmail 为 CLI 的 `sync-status` 提供支持；在 API/网页应用中，它还�
 2. 下载客户端 secret JSON，并将其保存为 `config/gmail_credentials.json`。
 3. 首次运行 `sync-status` 时，浏览器会打开一次授权页面；授予的 token 缓存在 `data/gmail_token.json`（Git 已忽略）中，以后会重复使用。
 
-**网页应用 / API 服务器**（Railway 部署使用）：使用通过环境变量配置的 OAuth **Web application** 客户端，而不是文件：
-
-1. 创建 _Web application_ 类型的 OAuth client ID（可以使用上述同一 Cloud 项目）。添加授权重定向 URI `<your-domain>/api/gmail/callback`，例如本地 `resume-tailor-harness serve` 使用 `http://localhost:8000/api/gmail/callback`，云部署则使用 Railway 域名（参见 [Railway 部署](docs/deploy-railway.md#gmail-oauth-optional)）。
-2. 在 `.env` 中（或 Railway 的平台环境变量中）设置 `GOOGLE_OAUTH_CLIENT_ID` 和 `GOOGLE_OAUTH_CLIENT_SECRET`。这是每个工作区默认通过的**平台客户端**；已登录用户也可以在“设置 → 邮件与通知 → 自定义 Gmail OAuth 客户端（可选）”中填写自己的 client id/secret，仅对其工作区覆盖平台客户端。
-3. 登录网页应用，打开 **设置 → 邮件与通知**，然后在 Gmail 卡片上点击 **连接 Gmail** 启动授权流程。获得的 token 按工作区分别保存，不会在用户之间共享。
+**网页应用 / API 服务器** 使用独立的 Google AI Agent Web OAuth 客户端，回调地址为 `<APP_BASE_URL>/api/gmail/callback`。设置 `WORKSPACE_AGENT_OAUTH_CLIENT_ID` 和 `WORKSPACE_AGENT_OAUTH_CLIENT_SECRET`，然后在 **设置 → 邮件与通知** 连接 Gmail。读取授权用于同步，保存草稿另需 compose 权限。Google 登录使用独立客户端。[同步和草稿说明](docs/gmail-sync.md) · [Google 配置指南](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server)
 
 无论使用哪种方式，如果 OAuth 同意屏幕仍处于 **Testing** 发布状态（默认状态），都需要在 Cloud 控制台中把每个将要连接的 Gmail 地址添加为**测试用户**。Google 将测试应用限制为 100 个用户，不在列表中的人无法登录。
 
@@ -585,7 +581,7 @@ make dev                                # http://localhost:5173
 
 ### `sync-status`：让 Gmail 建议状态更新
 
-以只读方式扫描近期收件箱邮件，按公司将邮件与已跟踪申请匹配，再使用确定性规则和可选的低成本 LLM 回退进行分类（拒绝 / 面试 / 测评 / offer），最后**建议**只向前的状态变更。只有使用 `--apply` 再次运行后才会实际更改，状态不会被静默修改。它需要 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)中的 CLI/Desktop app 配置。
+以只读方式扫描近期收件箱邮件，按公司将邮件与已跟踪申请匹配，再使用确定性规则进行分类（拒绝 / 面试 / 测评 / offer），最后**建议**只向前的状态变更。只有使用 `--apply` 再次运行后才会实际更改，状态不会被静默修改。它需要 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)中的 CLI/Desktop app 配置。
 
 ```bash
 uv run resume-tailor-harness sync-status                 # 只列出建议
@@ -636,7 +632,7 @@ PREMIUM_MODEL=claude-opus-5             # 不带前缀时由 Anthropic 承担简
 
 只需设置实际使用的提供商密钥。提供商 SDK 会延迟加载，因此仅使用 Claude 的运行不会触及 OpenAI 或 Gemini 库。
 
-> **Gmail** 只在 CLI 中通过 `config/gmail_credentials.json` 认证；API/网页应用则使用上述 `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET` 环境变量。详见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)。
+> **Gmail** 只在 CLI 中通过 `config/gmail_credentials.json` 认证；API/网页应用则使用上述 `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET` 环境变量。详见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)。
 
 ### `config/*.yaml`
 
@@ -651,7 +647,7 @@ PREMIUM_MODEL=claude-opus-5             # 不带前缀时由 Anthropic 承担简
 
 每个 `*.yaml.example` 都带有注释。复制后再编辑。
 
-求职信和简历模板位于 `templates/`（`cover_letter.typ`、`resume.typ`），可以直接编辑。`config/gmail_credentials.json`（仅供 CLI 的 `sync-status` 使用）是唯一没有示例的配置文件；它是你从 Google Cloud 下载的 Desktop app OAuth 客户端密钥（参见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)）。API/网页应用改用 `.env` 中的 `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET`。
+求职信和简历模板位于 `templates/`（`cover_letter.typ`、`resume.typ`），可以直接编辑。`config/gmail_credentials.json`（仅供 CLI 的 `sync-status` 使用）是唯一没有示例的配置文件；它是你从 Google Cloud 下载的 Desktop app OAuth 客户端密钥（参见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)）。API/网页应用改用 `.env` 中的 `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET`。
 
 ### 来源优先级
 
@@ -680,7 +676,7 @@ PREMIUM_MODEL=claude-opus-5             # 不带前缀时由 Anthropic 承担简
 | `data/gmail_token.json`                               | CLI/本地模式 `sync-status` 的 Gmail OAuth token 缓存（Git 已忽略）。API/网页应用改为把每位用户的 token 存入各自工作区。               |
 | `output/`                                             | 已渲染的简历和求职信 PDF（求职信带 `cl<id>` 后缀）。                                                                                  |
 | `.linkedin_profile/`                                  | LinkedIn 浏览器会话缓存（Git 已忽略）。                                                                                               |
-| `config/gmail_credentials.json`                       | 仅供 CLI 使用的 Gmail OAuth **Desktop app** 客户端密钥（Git 已忽略，由你提供）。API/网页应用改用 `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET`。 |
+| `config/gmail_credentials.json`                       | 仅供 CLI 使用的 Gmail OAuth **Desktop app** 客户端密钥（Git 已忽略，由你提供）。API/网页应用改用 `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET`。 |
 | `templates/resume.typ` / `templates/cover_letter.typ` | 渲染器使用的 Typst 模板。                                                                                                             |
 
 `data/`、`output/`、`.env`、`.linkedin_profile/` 和 `config/gmail_credentials.json` 都已被 Git 忽略。

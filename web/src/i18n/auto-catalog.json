@@ -6749,11 +6749,6 @@
     "en": "Override status",
     "zh-CN": "手动更改状态"
   },
-  "Overrides the platform Gmail sign-in client for your workspace only. Must be a Web application OAuth client, not a Desktop app client.": {
-    "key": "ui_9fb37df562ca",
-    "en": "Overrides the platform Gmail sign-in client for your workspace only. Must be a Web application OAuth client, not a Desktop app client.",
-    "zh-CN": "为当前工作区单独设置 Gmail 登录客户端，替代平台默认配置。必须使用 Web 应用类型的 OAuth 客户端，桌面应用类型不适用。"
-  },
   "Ownership conflict": {
     "key": "ui_026ab89860b4",
     "en": "Ownership conflict",
@@ -11033,6 +11028,11 @@
     "key": "ui_e114b45f22d2",
     "en": "Use {{v0}} template",
     "zh-CN": "使用{{v0}}模板"
+  },
+  "Use a separate Web application OAuth client configured for an AI-powered agent.": {
+    "key": "ui_0291b1bd3b70",
+    "en": "Use a separate Web application OAuth client configured for an AI-powered agent.",
+    "zh-CN": "请使用单独的 Web 应用 OAuth 客户端，并将其配置为供 AI 智能体使用。"
   },
   "Use a concise label that describes the grouped skills.": {
     "key": "ui_57fb41becaed",

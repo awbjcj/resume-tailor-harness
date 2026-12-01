@@ -56,8 +56,8 @@ describe("SecretsForm", () => {
       <SecretsForm
         statuses={[
           { key: "openaiApiKey", isSet: false, hint: null },
-          { key: "googleOauthClientId", isSet: false, hint: null },
-          { key: "googleOauthClientSecret", isSet: false, hint: null },
+          { key: "workspaceAgentOauthClientId", isSet: false, hint: null },
+          { key: "workspaceAgentOauthClientSecret", isSet: false, hint: null },
         ]}
         saving={false}
         onSave={vi.fn()}
@@ -66,7 +66,7 @@ describe("SecretsForm", () => {
     expect(screen.getByText("Google OAuth client ID")).toBeInTheDocument();
     expect(screen.getByText("Gmail OAuth client (optional)")).toBeInTheDocument();
     expect(screen.getByText("Google OAuth client secret")).toBeInTheDocument();
-    expect(screen.queryByText("googleOauthClientId")).not.toBeInTheDocument();
+    expect(screen.queryByText("workspaceAgentOauthClientId")).not.toBeInTheDocument();
     expect(screen.getByText(/Web application OAuth client/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Add Google OAuth client ID" }));
