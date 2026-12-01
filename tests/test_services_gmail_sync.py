@@ -52,6 +52,8 @@ class _FakeListing:
 
 
 class FakeGmailService:
+    from tests.gmail_rest_fixture import scan_pages
+
     def __init__(self, messages):
         self._messages = _FakeListing(messages)
         self.history_id = "1"
@@ -248,10 +250,12 @@ def test_sync_honors_configured_data_dir(tmp_path, monkeypatch):
 
     engine = make_engine("sqlite://")
     init_db(engine)
-    build = Mock(return_value=FakeGmailService([]))
-    monkeypatch.setattr(gmail_sync, "build_service", build)
+    from contextlib import nullcontext
+    build = Mock(return_value=nullcontext(FakeGmailService([])))
+    monkeypatch.setattr(gmail_sync, "connect", build)
+    monkeypatch.setattr(gmail_sync, "McpMailbox", lambda service: service)
     run_gmail_sync(engine, _reporter(tmp_path), data_dir=tmp_path, llm=None)
-    build.assert_called_once_with(tmp_path)
+    build.assert_called_once_with(tmp_path, engine, gmail_sync.get_settings(), gmail_sync.AccessPurpose.SYNC)
 
 
 def test_sync_recovers_nvidia_rejection_beyond_inbox_limit(tmp_path):

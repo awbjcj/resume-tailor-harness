@@ -35,6 +35,27 @@ def sqlite_snapshot(db_file: Path, destination: Path) -> None:
         source.backup(target)
 
 
+def _archive_snapshot(source: Path, destination: Path) -> None:
+    """Archive user-owned records without retaining revocable Gmail evidence."""
+    sqlite_snapshot(source, destination)
+    with closing(sqlite3.connect(destination)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='gmail_receipts'").fetchone():
+            return
+    from sqlalchemy import URL, create_engine
+    from sqlmodel import Session
+    from resume_tailor_harness.gmail.retention import disconnect_data, upgrade_workspace
+
+    engine = create_engine(URL.create("sqlite", database=str(destination)))
+    try:
+        upgrade_workspace(engine)
+        with Session(engine) as session:
+            disconnect_data(session)
+    finally:
+        engine.dispose()
+    with closing(sqlite3.connect(destination)) as db:
+        db.execute("VACUUM")
+
+
 def _sqlite_file(db_url: str, data_root: Path) -> Path | None:
     prefix = "sqlite:///"
     if not db_url.startswith(prefix) or db_url.endswith(":memory:"):
@@ -62,7 +83,7 @@ def export_data_root(data_root: Path, db_url: str, out_dir: Path) -> Path:
         snapshots: list[tuple[Path, Path]] = []
         for index, db_file in enumerate(sorted(db_files)):
             snapshot = Path(temporary) / f"{index}-{db_file.name}"
-            sqlite_snapshot(db_file, snapshot)
+            _archive_snapshot(db_file, snapshot)
             snapshots.append((db_file, snapshot))
         with tarfile.open(archive, "w:gz") as tar:
             for path in sorted(data_root.rglob("*")):
@@ -70,6 +91,8 @@ def export_data_root(data_root: Path, db_url: str, out_dir: Path) -> Path:
                     raise UnsafeArchiveError(f"data root contains a symlink: {path}")
                 if not (path.is_file() or path.is_dir()):
                     raise UnsafeArchiveError(f"unsupported data-root entry: {path}")
+                if path.name in {"gmail_token.json", "gmail_mcp_token.json"}:
+                    continue
                 if any(_is_db_artifact(path, db_file) for db_file in db_files):
                     continue
                 tar.add(
@@ -247,11 +270,13 @@ def pack_local_checkout(repo_root: Path, out: Path) -> Path:
                 continue
             if not path.is_file():
                 raise UnsafeArchiveError(f"unsupported local state entry: {path}")
+            if snapshot_databases and path.name in {"gmail_token.json", "gmail_mcp_token.json"}:
+                continue
             if snapshot_databases and path.name.endswith((".db-wal", ".db-shm")):
                 continue
             if snapshot_databases and path.suffix == ".db":
                 snapshot = snapshot_dir / f"snapshot-{index}.db"
-                sqlite_snapshot(path, snapshot)
+                _archive_snapshot(path, snapshot)
                 tar.add(snapshot, arcname=archive_name)
             else:
                 tar.add(path, arcname=archive_name)

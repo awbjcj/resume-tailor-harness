@@ -30,7 +30,7 @@ REDIRECT_URI = "https://example.test/api/gmail/callback"
 
 
 def _settings() -> Settings:
-    return Settings(google_oauth_client_id="cid", google_oauth_client_secret="cs")
+    return Settings(workspace_agent_oauth_client_id="cid", workspace_agent_oauth_client_secret="cs")
 
 
 def _stub_token_endpoint(flow, *, scope: str) -> None:
@@ -132,7 +132,7 @@ def _callback_outcome(tmp_path, monkeypatch, granted: list[str]):
     )
     with TestClient(app) as client:
         app.state.settings = app.state.settings.model_copy(
-            update={"google_oauth_client_id": "cid", "google_oauth_client_secret": "cs"}
+            update={"workspace_agent_oauth_client_id": "cid", "workspace_agent_oauth_client_secret": "cs"}
         )
         auth_url = client.get("/api/gmail/connect").json()["authUrl"]
         state = auth_url.split("state=", 1)[1].split("&", 1)[0]

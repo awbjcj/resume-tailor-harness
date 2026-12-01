@@ -8,13 +8,10 @@ import json
 from sqlalchemy import func, or_, update
 from sqlmodel import Session, col, select
 
-from resume_tailor_harness.gmail.classify import SyncClassifier
+from resume_tailor_harness.gmail.classify import SyncClassifier, classify_email
 from resume_tailor_harness.gmail.client import (
     EmailMessage,
     authored_text,
-    batch_read_messages,
-    email_from_payload,
-    extract_body,
 )
 from resume_tailor_harness.gmail.catalog import ApplicationCatalog
 from resume_tailor_harness.gmail.propose import _CLASS_TO_STATUS, _is_forward
@@ -75,117 +72,13 @@ class MessageProcessor:
                 select(GmailReceipt.message_id)
                 .where(
                     GmailReceipt.account == self.account,
+                    GmailReceipt.outcome != "inaccessible",
                     GmailReceipt.revision != self.catalog.revision,
                 )
                 .order_by(col(GmailReceipt.attempted_at))
                 .limit(limit)
             ).all()
         )
-
-    def process(
-        self, ids: list[str], *, recruiting: bool, refresh: bool = False
-    ) -> None:
-        if not ids:
-            return
-        self.catalog.refresh(self.session)
-        existing = {
-            row.message_id: row
-            for row in self.session.exec(
-                select(GmailReceipt).where(
-                    GmailReceipt.account == self.account,
-                    col(GmailReceipt.message_id).in_(ids),
-                )
-            ).all()
-        }
-        # History can rediscover a message already read by a backfill. Its
-        # content is unchanged; only previously excluded/missing messages need
-        # new metadata to detect recovery from spam/trash or a missing read.
-        refresh_ids = {
-            mid
-            for mid in ids
-            if refresh
-            and (
-                mid not in existing
-                or not existing[mid].email_json
-                or not existing[mid].email_json.get("incoming", True)
-            )
-        }
-        work = [
-            mid
-            for mid in ids
-            if mid in refresh_ids
-            or mid not in existing
-            or existing[mid].revision != self.catalog.revision
-            or (
-                recruiting
-                and existing[mid].email_json
-                and not existing[mid].email_json.get("recruiting_candidate")
-            )
-        ]
-        self.stats["cached"] += len(ids) - len(work)
-        fresh = [mid for mid in work if mid in refresh_ids or mid not in existing]
-        metadata = (
-            batch_read_messages(self.service, fresh, checkpoint=self.checkpoint)
-            if fresh
-            else {}
-        )
-        self.stats["metadata_reads"] += len(fresh)
-        emails: dict[str, EmailMessage] = {}
-        for mid in work:
-            if mid in existing and existing[mid].email_json and mid not in refresh_ids:
-                email = EmailMessage(**existing[mid].email_json)
-                email.recruiting_candidate |= recruiting
-                emails[mid] = email
-                # Rematching still reuses saved evidence, even when the catalog
-                # revision changed or classification needs another attempt.
-                self.stats["cached"] += 1
-            elif metadata.get(mid) is not None:
-                emails[mid] = email_from_payload(
-                    mid, metadata[mid] or {}, recruiting=recruiting
-                )
-                if mid in existing and emails[mid].incoming:
-                    emails[mid].body = existing[mid].email_json.get("body")
-        body_ids = [
-            mid
-            for mid, email in emails.items()
-            if email.incoming
-            and email.body is None
-            and (
-                email.recruiting_candidate
-                or self.catalog.matcher.company_candidates(email)
-                or self.catalog.matcher.match(email)
-            )
-        ]
-        bodies = (
-            batch_read_messages(
-                self.service, body_ids, full=True, checkpoint=self.checkpoint
-            )
-            if body_ids
-            else {}
-        )
-        self.stats["body_reads"] += len(body_ids)
-        for mid in body_ids:
-            if bodies[mid] is None:
-                emails.pop(mid)
-            else:
-                emails[mid].body = authored_text(
-                    extract_body((bodies[mid] or {}).get("payload", {}))
-                )
-        affected: set[int] = set()
-        for mid in work:
-            self.checkpoint()
-            receipt = existing.get(mid) or GmailReceipt(
-                account=self.account, message_id=mid
-            )
-            if receipt.application_id is not None:
-                affected.add(receipt.application_id)
-            self._record(receipt, emails.get(mid))
-            if receipt.application_id is not None:
-                affected.add(receipt.application_id)
-            self.session.add(receipt)
-        self.session.flush()
-        self._propose_latest(affected)
-        self.stats["processed"] += len(work)
 
     def _record(self, receipt: GmailReceipt, email: EmailMessage | None) -> None:
         classification_key = self._classification_key(email) if email else ""
@@ -243,6 +136,12 @@ class MessageProcessor:
             receipt.label = previous_label
             receipt.classification_version = classification_key
             self.stats["classification_cache_hits"] += 1
+        elif receipt.account != self.account:
+            # Only the connected provider can submit its cached text to a model.
+            receipt.label = classify_email(email)
+            if receipt.label == "none":
+                receipt.revision = ""
+                receipt.outcome = "retry"
         else:
             receipt.label, retry = self.classifier.classify(email)
             if retry:
@@ -550,6 +449,7 @@ class MessageProcessor:
                     proposed_status=proposed,
                     evidence=self._evidence(row),
                     message_id=self._receipt_notice_key(row),
+                    created_at=row.fetched_at if row.account.startswith("mcp-") else utcnow(),
                 )
             )
 

@@ -15,10 +15,10 @@ from typing import Any, Callable
 from sqlalchemy import select
 
 from resume_tailor_harness.api.runs.models import ACTIVE_RUN_STATES
-from resume_tailor_harness.gmail.auth import token_path
+from resume_tailor_harness.gmail.agent_auth import FILENAME as AGENT_TOKEN, token_path
 from resume_tailor_harness.services.mailboxes import run_connected_email_sync
 from resume_tailor_harness.mailboxes.store import FILENAME
-from resume_tailor_harness.tenancy.context import use_context
+from resume_tailor_harness.tenancy.context import current_context, use_context
 from resume_tailor_harness.tenancy.workspace import workspace_paths
 
 logger = logging.getLogger(__name__)
@@ -39,6 +39,10 @@ def _submit(
     state: Any, engine: Any, work: Callable[..., dict], user_id: str | None
 ) -> str:
     def run(reporter):
+        if work is run_connected_email_sync:
+            ctx = current_context()
+            return work(engine, reporter, data_dir=state.data_dir, background=True,
+                        settings=ctx.settings if ctx else state.settings)
         return work(engine, reporter, data_dir=state.data_dir)
 
     return state.run_manager.submit(
@@ -81,7 +85,7 @@ async def tick(
             session.expunge(user)
     for user in users:
         paths = workspace_paths(state.data_dir, user.id)
-        if not paths.gmail_token.is_file() and not (paths.root / FILENAME).is_file():
+        if not (paths.root / AGENT_TOKEN).is_file() and not (paths.root / FILENAME).is_file():
             continue
         try:
             context = build_context(

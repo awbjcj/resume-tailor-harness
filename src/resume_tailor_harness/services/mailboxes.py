@@ -17,6 +17,7 @@ from resume_tailor_harness.gmail.classify import (
 )
 from resume_tailor_harness.gmail.client import EmailMessage
 from resume_tailor_harness.gmail.processing import MessageProcessor
+from resume_tailor_harness.gmail.retention import expire_data
 from resume_tailor_harness.gmail.tables import GmailReceipt, GmailSyncState
 from resume_tailor_harness.mailboxes import imap, microsoft, store
 from resume_tailor_harness.mailboxes.models import (
@@ -29,16 +30,16 @@ from resume_tailor_harness.services.gmail_sync import _sync_lock
 from resume_tailor_harness.tracking.tables import Notification
 
 
-def run_connected_email_sync(engine, reporter, *, data_dir: Path) -> dict:
-    from resume_tailor_harness.gmail.auth import token_path
-    from resume_tailor_harness.gmail.errors import GmailApiError
+def run_connected_email_sync(engine, reporter, *, data_dir: Path, background: bool = False, settings: Settings | None = None) -> dict:
+    from resume_tailor_harness.gmail.agent_auth import token_path
+    from resume_tailor_harness.gmail.errors import GmailError
     from resume_tailor_harness.services.gmail_sync import run_gmail_sync
 
     results, warnings = {}, []
     if token_path(data_dir).is_file():
         try:
-            results["gmail"] = run_gmail_sync(engine, reporter, data_dir=data_dir)
-        except GmailApiError as exc:
+            results["gmail"] = run_gmail_sync(engine, reporter, data_dir=data_dir, background=background, settings=settings)
+        except GmailError as exc:
             warnings.append(str(exc))
     for account in store.read_accounts(data_dir).values():
         reporter.checkpoint()
@@ -48,7 +49,7 @@ def run_connected_email_sync(engine, reporter, *, data_dir: Path) -> dict:
             results[account["id"]] = run_mailbox_sync(
                 engine, reporter, account_id=account["id"], data_dir=data_dir
             )
-        except (MailboxError, GmailApiError) as exc:
+        except (MailboxError, GmailError) as exc:
             warnings.append(str(exc))
     return {"accounts": results, "warnings": warnings}
 
@@ -91,7 +92,14 @@ def providers(settings: Settings) -> list[MailProviderOut]:
     ]
 
 
+def _check_imap_provider(host: str, username: str, email: str) -> None:
+    if (host.lower().rstrip(".") in {"imap.gmail.com", "imap.googlemail.com"}
+        or any(value.lower().endswith(("@gmail.com", "@googlemail.com")) for value in (username, email))):
+        raise MailboxError("Connect this Google mailbox through Gmail in Settings.")
+
+
 def connect_custom(body: MailboxConnectIn, data_dir: Path) -> MailboxOut:
+    _check_imap_provider(body.imap.host, body.imap.username, str(body.email))
     identity = store.account_id(
         "imap", body.imap.host, str(body.imap.port), body.imap.username, body.folder
     )
@@ -133,6 +141,8 @@ def run_mailbox_sync(
             raise MailboxError(
                 "This mailbox was disconnected. Connect it again in Settings."
             )
+        if account["provider"] != "microsoft":
+            _check_imap_provider(account["imap"]["host"], account["imap"]["username"], account["email"])
         try:
             if account["provider"] == "microsoft":
                 if microsoft.refresh(account, settings):
@@ -169,6 +179,7 @@ def _analyze(engine, reporter, account, settings, warnings) -> dict:
         )
     )
     with connection as client, get_session(engine) as session:
+        expire_data(session)
         bounds = None if is_microsoft else imap.mailbox_bounds(client)
         row = session.get(GmailSyncState, account_key) or GmailSyncState(
             account=account_key

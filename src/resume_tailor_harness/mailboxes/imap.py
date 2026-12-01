@@ -50,6 +50,8 @@ def open_mailbox(server: MailServer, folder: str):
         else:
             client = PublicIMAP(server.host, server.port, timeout=TIMEOUT)
             client.starttls(ssl_context=context)
+        if b"X-GM-EXT-1" in client.capabilities or "X-GM-EXT-1" in client.capabilities:
+            raise MailboxError("Connect this Google mailbox through Gmail in Settings.")
         try:
             client.login(server.username, server.password.get_secret_value())
         except imaplib.IMAP4.abort:

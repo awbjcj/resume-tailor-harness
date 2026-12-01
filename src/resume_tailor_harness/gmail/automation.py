@@ -1,7 +1,6 @@
 """Opt-in Gmail rejection updates and their application timeline audit trail."""
 
 from datetime import datetime, timezone
-from urllib.parse import quote
 
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import aliased
@@ -105,7 +104,6 @@ def apply_confirmed_rejections(
                 and catalog.matcher.confirms_requisition(email, application.job_id)
             ):
                 continue
-            link = f"https://mail.google.com/mail/#all/{quote(receipt.message_id, safe='')}"
             create_event(
                 session,
                 application.job_id,
@@ -115,7 +113,7 @@ def apply_confirmed_rejections(
                     "timezone": "UTC",
                     "result": "rejected",
                     "source": "mailbox",
-                    "notes": f"Automatically applied from Gmail.\n{link}\n\n{notice.evidence}",
+                    "notes": "Automatically applied from Gmail.",
                 },
                 commit=False,
             )

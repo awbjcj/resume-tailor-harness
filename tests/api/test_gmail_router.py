@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from resume_tailor_harness.api.app import create_app
-from resume_tailor_harness.gmail import auth as gmail_auth
+from resume_tailor_harness.gmail import agent_auth, auth as gmail_auth
 
 
 @pytest.fixture()
@@ -82,7 +82,7 @@ def test_build_flow_disables_pkce():
     from resume_tailor_harness.api.routers.gmail import _build_flow
     from resume_tailor_harness.config import Settings
 
-    settings = Settings(google_oauth_client_id="cid", google_oauth_client_secret="cs")
+    settings = Settings(workspace_agent_oauth_client_id="cid", workspace_agent_oauth_client_secret="cs")
     flow = _build_flow(settings, "https://example.test/api/gmail/callback")
 
     assert flow.autogenerate_code_verifier is False
@@ -98,9 +98,10 @@ def test_connect_requires_client(client):
 
 def test_connect_callback_status_disconnect_cycle(client, monkeypatch):
     _patch_flow(monkeypatch)
+    monkeypatch.setattr("httpx.post", lambda *args, **kwargs: SimpleNamespace(raise_for_status=lambda: None))
     app = client.app
     app.state.settings = app.state.settings.model_copy(
-        update={"google_oauth_client_id": "cid", "google_oauth_client_secret": "cs"}
+        update={"workspace_agent_oauth_client_id": "cid", "workspace_agent_oauth_client_secret": "cs"}
     )
 
     connected = client.get("/api/gmail/connect")
@@ -127,22 +128,21 @@ def test_connect_callback_status_disconnect_cycle(client, monkeypatch):
 
 def test_automation_is_off_until_explicitly_enabled_and_disconnect_revokes_it(client, monkeypatch):
     from resume_tailor_harness.gmail.errors import GmailNotConnected
-    from tests.test_services_gmail_sync import FakeGmailService
+
 
     endpoint = "/api/gmail/automation"
     enable = {"autoApplyRejections": True}
     assert client.get("/api/gmail/status").json()["autoApplyRejections"] is False
 
-    def unconnected(_):
+    def unconnected(*_):
         raise GmailNotConnected("Connect Gmail first")
 
-    monkeypatch.setattr(gmail_auth, "build_service", unconnected)
+    monkeypatch.setattr(agent_auth, "credentials", unconnected)
     assert client.put(endpoint, json=enable).json()["error"]["code"] == "GMAIL_NOT_CONNECTED"
     assert client.put(endpoint, json={"autoApplyRejections": "false"}).status_code == 422
 
-    monkeypatch.setattr(gmail_auth, "build_service", lambda _: FakeGmailService([]))
     monkeypatch.setattr(
-        gmail_auth, "load_credentials", lambda _: SimpleNamespace(scopes=[], token=None)
+        agent_auth, "credentials", lambda *_: SimpleNamespace(scopes=[], token=None, account="test")
     )
     assert client.put(endpoint, json=enable).json() == enable
     assert client.get("/api/gmail/status").json()["autoApplyRejections"] is True
@@ -175,7 +175,7 @@ def test_status_refresh_outage_returns_retryable_error(client, monkeypatch):
             "Google is temporarily unreachable. Try syncing again later."
         )
 
-    monkeypatch.setattr(gmail_auth, "load_credentials", unavailable)
+    monkeypatch.setattr(agent_auth, "credentials", unavailable)
     response = client.get("/api/gmail/status")
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "GMAIL_API_ERROR"
@@ -189,9 +189,9 @@ def test_manual_sync_passes_workspace_directory(client, monkeypatch, body):
 
     checked_paths = []
     monkeypatch.setattr(
-        gmail_auth,
-        "load_credentials",
-        lambda path: checked_paths.append(path) or object(),
+        agent_auth,
+        "credentials",
+        lambda path, *_: checked_paths.append(path) or object(),
     )
     sync = Mock(return_value={"pending": 0})
     monkeypatch.setattr(gmail_sync, "run_gmail_sync", sync)
@@ -212,12 +212,10 @@ def test_disconnect_removes_token_during_refresh_outage(client, monkeypatch):
     from unittest.mock import Mock
     from resume_tailor_harness.gmail.errors import GmailApiError
 
-    path = gmail_auth.save_token_json("{}", client.app.state.data_dir)
-    monkeypatch.setattr(
-        gmail_auth,
-        "load_credentials",
-        Mock(side_effect=[GmailApiError("offline"), None]),
-    )
+    path = agent_auth.token_path(client.app.state.data_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{}")
+    monkeypatch.setattr(gmail_auth, "_load_credentials", Mock(side_effect=GmailApiError("offline")))
     response = client.delete("/api/gmail/token")
     assert response.status_code == 200
     assert response.json()["connected"] is False

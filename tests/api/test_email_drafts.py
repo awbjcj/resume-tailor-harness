@@ -1,5 +1,9 @@
 import time
 from types import SimpleNamespace
+from contextlib import nullcontext
+from unittest.mock import Mock
+from resume_tailor_harness.gmail.auth import SCOPE_COMPOSE
+from resume_tailor_harness.gmail.errors import GmailApiError
 
 import pytest
 from fastapi.testclient import TestClient
@@ -44,7 +48,7 @@ def test_generate_run_and_list(client, monkeypatch):
         )
 
     monkeypatch.setattr(router_module, "generate_email_draft", fake_generate)
-    monkeypatch.setattr(router_module, "_service_or_none", lambda: None)
+
     job_id = _seed_job(client)
 
     launched = client.post(
@@ -101,23 +105,9 @@ def test_save_creates_gmail_draft(client, monkeypatch):
     from resume_tailor_harness.tracking.repository import save_email_draft
     from resume_tailor_harness.tracking.tables import EmailDraft
 
-    created = {}
-
-    class _Drafts:
-        def create(self, userId, body):
-            created["payload"] = body
-            return SimpleNamespace(execute=lambda: {"id": "draft-123"})
-
-        def update(self, userId, id, body):
-            created["updated"] = id
-            return SimpleNamespace(execute=lambda: {"id": id})
-
-    class _Service:
-        def users(self):
-            drafts = _Drafts()
-            return SimpleNamespace(drafts=lambda: drafts)
-
-    monkeypatch.setattr(router_module, "_compose_service", lambda request: _Service())
+    service = Mock(account="connection", creds=SimpleNamespace(scopes=[SCOPE_COMPOSE]))
+    service.call.return_value = {"id": "draft-123"}
+    monkeypatch.setattr(router_module, "connect", lambda *_: nullcontext(service))
     job_id = _seed_job(client)
     with Session(client.app.state.engine) as session:
         draft = save_email_draft(
@@ -129,6 +119,8 @@ def test_save_creates_gmail_draft(client, monkeypatch):
                 body="b",
                 to_addr="jane@acme.com",
                 gmail_thread_id="t1",
+                gmail_reply_to="m1",
+                gmail_source_account="connection",
             ),
         )
         draft_id = draft.id
@@ -138,7 +130,9 @@ def test_save_creates_gmail_draft(client, monkeypatch):
     body = response.json()
     assert body["gmailDraftId"] == "draft-123"
     assert body["state"] == "saved"
-    assert created["payload"]["message"]["threadId"] == "t1"
+    assert service.call.call_args.args == ("create_draft", {"to": ["jane@acme.com"], "subject": "s", "body": "b", "replyToMessageId": "m1"})
+    assert client.post(f"/api/email-drafts/{draft_id}/save").status_code == 200
+    service.call.assert_called_once()
 
 
 def test_save_wraps_gmail_api_error_in_envelope(client, monkeypatch):
@@ -148,19 +142,9 @@ def test_save_wraps_gmail_api_error_in_envelope(client, monkeypatch):
     from resume_tailor_harness.tracking.repository import save_email_draft
     from resume_tailor_harness.tracking.tables import EmailDraft
 
-    class _Drafts:
-        def create(self, userId, body):
-            def _boom():
-                raise RuntimeError("HTTP 503 from Gmail")
-
-            return SimpleNamespace(execute=_boom)
-
-    class _Service:
-        def users(self):
-            drafts = _Drafts()
-            return SimpleNamespace(drafts=lambda: drafts)
-
-    monkeypatch.setattr(router_module, "_compose_service", lambda request: _Service())
+    service = Mock(account="connection", creds=SimpleNamespace(scopes=[SCOPE_COMPOSE]))
+    service.call.side_effect = GmailApiError("synthetic failure")
+    monkeypatch.setattr(router_module, "connect", lambda *_: nullcontext(service))
     job_id = _seed_job(client)
     with Session(client.app.state.engine) as session:
         draft = save_email_draft(

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
+from pydantic import Field
 
 from resume_tailor_harness.api.schemas.base import CamelModel
 
@@ -8,6 +10,11 @@ from resume_tailor_harness.api.schemas.base import CamelModel
 class EmailDraftRequest(CamelModel):
     draft_type: str
     instructions: str | None = None
+
+
+class GmailDraftApproval(CamelModel):
+    tool: Literal["create_draft", "update_draft"]
+    request_state: str = Field(min_length=1, max_length=16384)
 
 
 class EmailDraftOut(CamelModel):

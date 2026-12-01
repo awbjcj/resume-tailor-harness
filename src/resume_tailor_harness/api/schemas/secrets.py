@@ -30,6 +30,8 @@ SECRET_FIELDS: dict[str, str] = {
     "adzuna_app_key": "ADZUNA_APP_KEY",
     "linkedin_email": "LINKEDIN_EMAIL",
     "linkedin_password": "LINKEDIN_PASSWORD",
+    "workspace_agent_oauth_client_id": "WORKSPACE_AGENT_OAUTH_CLIENT_ID",
+    "workspace_agent_oauth_client_secret": "WORKSPACE_AGENT_OAUTH_CLIENT_SECRET",
     "google_oauth_client_id": "GOOGLE_OAUTH_CLIENT_ID",
     "google_oauth_client_secret": "GOOGLE_OAUTH_CLIENT_SECRET",
 }
@@ -54,6 +56,8 @@ class SecretsUpdate(CamelModel):
     adzuna_app_key: str | None = None
     linkedin_email: str | None = None
     linkedin_password: str | None = None
+    workspace_agent_oauth_client_id: str | None = None
+    workspace_agent_oauth_client_secret: str | None = None
     google_oauth_client_id: str | None = None
     google_oauth_client_secret: str | None = None
 

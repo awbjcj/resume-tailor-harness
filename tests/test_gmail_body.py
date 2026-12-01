@@ -69,7 +69,7 @@ def test_fetch_message_body_via_service():
 
 def test_hydrating_classifier_uses_body_rules():
     service = _FakeService(_payload_plain("Unfortunately we chose other candidates."))
-    classify = hydrating_classifier(service, llm=None)
+    classify = hydrating_classifier(service)
     email = EmailMessage(
         sender="hr@acme.com",
         sender_domain="acme.com",
@@ -90,7 +90,7 @@ def test_body_outage_uses_snippet_and_reports_warning(monkeypatch):
         client, "fetch_message_body", Mock(side_effect=GmailApiError("offline"))
     )
     warnings = []
-    classify = hydrating_classifier(None, None, on_warning=warnings.append)
+    classify = hydrating_classifier(None, on_warning=warnings.append)
     email = EmailMessage(
         "hr@acme.com", "acme.com", "Update", "Interview invitation", message_id="m1"
     )
@@ -107,7 +107,7 @@ def test_body_auth_error_is_not_silently_ignored(monkeypatch):
     monkeypatch.setattr(
         client, "fetch_message_body", Mock(side_effect=GmailNotConnected("reconnect"))
     )
-    classify = hydrating_classifier(None, None)
+    classify = hydrating_classifier(None)
     with pytest.raises(GmailNotConnected):
         classify(
             EmailMessage(
