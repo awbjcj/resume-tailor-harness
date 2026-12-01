@@ -39,7 +39,7 @@ export function EmailSettingsPage() {
             ) : secrets.data ? (
               <SecretsForm
                 statuses={secrets.data.filter((secret) =>
-                  secret.key === "googleOauthClientId" || secret.key === "googleOauthClientSecret",
+                  secret.key === "workspaceAgentOauthClientId" || secret.key === "workspaceAgentOauthClientSecret",
                 )}
                 saving={saveSecrets.isPending}
                 onSave={(patch) => saveSecrets.mutateAsync(patch)}

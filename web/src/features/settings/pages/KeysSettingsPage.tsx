@@ -55,7 +55,7 @@ export function KeysSettingsPage() {
   if (!secrets.data || !draft) return <SettingsPage title="API keys & models" loading={!error} error={error}
     onRetry={() => Promise.all([secrets.refetch(), models.refetch()])} />;
   const serviceKeys = secrets.data.filter((secret) => !AI_KEYS.has(secret.key) &&
-    secret.key !== "googleOauthClientId" && secret.key !== "googleOauthClientSecret");
+    !["googleOauthClientId", "googleOauthClientSecret", "workspaceAgentOauthClientId", "workspaceAgentOauthClientSecret"].includes(secret.key));
 
   return (
     <SettingsPage title="API keys & models" error={error} onRetry={() => Promise.all([secrets.refetch(), models.refetch()])} description="Connect an AI provider, then pick a model for each price tier.">

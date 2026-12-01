@@ -8253,6 +8253,16 @@ export interface components {
             /** Authurl */
             authUrl: string;
         };
+        /** GmailDraftApproval */
+        GmailDraftApproval: {
+            /** Requeststate */
+            requestState: string;
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "create_draft" | "update_draft";
+        };
         /** GmailStatusOut */
         GmailStatusOut: {
             /**
@@ -11892,6 +11902,10 @@ export interface components {
             linkedinPassword?: string | null;
             /** Openaiapikey */
             openaiApiKey?: string | null;
+            /** Workspaceagentoauthclientid */
+            workspaceAgentOauthClientId?: string | null;
+            /** Workspaceagentoauthclientsecret */
+            workspaceAgentOauthClientSecret?: string | null;
         };
         /**
          * Seniority
@@ -17835,7 +17849,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GmailDraftApproval"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

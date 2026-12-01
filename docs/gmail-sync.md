@@ -1,128 +1,27 @@
-# Gmail synchronization
+# Gmail synchronization and drafts
 
-Open **Settings → Email & notifications** to sync Gmail. Each sync saves its
-place so the next one can pick up where it left off. By default, you review
-every suggested change before it updates an application.
+Open **Settings → Email & notifications** and connect the dedicated Gmail agent OAuth client. Existing installations need fresh consent. Google sign-in uses the platform sign-in client. Each workspace stores its Gmail agent grant in `gmail_mcp_token.json`. The separate deterministic `sync-status` CLI retains its own credentials and can be disabled with `WORKSPACE_ALLOW_NON_AGENT_REST=false`. See [configuration](configuration.md).
 
-You can turn on automatic updates for confirmed rejections. This applies to
-new mail after you turn it on. The app waits for its mail scans to catch up
-before it starts making changes. An email can mark a job as rejected when all
-of these are true.
+## Reading mail
 
-- Gmail confirms who sent the email. The sender's full registered domain
-  matches the job posting or application link. A recruiting domain shared by
-  several employers is too broad on its own.
-- The exact job posting ID points to one tracked application. Its status is
-  **Submitted**.
-- The email clearly says you were rejected, and it matches a saved rule.
+Manual and scheduled syncs search recruiting mail through Google's hosted Gmail MCP service. The first search spans the preceding 90 days. Later passes overlap the previous watermark by 24 hours. A search page contains at most 50 thread IDs. The app expands accessible threads, checks message dates and labels, and loads a bounded body only when matching or classification needs it.
 
-You can still review other suggested updates yourself. For an automatic
-rejection, the app saves the email on the application timeline. Reconnecting
-Gmail or resetting tracked applications turns off automatic rejections.
+Each window has a fixed upper bound. The app persists the page before expanding it, commits each processed message and completes the page before advancing. Cancellation, quota exhaustion and transient errors leave the unfinished window available to resume. An expired page token can restart the same window once. The `has_more` flag covers remaining pages and deferred classifications. Tenant, connection and message ID identify a receipt. An old thread can contribute a new incoming message.
 
-## Large mailboxes
+Search may omit messages under Gmail security policy. Messages restored from trash or imported outside the overlap, historical deletions and label-only updates can escape discovery. Review those cases in Gmail. Restricted mail is never sought through another transport. The MCP message date is used when an internal timestamp is unavailable.
 
-The first sync records Gmail's current history ID, then starts two independent
-backfills: inbox messages and recruiting search results, including archived mail.
-Both scans continue through saved page tokens with no fixed age cutoff. New
-messages are discovered through Gmail history while old mail is still being read.
-Message arrivals and label changes use independent history checkpoints. New mail
-can advance while older read/unread activity is still being scanned. Label
-history still picks up messages restored from spam or trash.
+## Decisions and drafts
 
-Each run processes at most `GMAIL_SYNC_MAX_PAGES` pages of at most
-`GMAIL_MAX_MESSAGES` messages each (page size capped at 500). Defaults are 20 pages
-of 50 messages. Gmail history can stage up to 500 change records at a time.
-Each run resumes the rotation between history, backfill, and cached work. A partial
-run returns `has_more: true` and a progress message.
-The completion label says “Sync complete; more emails remain.” A saved continuation
-is normal progress, not a warning. The next manual or scheduled sync resumes
-the saved work. Increasing budgets changes throughput, not which messages are
-permanently eligible. The existing scheduler interval still controls when
-scheduled passes run.
+Rules run before optional AI classification. Employer, requisition and chronology checks still govern proposals. The documented MCP message fields do not supply the trusted authentication headers used by the existing automatic rejection rule. These messages require review. User decisions and independent application records survive disconnection.
 
-Metadata and relevant bodies use serial HTTP batches of 25, respecting Google's
-recommendation to stay below 50. Only failed batch parts are retried. Batching
-reduces connection overhead; each inner request still consumes Gmail quota.
-Once backfill and deferred processing finish, an unchanged mailbox requires one
-profile request and no message reads or AI calls.
+The draft writer searches for the selected employer and uses the latest matching incoming context. A reply references the original Gmail message ID. A user save can present a Google confirmation and grants at most one write per approval. Canceling stops the operation. A write with an uncertain outcome is held for reconciliation. For a creation with no confirmed draft ID, inspect Gmail Drafts before creating anything else. Updates check the remote MIME draft for attachments and refuse to write when the attachment state is unsafe. Avoid editing the same draft in Gmail during a save because the provider has no documented conditional update. Sending is outside the available tools.
 
-## Avoiding duplicate work
+## Storage and quotas
 
-Known messages are keyed by tenant, connected mailbox, and Gmail message ID.
-The message cache retains bounded evidence; the decision cache also retains
-completed “no decision” outcomes. Adding an unrelated application rematches saved
-evidence without calling AI again for already reviewed messages.
+- The default lifetime of raw bodies, snippets, evidence excerpts and drafts generated from Gmail context is seven days. Metadata, decisions, expired search checkpoints and proposal links use a 30-day horizon. Retention runs hourly and on access. A stopped instance resumes cleanup when restarted.
+- Disconnect removes local credentials, receipts, checkpoints, automation consent and Gmail-linked evidence from the workspace. It attempts Google-side revocation and does not remove anything in the user's Gmail mailbox. If Google cannot confirm revocation, check the account's third-party access page. Independent local drafts retain their text after remote bindings are cleared. User-maintained jobs, statuses and history are preserved.
+- Application-managed backups omit Gmail grant files and remove Gmail evidence from workspace database copies. Existing external archives have their own custody and expiry requirements.
+- On first migration the application retires old Gmail REST-derived caches and contextual drafts. Preview with `python scripts/preview_gmail_retention.py PATH_TO_TEST_SNAPSHOT`. This opens the supplied SQLite database read-only and runs the migration on an in-memory copy. Use a synthetic snapshot for development.
+- The app counts attempts and observed successful units separately. Search costs ten units; each individual thread/message/draft call costs one. Discovery reserves an additional conservative local unit. At the default budget it warns at 3,500, slows scheduled reads at 4,000, and stops background reads at 4,500. Interactive reads and saves share the remaining 500 units. The window resets at midnight Pacific. Separate apps or hosts using the same project need a common usage ledger or externally allocated budgets. The ledger represents only participating clients.
 
-Decision reuse checks the classifier input, rules version, and whether AI is
-enabled. Changed inputs or classification rules invalidate the decision; failures
-and budget-deferred reviews are not marked complete. The result's
-`classification_cache_hits` counter reports decisions reused during rematching.
-The `cached` counter also includes saved email evidence reused for rematching or
-retrying a deferred classification, plus messages skipped because their results
-are already current. It overlaps `processed` when cached evidence is reprocessed;
-it is not a count of AI prompt-cache tokens. An idle incremental sync can correctly
-report zero reuse because no messages needed processing.
-
-When history overlaps with a completed backfill, known incoming messages reuse
-their metadata, bodies, and decisions. Previously excluded or missing messages
-still refresh metadata so restoring a message from spam/trash can make it eligible.
-
-## Decision accuracy
-
-- Company names and domains use complete normalized names, not arbitrary substrings
-  or the first word of a multiword company. Indexes are built once per pass.
-- Requisition identifiers take precedence and are scoped by company when available.
-  This includes numeric Workday requisitions shown after the role in an email
-  and at the end of the matching posting URL.
-  Distinct roles at one employer require a unique role/requisition match. Ambiguous
-  mail is retained without proposing a status.
-- Rules look for actual hiring decisions, excluding quoted replies, common
-  conditional statements, acknowledgements, and marketing language. A word such as
-  “unfortunately” is insufficient to infer rejection.
-- Optional AI must provide a permitted label, confidence of at least 0.9, and an
-  exact evidence quote from the current message. Unsupported output is ignored.
-  `GMAIL_MAX_AI_CALLS` defaults to 20 per run; 0 disables AI. Temporary provider
-  failures and budget deferrals remain retryable, without discarding rule results.
-- Newest decisions win across pages and separate syncs. Older backfill emails cannot
-  create an older pending stage after a newer decision. Already dismissed or cleared
-  proposals do not reappear. Accepting a stale proposal cannot regress current status.
-- Versioned classification changes also correct or withdraw existing pending
-  proposals; accepted and dismissed decisions remain untouched.
-
-These are conservative safeguards, not a measured production accuracy percentage.
-Unfamiliar wording, missing role identifiers, unsupported languages, and evidence
-beyond the 4,000-character body excerpt can remain unresolved. The recruiting query
-is broad but is not a guarantee of finding every archived message with unusual wording.
-
-## Recovery and data boundaries
-
-Discovered IDs are saved before downloading. Message receipts, proposal writes, and
-page completion commit together. Cancellation or transport/database failure leaves
-unfinished work available for retry. If Gmail history or a page token expires,
-discovery restarts using cached results. Concurrent manual/scheduled runs for a
-workspace are serialized, including separate SQLite server processes.
-
-Cache and checkpoints live in each tenant's database and are additionally keyed by
-the connected mailbox identity. Reconnecting another Gmail account cannot reuse
-the previous account's classifications or notification identities. Cached metadata
-and bounded body excerpts support reconsidering unmatched messages when applications
-change. Attachments and credentials are not cached here. Jobs/all workspace reset
-clears the cache and checkpoints; Gmail label changes do not erase recorded decisions.
-
-The legacy `sync-status` CLI and draft-thread lookup retain their separate bounded
-recent-message reader. They do not use the web/scheduled sync checkpoint.
-
-## Validation
-
-Offline integration tests cover 1,000 and 10,000 emails across 500 and 5,000
-applications. They verify complete resumable discovery, one metadata/body download
-per message, no new downloads or AI calls on an unchanged mailbox, and chronological
-proposal selection. Other tests cover cancellation, atomic rollback, history expiry,
-mailbox switching, partial batch failure, expired page tokens, AI budgets,
-classification upgrades, stale approval, and labeled
-positive/negative recruiting examples. These test transport call counts and outcomes;
-their runtime is not a production Gmail latency benchmark.
-
-Protocol references: [Gmail synchronization](https://developers.google.com/workspace/gmail/api/guides/sync)
-and [Gmail batching](https://developers.google.com/workspace/gmail/api/guides/batch).
+The service validates the allowed tool names and parameters against the server's tool directory before use. A missing tool, changed schema, denied scope or failed connection stops the affected operation. Troubleshoot with the [official Gmail MCP setup](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server), [tool reference](https://developers.google.com/workspace/gmail/api/reference/mcp/tools_list/search_threads) and [quota table](https://developers.google.com/workspace/gmail/api/guides/quotas).

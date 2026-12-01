@@ -10,8 +10,8 @@ import { EmailSettingsPage } from "./EmailSettingsPage";
 
 const SECRETS = [
   { key: "openaiApiKey", isSet: true, hint: "1234" },
-  { key: "googleOauthClientId", isSet: false, hint: null },
-  { key: "googleOauthClientSecret", isSet: false, hint: null },
+  { key: "workspaceAgentOauthClientId", isSet: false, hint: null },
+  { key: "workspaceAgentOauthClientSecret", isSet: false, hint: null },
 ];
 
 beforeEach(() => {
@@ -52,7 +52,7 @@ describe("EmailSettingsPage", () => {
     expect(screen.queryByText("OpenAI API key")).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Google OAuth client ID new value"), "custom-client");
     await user.click(screen.getByRole("button", { name: "Save key" }));
-    await waitFor(() => expect(patch).toEqual({ googleOauthClientId: "custom-client" }));
+    await waitFor(() => expect(patch).toEqual({ workspaceAgentOauthClientId: "custom-client" }));
     expect(screen.getByLabelText("Notification email address", { exact: true })).toHaveValue("me@example.com.draft");
     expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
   });
