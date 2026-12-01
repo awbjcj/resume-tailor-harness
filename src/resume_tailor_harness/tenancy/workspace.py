@@ -18,6 +18,7 @@ from resume_tailor_harness.setup.env_writer import parse_env
 _PLATFORM_FIELDS = frozenset(
     {
         "api_token",
+        "workspace_mcp_usage_db",
         "allowed_hosts",
         "app_base_url",
         "auth_password_hash",
@@ -25,6 +26,7 @@ _PLATFORM_FIELDS = frozenset(
         "cors_origins",
         "db_url",
         "session_secret",
+        "workspace_mcp_usage_db",
         "application_vault_keys",
         "openai_decisions_api_key",
         "openai_decisions_enabled",
@@ -193,6 +195,10 @@ def effective_settings(
                     if field_name == provider_field:
                         user_provider_keys[provider] = value
                         break
+    agent_pair = ("workspace_agent_oauth_client_id", "workspace_agent_oauth_client_secret")
+    if any(field in updates for field in agent_pair):
+        for field in agent_pair:
+            updates.setdefault(field, "")
     settings = base.model_copy(update=updates)
     own_keys = frozenset(
         provider

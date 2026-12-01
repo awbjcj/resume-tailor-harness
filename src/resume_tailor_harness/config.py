@@ -222,6 +222,14 @@ class Settings(BaseSettings):
     # via their workspace secrets.env — str fields join the overlay for free).
     google_oauth_client_id: str = ""
     google_oauth_client_secret: str = ""
+    workspace_allow_non_agent_rest: bool = True
+    workspace_agent_oauth_client_id: str = ""
+    workspace_agent_oauth_client_secret: str = Field(default="", repr=False)
+    workspace_mcp_usage_db: str = ""
+    workspace_mcp_daily_budget: int = Field(default=4500, ge=1, le=4500)
+    workspace_mcp_max_concurrency: int = Field(default=4, ge=1, le=4)
+    workspace_raw_data_ttl_days: int = Field(default=7, ge=1, le=7)
+    workspace_derived_data_ttl_days: int = Field(default=30, ge=1, le=30)
     microsoft_oauth_client_id: str = ""
     microsoft_oauth_client_secret: str = Field(default="", repr=False)
     gmail_sync_interval_hours: int = Field(default=6, ge=0)  # 0 = scheduler off
