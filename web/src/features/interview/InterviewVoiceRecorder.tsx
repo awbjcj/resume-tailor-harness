@@ -18,7 +18,8 @@ type Availability = {
   remainingMicros: number | null;
 };
 
-const RECORDING_LIMIT_MS = 120_000;
+// Allow for delayed browser timers and recorder finalization before the server's 120-second limit.
+const AUTO_STOP_SECONDS = 110;
 
 export function InterviewVoiceRecorder({
   disabled, onText, onBusyChange,
@@ -71,7 +72,7 @@ export function InterviewVoiceRecorder({
   useEffect(() => {
     if (phase !== "recording") return;
     const started = performance.now();
-    const interval = setInterval(() => setElapsed(Math.min(120, Math.floor((performance.now() - started) / 1000))), 250);
+    const interval = setInterval(() => setElapsed(Math.min(AUTO_STOP_SECONDS, Math.floor((performance.now() - started) / 1000))), 250);
     return () => clearInterval(interval);
   }, [phase]);
 
@@ -159,7 +160,7 @@ export function InterviewVoiceRecorder({
       setPhase("recording");
       timerRef.current = setTimeout(() => {
         if (recorder.state === "recording") recorder.stop();
-      }, RECORDING_LIMIT_MS);
+      }, AUTO_STOP_SECONDS * 1000);
     } catch {
       stream?.getTracks().forEach((track) => track.stop());
       recorderRef.current = null;

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from resume_tailor_harness.workspace_agent.runtime import (
-    has_workspace_previews,
+    used_workspace_tools,
     workspace_turn,
 )
 from resume_tailor_harness.career_lab.agents import (
@@ -349,12 +349,12 @@ def _complete_turn(
     persona = persona_agent or build_persona_agent(skill, settings=settings)
     _trace_context(persona, conversation)
     formatter = formatter_agent or build_formatter_agent(settings=settings)
-    # Review cards live in the current turn toolkit, not in the receipt.
-    # Regenerate preview-bearing drafts (and older, unmarked receipts).
+    # Tool results can change outside the conversation fingerprint, and previews
+    # live in the turn toolkit. Reuse only drafts recorded without tool calls.
     if (
         receipt is not None
         and receipt.stage == "drafted"
-        and receipt.has_workspace_previews is False
+        and receipt.used_workspace_tools is False
     ):
         prose, notes = receipt.prose, receipt.notes
         sink.emit(TextDelta(prose))
@@ -369,7 +369,7 @@ def _complete_turn(
         if receipt is not None and root is not None:
             receipt.prose, receipt.notes = prose, notes
             receipt.agent_meta = _persona_meta(persona, skill).model_dump(mode="json")
-            receipt.has_workspace_previews = has_workspace_previews()
+            receipt.used_workspace_tools = used_workspace_tools()
             receipt.stage = "drafted"
             recovery.save_draft(root, session_id, receipt)
     fallback = prose or notes
