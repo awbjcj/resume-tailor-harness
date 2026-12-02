@@ -21,23 +21,28 @@ class _FakeRequest:
 
 class _FakeListing:
     def __init__(self, messages):
-        self._messages = messages
+        self.set_messages(messages)
         self.gets: list[tuple[str, str]] = []
         self.list_calls = 0
+
+    def set_messages(self, messages):
+        self.messages = tuple(messages)
+        # Keep listing order and the first payload when history repeats an ID.
+        self._by_id = {msg["id"]: msg for msg in reversed(self.messages)}
 
     def list(self, **kwargs):
         self.list_calls += 1
         start = int(kwargs.get("pageToken", "0"))
         end = start + kwargs["maxResults"]
-        refs = [{"id": m["id"]} for m in self._messages[start:end]]
+        refs = [{"id": m["id"]} for m in self.messages[start:end]]
         result: dict[str, object] = {"messages": refs}
-        if end < len(self._messages):
+        if end < len(self.messages):
             result["nextPageToken"] = str(end)
         return _FakeRequest(result)
 
     def get(self, userId, id, format, metadataHeaders=None):
         self.gets.append((id, format))
-        msg = next(m for m in self._messages if m["id"] == id)
+        msg = self._by_id[id]
         if format == "full":
             result = {"payload": msg.get("payload", {})}
         else:

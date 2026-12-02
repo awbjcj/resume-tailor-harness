@@ -223,7 +223,8 @@ def test_waits_for_recovered_interview_before_auto_rejecting(
         session.commit()
     newer = _decision("restored", date=4_000, text="Please schedule an interview.")
     _history(gmail, [_decision("earlier")])
-    gmail._messages._messages.append(newer)
+    listing = gmail.messages()
+    listing.set_messages([*listing.messages, newer])
     gmail.label_history_pages = [
         {
             "historyId": "2",
