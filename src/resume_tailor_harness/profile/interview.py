@@ -1,23 +1,19 @@
-"""Profile Interview schemas, durable history, tools, and agents (ADR 0005)."""
+"""Read legacy interview history and provide read-only tools for profile coaching."""
 
 from __future__ import annotations
 
 import json
-import threading
 from collections.abc import Callable
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
 from pydantic import Field
 
 from resume_tailor_harness.models.base import ExtensibleModel
-from resume_tailor_harness.progress import atomic_write_text
 from resume_tailor_harness.profile.corpus import doc_path, load_manifest
 
 _DOC_READ_CAP = 20_000
 _HISTORY_NAME = "interview_history.json"
-_HISTORY_LOCK = threading.RLock()
 
 
 class InterviewQuestion(ExtensibleModel):
@@ -32,11 +28,6 @@ class ResearchAction(ExtensibleModel):
     kind: Literal["harvest_repo", "request_url"] = "request_url"
     target: str = ""
     why: str = ""
-
-
-class InterviewRound(ExtensibleModel):
-    questions: list[InterviewQuestion] = Field(default_factory=list)
-    research_actions: list[ResearchAction] = Field(default_factory=list)
 
 
 class _HistoryAnswer(ExtensibleModel):
@@ -58,12 +49,8 @@ class _History(ExtensibleModel):
     rounds: list[_HistoryRound] = Field(default_factory=list)
 
 
-def _history_path(profile_dir: Path | str) -> Path:
-    return Path(profile_dir) / _HISTORY_NAME
-
-
 def load_history(profile_dir: Path | str) -> dict:
-    path = _history_path(profile_dir)
+    path = Path(profile_dir) / _HISTORY_NAME
     if not path.exists():
         return {"rounds": []}
     try:
@@ -71,41 +58,6 @@ def load_history(profile_dir: Path | str) -> dict:
         return _History.model_validate(raw).model_dump(mode="json")
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         raise ValueError(f"invalid interview history: {path}") from exc
-
-
-def _save_history(profile_dir: Path | str, history: dict) -> None:
-    validated = _History.model_validate(history)
-    atomic_write_text(
-        _history_path(profile_dir),
-        validated.model_dump_json(indent=2) + "\n",
-        root=profile_dir,
-    )
-
-
-def append_round(
-    profile_dir: Path | str,
-    round_id: str,
-    run_id: str,
-    round_: InterviewRound,
-) -> None:
-    with _HISTORY_LOCK:
-        history = load_history(profile_dir)
-        if any(row["round_id"] == round_id for row in history["rounds"]):
-            raise ValueError("round already exists")
-        history["rounds"].append(
-            {
-                "round_id": round_id,
-                "run_id": run_id,
-                "asked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "questions": [question.model_dump() for question in round_.questions],
-                "research_actions": [
-                    action.model_dump() for action in round_.research_actions
-                ],
-                "answers": [],
-                "submitted_at": None,
-            }
-        )
-        _save_history(profile_dir, history)
 
 
 def asked_questions(profile_dir: Path | str) -> list[str]:

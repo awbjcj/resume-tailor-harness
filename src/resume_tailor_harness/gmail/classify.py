@@ -1,15 +1,11 @@
-import logging
 import json
 import re
-from collections.abc import Callable
 from html import unescape
 
 from resume_tailor_harness.gmail.client import EmailMessage, authored_text
-from resume_tailor_harness.gmail.errors import GmailApiError
 from resume_tailor_harness.llm_runner import Runner
 
 _LABELS = ("rejection", "interview", "assessment", "offer")
-logger = logging.getLogger(__name__)
 
 _CLASSIFIER_INSTRUCTIONS = [
     "Classify the current recruiting decision as rejection, interview, assessment, offer, or none.",
@@ -212,28 +208,3 @@ class SyncClassifier:
                 "AI classification is unavailable. Synced using email rules only."
             )
             return "none", True
-
-
-def hydrating_classifier(service, *, on_warning: Callable[[str], None] | None = None):
-    """Read a body for the independent rules-only helper."""
-    def classify(email: EmailMessage) -> str:
-        hydrate_email_body(service, email, on_warning=on_warning)
-        return classify_email(email)
-
-    return classify
-
-
-def hydrate_email_body(
-    service, email: EmailMessage, *, on_warning: Callable[[str], None] | None = None
-) -> None:
-    """Fetch once for both role matching and classification; preserve auth errors."""
-    from resume_tailor_harness.gmail.client import fetch_message_body
-
-    if email.body is not None or not email.message_id:
-        return
-    try:
-        email.body = fetch_message_body(service, email.message_id)
-    except GmailApiError:
-        if on_warning:
-            on_warning("Some email bodies could not be read. Used available snippets.")
-        email.body = ""

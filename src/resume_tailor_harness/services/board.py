@@ -38,9 +38,6 @@ from resume_tailor_harness.tracking.board_query import (
     SortKey as SortKey,
 )
 from resume_tailor_harness.tracking.queries import (
-    PipelineRow,
-    ShortlistRow,
-    TriageRow,
     job_detail_row,
     project_pipeline_jobs,
     project_shortlist_jobs,
@@ -152,87 +149,11 @@ def list_board(
     )
 
 
-def list_shortlist(
-    session: Session,
-    *,
-    board_filter: BoardFilter | None = None,
-    min_fit: int | None = None,
-    sort: SortKey = "fit",
-    page: int = 1,
-    page_size: int = 50,
-    facts_path: str = DEFAULT_FACTS,
-) -> Page[ShortlistRow]:
-    f = board_filter or BoardFilter(min_fit=min_fit, sort=sort)
-    return list_board(
-        session,
-        "shortlist",
-        board_filter=f,
-        page=page,
-        page_size=page_size,
-        facts_path=facts_path,
-        with_facets=False,
-    ).page
-
-
 def get_job_detail(session: Session, job_id: int, *, facts_path: str = DEFAULT_FACTS):
     """Full detail read-model for one job."""
     resolved_facts = resolve_tenant_path(facts_path)
     facts = load_facts(resolved_facts) if resolved_facts.exists() else None
     return job_detail_row(session, job_id, facts=facts)
-
-
-def list_pipeline(
-    session: Session,
-    *,
-    status: str | None = None,
-    min_fit: int | None = None,
-    q: str | None = None,
-    sort: SortKey = "recency",
-    page: int = 1,
-    page_size: int = 50,
-    board_filter: BoardFilter | None = None,
-) -> Page[PipelineRow]:
-    f = board_filter or BoardFilter(
-        status=(status,) if status else (),
-        min_fit=min_fit,
-        q=q,
-        sort=sort,
-    )
-    return list_board(
-        session,
-        "pipeline",
-        board_filter=f,
-        page=page,
-        page_size=page_size,
-        with_facets=False,
-    ).page
-
-
-def list_triage(
-    session: Session,
-    *,
-    archived: bool = False,
-    status: str | None = None,
-    min_fit: int | None = None,
-    sort: SortKey = "fit",
-    page: int = 1,
-    page_size: int = 50,
-    board_filter: BoardFilter | None = None,
-) -> Page[TriageRow]:
-    f = board_filter or BoardFilter(
-        status=(status,) if status else (),
-        min_fit=min_fit,
-        sort=sort,
-        archived=archived,
-    )
-    return list_board(
-        session,
-        "triage",
-        board_filter=f,
-        page=page,
-        page_size=page_size,
-        with_facets=False,
-    ).page
 
 
 def _target_ids(

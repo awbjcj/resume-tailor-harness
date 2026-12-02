@@ -1,34 +1,31 @@
-from resume_tailor_harness.profile.interview import (
-    InterviewQuestion,
-    InterviewRound,
-    append_round,
-    asked_questions,
-    load_history,
-)
+import json
+
+from resume_tailor_harness.profile.interview import asked_questions, load_history
 
 
-def sample_round():
-    return InterviewRound(
-        questions=[
-            InterviewQuestion(
-                id="model-id",
-                gap="Acme impact",
-                question_text="What measurable impact did your Acme work have?",
-            )
-        ]
-    )
-
-
-def test_legacy_history_round_trip_supports_anti_repeat_context(tmp_path):
+def test_legacy_history_supplies_previously_asked_questions(tmp_path):
     assert load_history(tmp_path) == {"rounds": []}
-    append_round(tmp_path, "round-1", "run-1", sample_round())
+    question = "What measurable impact did your Acme work have?"
+    history = {
+        "rounds": [
+            {
+                "round_id": "round-1",
+                "run_id": "run-1",
+                "asked_at": "2026-07-14T12:00:00+00:00",
+                "questions": [
+                    {"id": "model-id", "gap": "Acme impact", "question_text": question}
+                ],
+            }
+        ]
+    }
+    (tmp_path / "interview_history.json").write_text(
+        json.dumps(history), encoding="utf-8"
+    )
 
     row = load_history(tmp_path)["rounds"][0]
     assert row["run_id"] == "run-1"
     assert row["answers"] == []
-    assert asked_questions(tmp_path) == [
-        "What measurable impact did your Acme work have?"
-    ]
+    assert asked_questions(tmp_path) == [question]
 
 
 def test_corpus_tools_are_read_only_capped_and_never_raise(tmp_path):
