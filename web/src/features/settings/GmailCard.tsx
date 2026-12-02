@@ -27,13 +27,13 @@ export function GmailCard() {
       : status?.clientSource ?? "";
 
   return (
-    <section aria-labelledby="gmail-settings-title" className="flex flex-col gap-4 rounded-lg border p-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <section aria-labelledby="gmail-settings-title" className="@container/gmail flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4">
+      <div className="flex flex-col gap-3 @lg/gmail:flex-row @lg/gmail:items-start @lg/gmail:justify-between">
         <div className="min-w-0">
           <h2 id="gmail-settings-title" className="flex items-start gap-2 text-base font-semibold">
             <Mail className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> Gmail connection & sync
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p role="status" className="mt-1.5 max-w-prose text-sm leading-relaxed text-muted-foreground">
             {isError
               ? "Could not check Gmail. Try again; your connection may still be active."
               : isLoading
@@ -50,7 +50,7 @@ export function GmailCard() {
             Retry
           </Button>
         ) : status?.connected ? (
-          <div className="flex shrink-0 flex-wrap gap-2">
+          <div className="flex max-w-full flex-wrap gap-2">
             <Button
               size="sm"
               variant="outline"
@@ -61,7 +61,7 @@ export function GmailCard() {
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              variant="ghost"
               disabled={disconnect.isPending || connect.isPending || sync.isPending || automation.isPending}
               onClick={() => disconnect.mutate()}
             >
@@ -79,7 +79,7 @@ export function GmailCard() {
           </Button>
         )}
       </div>
-      <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-t pt-4 @lg/gmail:flex-row @lg/gmail:items-center @lg/gmail:justify-between">
         <p className="min-w-0 text-sm text-muted-foreground">
           {t("interactionCopy.notifications.gmailSettingsHelp")}
         </p>

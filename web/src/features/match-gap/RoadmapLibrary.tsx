@@ -105,7 +105,7 @@ function RoadmapCard({ plan, params }: { plan: Roadmap; params: URLSearchParams 
             {suggestion?.generatedAt && <RoadmapDate timestamp={suggestion.generatedAt} />}
             <span aria-hidden="true" className="ms-auto flex items-center gap-1.5 text-sm font-medium text-primary">
               <span className="hidden @2xl/roadmap-card:inline">{t("roadmaps.viewRoadmap")}</span>
-              <ChevronRight className="size-5 shrink-0" />
+              <ChevronRight className="size-5 shrink-0 motion-safe:transition-transform motion-safe:pointer-fine:group-hover:translate-x-1" />
             </span>
           </div>
         </Link>

@@ -32,10 +32,15 @@ export async function loadChineseInteractionTranslations(): Promise<InteractionC
 }
 
 const en = {
+  emailDraft: {
+    purpose: "Email purpose", loading: "Loading drafts…", approval: "Allow Gmail to save this draft?",
+    allowOnce: "Allow once", saving: "Saving draft…", copied: "Draft body copied", copyFailed: "Could not copy. Select the draft text to copy it.",
+  },
   interviewVoice: {
     record: "Record answer",
     starting: "Opening microphone…",
-    recording: "Recording {{count}}s / 120s",
+    started: "Recording started",
+    recording: "Recording {{count}}s / {{limit}}s",
     stop: "Stop and turn into text",
     discard: "Discard",
     transcribing: "Turning your recording into text…",
@@ -279,6 +284,7 @@ const en = {
     operations: "Job-search workflow",
     operationsSummary:
       "Get new jobs and check how well they fit. Then make resumes for the jobs you approve.",
+    navigation: "Main navigation",
     skipToMain: "Skip to main content",
     systemStatus: "System status",
     toggleTheme: "Toggle theme",
@@ -364,6 +370,8 @@ const en = {
     },
   },
   admin: {
+    membersTable: "Workspace members",
+    ledgerTable: "Quota operation ledger",
     sections: {
       accessData: "Access & data",
       costQuotas: "Cost quotas",
@@ -886,10 +894,15 @@ type TranslationShape<T> = {
 };
 
 const zhCN = {
+  emailDraft: {
+    purpose: "邮件用途", loading: "正在加载草稿…", approval: "允许 Gmail 保存这封草稿吗？",
+    allowOnce: "仅允许这一次", saving: "正在保存草稿…", copied: "已复制草稿正文", copyFailed: "复制失败。请选中草稿正文后复制。",
+  },
   interviewVoice: {
     record: "录制回答",
     starting: "正在打开麦克风…",
-    recording: "录制中 {{count}} 秒 / 120 秒",
+    started: "已开始录音",
+    recording: "录制中 {{count}} 秒 / {{limit}} 秒",
     stop: "停止录音并转成文字",
     discard: "丢弃",
     transcribing: "正在把录音转成文字…",
@@ -1121,6 +1134,7 @@ const zhCN = {
     dailyFocusBody: "先批准最适合你的职位，再一起定制这些职位的简历。",
     operations: "求职流程",
     operationsSummary: "先获取新职位，看看有多匹配，再为你批准的职位定制简历。",
+    navigation: "主导航",
     skipToMain: "跳到主要内容",
     systemStatus: "系统状态",
     toggleTheme: "切换主题",
@@ -1203,6 +1217,8 @@ const zhCN = {
     },
   },
   admin: {
+    membersTable: "工作区成员",
+    ledgerTable: "配额操作记录",
     sections: {
       accessData: "访问与数据",
       costQuotas: "费用配额",

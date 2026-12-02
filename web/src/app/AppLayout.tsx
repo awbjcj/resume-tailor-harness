@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BarChart3,
@@ -37,6 +37,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { RunActions } from "@/features/runs/RunActions";
@@ -153,6 +154,31 @@ function NavMenuItem({ item, badge }: { item: NavItem; badge?: number }) {
   );
 }
 
+function WorkspaceSidebar({ children }: { children: ReactNode }) {
+  const { key } = useLocation();
+  const { openMobile, setOpenMobile } = useSidebar();
+  const openedAt = useRef(key);
+
+  const navigated = useRef(false);
+  useEffect(() => {
+    if (!openMobile) {
+      openedAt.current = key;
+    } else if (openedAt.current !== key) {
+      navigated.current = true;
+      setOpenMobile(false);
+    } else {
+      navigated.current = false;
+    }
+  }, [key, openMobile, setOpenMobile]);
+
+  // Capture the entry when opening. A successful navigation (including Back)
+  // dismisses the drawer, while a blocked navigation leaves its context intact.
+  return <Sidebar
+    className="border-r border-sidebar-border/80 bg-sidebar"
+    mobileFinalFocus={() => navigated.current ? document.getElementById("main-content") : true}
+  >{children}</Sidebar>;
+}
+
 export function AppLayout() {
   const { t } = useTranslation();
   // Registered before the first reconciliation so a completion recovered on
@@ -198,9 +224,9 @@ export function AppLayout() {
       >
         {t("shell.skipToMain")}
       </a>
-      <Sidebar className="border-r border-sidebar-border/80 bg-sidebar">
-        <div className="command-panel flex min-h-0 flex-1 flex-col">
-          <SidebarHeader className="border-b border-sidebar-border/70 p-5">
+      <WorkspaceSidebar>
+        <nav aria-label={t("shell.navigation")} className="command-panel flex min-h-0 flex-1 flex-col">
+          <SidebarHeader className="border-b border-sidebar-border/70 p-5 max-md:pe-14">
             <div className="text-lg font-semibold leading-tight tracking-[-0.025em]">
               Résumé Tailor Harness
             </div>
@@ -210,7 +236,7 @@ export function AppLayout() {
             {NAV_GROUPS.map((group, i) => (
               <SidebarGroup key={group.labelKey ?? `group-${i}`} className="px-3">
                 {group.labelKey && (
-                  <SidebarGroupLabel className="px-3 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-sidebar-foreground/48">
+                  <SidebarGroupLabel className="px-3 text-xs font-semibold tracking-wide text-muted-foreground">
                     {t(group.labelKey)}
                   </SidebarGroupLabel>
                 )}
@@ -224,7 +250,7 @@ export function AppLayout() {
               </SidebarGroup>
             ))}
             <SidebarGroup className="mt-auto px-3">
-              <SidebarGroupLabel className="px-3 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-sidebar-foreground/48">
+              <SidebarGroupLabel className="px-3 text-xs font-semibold tracking-wide text-muted-foreground">
                 {t("nav.workspace")}
               </SidebarGroupLabel>
               <SidebarGroupContent>
@@ -241,8 +267,8 @@ export function AppLayout() {
               </SidebarGroupContent>
             </SidebarGroup>
           </SidebarContent>
-        </div>
-      </Sidebar>
+        </nav>
+      </WorkspaceSidebar>
       <SidebarInset className="@container/shell">
         {/* `app-chrome` is the hook that makes this translucent layer become an
             opaque surface under prefers-reduced-transparency / prefers-contrast

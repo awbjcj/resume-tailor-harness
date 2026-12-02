@@ -76,6 +76,7 @@ const responses: Record<string, unknown> = {
   "/api/applications/comparison": { items: [] },
   "/api/analytics": { bySource: [], byBand: [] },
   "/api/analytics/timeline": { flows: [], cycleTimes: [], activePipeline: [], offers: [] },
+  "/api/learning-roadmaps": [],
   "/api/match-gap": { targetTotal: 0, jobs: [], skills: [], domains: [], categories: [], edges: [] },
   "/api/account/usage": { weightedTotal: 0, ownKeyWeightedTotal: 0, budget: 0 },
   "/api/account/tokens": { tokens: [] },
@@ -92,7 +93,7 @@ const responses: Record<string, unknown> = {
 
 const routes = [
   "/", "/profile", "/profile?tab=skills", "/coach", "/interview", "/career-lab", "/scout",
-  "/triage", "/shortlist", "/pipeline", "/match-gap", "/applications", "/analytics", "/account",
+  "/triage", "/shortlist", "/pipeline", "/match-gap", "/learning-roadmaps", "/applications", "/analytics", "/account",
   "/admin", "/admin/quotas", "/admin/routing", "/settings/search", "/settings/sources",
   "/settings/pruning", "/settings/review", "/settings/style-guide", "/settings/rendering",
   "/settings/application-profile", "/settings/password-manager", "/settings/notifications",

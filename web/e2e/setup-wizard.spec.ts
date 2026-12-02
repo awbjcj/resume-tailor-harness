@@ -166,3 +166,16 @@ test("the provider form keeps an inactive saved custom connection off", async ({
   await expect(page.getByLabel("API base URL")).toHaveValue("https://endpoint.example/v2");
   await expect(page.getByLabel("API key (optional)")).toHaveValue("");
 });
+
+test("setup actions stay fully reachable at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const step of ["documents", "search"]) {
+    await page.goto("/setup/" + step);
+    const skip = page.getByRole("button", { name: "Skip for now" });
+    await skip.focus();
+    await expect(skip).toBeInViewport({ ratio: 1 });
+    const save = page.getByRole("button", { name: "Save & continue" });
+    await save.scrollIntoViewIfNeeded();
+    await expect(save).toBeInViewport({ ratio: 1 });
+  }
+});

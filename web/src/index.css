@@ -17,7 +17,7 @@
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --font-serif: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: 'Geist Variable', ui-monospace, monospace;
+    --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -194,9 +194,9 @@
 .shell-action-rail {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
 }
-.shell-action-rail::-webkit-scrollbar { display: none; }
 
 /* The command panel uses the same teal/ink vocabulary as the auth artwork,
    but stays code-native so navigation remains crisp at every density. */
@@ -347,6 +347,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Loading feedback stays visible and stationary when motion is reduced. */
+  .animate-spin, .animate-pulse { animation: none; }
   .scout-proposal-card { transition-property: border-color, background-color, opacity; }
   .scout-proposal-card[data-pending="true"]:hover { transform: none; }
   .agent-artifact-enter {
@@ -379,10 +381,10 @@
     --secondary: #eef4f7;
     --secondary-foreground: #182026;
     --muted: #eef4f7;
-    --muted-foreground: #65717c;
+    --muted-foreground: #566570;
     --accent: #e6f7fa;
     --accent-foreground: #075f76;
-    --destructive: #bd2d46;
+    --destructive: #ac263e;
     --warning: #8a6500;
     --success: #1f7a4d;
     --info: #3867d6;
@@ -432,7 +434,7 @@
     --muted-foreground: #a7b1bb;
     --accent: #17373c;
     --accent-foreground: #8eeaf2;
-    --destructive: #ff6b82;
+    --destructive: #ff8799;
     --warning: #e6b94d;
     --success: #43d19e;
     --info: #86a9ff;
@@ -528,6 +530,13 @@
   );
   mix-blend-mode: overlay;
   opacity: 0.5;
+}
+
+/* Use one scroll area below the controls when the masthead and tabs would
+   otherwise consume the available height (phones, landscape and zoom). */
+@media (max-width: 40rem), (max-height: 40rem) {
+  .job-detail-layout > [data-slot="tabs"] { flex: none; }
+  .job-detail-body { overflow: visible; }
 }
 
 /* Radial fit dial: the ring sweeps from empty to its value once on open. */

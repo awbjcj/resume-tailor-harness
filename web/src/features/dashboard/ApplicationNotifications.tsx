@@ -85,7 +85,7 @@ export function ApplicationNotifications() {
           {sync.error && <p role="alert" className="text-destructive">
             {localizeRunError(sync.error.message, i18n.resolvedLanguage)}
           </p>}
-          <p role="status" className="sr-only">
+          <p role="status" className={feedback && feedback.status !== "failed" && !saving ? "agent-status-enter border-s-2 border-success ps-3 text-sm font-medium text-success" : "sr-only"}>
             {saving ? t("interactionCopy.notifications.savingDecision")
               : feedback && feedback.status !== "failed" ? t(`interactionCopy.notifications.${feedback.status}`) : ""}
           </p>

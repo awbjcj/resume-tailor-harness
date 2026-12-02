@@ -192,7 +192,7 @@ export function InterviewVoiceRecorder({
     </div>;
   }
   return (
-    <div className="space-y-2 px-2 pb-1 text-sm">
+    <div className="mt-2 space-y-2 border-t px-1 pt-2 text-sm wrap-anywhere">
       <div className="flex flex-wrap items-center gap-2">
         {phase === "idle" ? (
           <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => void start()}>
@@ -210,8 +210,12 @@ export function InterviewVoiceRecorder({
         ) : null}
         {phase === "recording" ? (
           <>
-            <span className="tabular-nums" role="status">{t("interviewVoice.recording", { count: elapsed })}</span>
-            <Button type="button" variant="secondary" size="sm" onClick={() => {
+            <span role="status" className="sr-only">{t("interviewVoice.started")}</span>
+            <span role="timer" className="agent-status-enter inline-flex items-center gap-2 font-medium tabular-nums">
+              <span aria-hidden="true" className="size-2 rounded-full bg-destructive" />
+              {t("interviewVoice.recording", { count: elapsed, limit: AUTO_STOP_SECONDS })}
+            </span>
+            <Button type="button" size="sm" className="h-auto min-h-10 max-w-full whitespace-normal" onClick={() => {
               if (recorderRef.current?.state === "recording") recorderRef.current.stop();
             }}><Square aria-hidden="true" />{t("interviewVoice.stop")}</Button>
             <Button type="button" variant="ghost" size="sm" onClick={discard}><Trash2 aria-hidden="true" />{t("interviewVoice.discard")}</Button>
@@ -225,8 +229,8 @@ export function InterviewVoiceRecorder({
         ) : null}
       </div>
       {notice ? <p role="status">{notice}</p> : null}
-      {budget?.warning ? <p>{t("interviewVoice.warning")}</p> : null}
-      {budgetLabel ? <p className="text-muted-foreground">{budgetLabel}</p> : null}
+      {budget?.warning ? <p className="border-s-2 border-warning ps-2 text-warning">{t("interviewVoice.warning")}</p> : null}
+      {budgetLabel ? <p className="text-xs leading-relaxed text-muted-foreground tabular-nums">{budgetLabel}</p> : null}
     </div>
   );
 }

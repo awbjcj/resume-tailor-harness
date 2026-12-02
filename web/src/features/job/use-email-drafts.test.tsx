@@ -1,17 +1,17 @@
-import { renderHook } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 
 import { server } from "@/test/server";
 import { withQueryClient } from "@/test/utils";
-import { useSaveEmailDraft } from "./use-email-drafts";
-
-afterEach(() => vi.restoreAllMocks());
+import { EmailDraftPreview } from "./EmailDraftPreview";
 
 it.each([true, false])("resumes a draft save only with approval (%s)", async (allow) => {
+  const user = userEvent.setup();
   const approval = { requestState: "synthetic", tool: "create_draft" };
   const requests: string[] = [];
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(allow);
+  const draft = { jobId: 1, id: 5, state: "generated", draftType: "follow_up", toAddr: "team@example.test", subject: "Follow-up", body: "Thank you", createdAt: "" };
   server.use(http.post("/api/email-drafts/5/save", async ({ request }) => {
     requests.push(await request.text());
     if (requests.length === 1) {
@@ -19,16 +19,20 @@ it.each([true, false])("resumes a draft save only with approval (%s)", async (al
         code: "GMAIL_APPROVAL_REQUIRED", message: "Synthetic preview", details: approval,
       } }, { status: 409 });
     }
-    return HttpResponse.json({ id: 5, state: "saved" });
+    return HttpResponse.json({ ...draft, state: "saved" });
   }));
-  const { result } = renderHook(() => useSaveEmailDraft(1), { wrapper: withQueryClient });
-  const saved = await result.current.mutateAsync(5);
-  expect(confirm).toHaveBeenCalledWith("Synthetic preview");
-  expect(requests).toHaveLength(allow ? 2 : 1);
+  render(<EmailDraftPreview draft={draft} jobId={1} />, { wrapper: withQueryClient });
+  const save = screen.getByRole("button", { name: "Save to Gmail drafts" });
+  await user.click(save);
+  const dialog = await screen.findByRole("alertdialog", { name: "Allow Gmail to save this draft?" });
+  expect(within(dialog).getByText("Synthetic preview")).toBeVisible();
+  expect(requests).toEqual([""]);
+  await user.click(within(dialog).getByRole("button", { name: allow ? "Allow once" : "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   if (allow) {
+    await waitFor(() => expect(requests).toHaveLength(2));
     expect(JSON.parse(requests[1])).toEqual(approval);
-    expect(saved?.id).toBe(5);
   } else {
-    expect(saved).toBeNull();
+    expect(requests).toHaveLength(1);
   }
 });

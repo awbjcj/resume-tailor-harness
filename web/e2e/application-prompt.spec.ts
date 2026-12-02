@@ -5,7 +5,10 @@ for (const width of [1280, 390]) {
   test(`application profile and English prompt at ${width}px`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: 900 });
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.addInitScript(() => localStorage.setItem("resume-tailor-harness-language", "en"));
+    await page.addInitScript(() => {
+      const key = "resume-tailor-harness-language";
+      if (!localStorage.getItem(key)) localStorage.setItem(key, "en");
+    });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await mockEmptyRuns(page);
@@ -30,6 +33,13 @@ for (const width of [1280, 390]) {
 
     await page.goto("/settings/application-profile");
     await expect(page.getByRole("heading", { name: "Application profile", exact: true })).toBeVisible();
+    for (const section of [
+      "Names and mailing address", "Application defaults", "Work eligibility by country",
+      "Experience by specialty", "Employer answers", "Application preferences",
+      "Voluntary self-identification", "Common screening answers", "Employer-specific answers",
+    ]) {
+      await page.getByRole("heading", { name: section, exact: true }).click();
+    }
     const legal = page.getByRole("group", { name: "Legal name", exact: true });
     await legal.getByLabel("Given name", { exact: true }).fill("Ada");
     await legal.getByLabel("Family name", { exact: true }).fill("Lovelace");
@@ -110,7 +120,7 @@ for (const width of [1280, 390]) {
     await expect(fallback).toHaveCount(0);
     await expect(copyButton).toBeFocused();
 
-    await page.addInitScript(() => localStorage.setItem("resume-tailor-harness-language", "zh-CN"));
+    await page.evaluate(() => localStorage.setItem("resume-tailor-harness-language", "zh-CN"));
     await page.goto("/shortlist");
     await page.getByRole("button", { name: "复制申请提示词", exact: true }).click();
     await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, "\n"))).toBe(prompt);
@@ -122,6 +132,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByLabel("在各雇主处的任职经历", { exact: true })).toHaveValue("Acme: No");
     await expect(page.getByLabel("AI 辅助候选人匹配", { exact: true })).toHaveValue("opt_in");
     await expect(page.getByLabel("生理性别（自愿披露）", { exact: true })).toHaveValue("Female");
+    await page.getByRole("heading", { name: "自愿填写的个人信息", exact: true }).click();
     await expect(page.getByText("不确定的内容可以留空。自愿填写的问题，请如实回答，也可以填写“不愿透露”。留空的项目不会自动补全。", { exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveClass(/dark/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

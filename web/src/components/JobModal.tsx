@@ -1,12 +1,12 @@
-import { ChevronLeft, ChevronRight, Mail } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Mail, X } from "lucide-react";
+import { useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDeferredComponent } from "@/lib/use-deferred-component";
 import { useTranslation } from "react-i18next";
 
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CareerLabTab } from "@/features/career-lab/CareerLabTab";
@@ -88,90 +88,83 @@ export function JobModal({
   const redoRun = useRedoRun();
   const navEnabled = Boolean(onPrev || onNext);
 
-  // Arrow keys step through the list, but never while the user is typing in a
-  // field (Tracking tab, cover-letter editors, etc.).
-  useEffect(() => {
-    if (!navEnabled || redoOpen) return;
-    const handler = (event: KeyboardEvent) => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.isContentEditable ||
-          target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT")
-      ) {
-        return;
-      }
-      if (event.key === "ArrowLeft" && hasPrev) {
-        event.preventDefault();
-        onPrev?.();
-      } else if (event.key === "ArrowRight" && hasNext && !isLoadingNext) {
-        event.preventDefault();
-        onNext?.();
-      }
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [navEnabled, redoOpen, hasPrev, hasNext, isLoadingNext, onPrev, onNext]);
+  function navigateWithArrows(event: KeyboardEvent<HTMLElement>) {
+    if (!navEnabled || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || target.closest('[role="dialog"], [role="alertdialog"]') !== event.currentTarget) return;
+    if (target.isContentEditable || target.closest('input, textarea, select, [role="tablist"], [role="slider"], [role="radiogroup"], [role="combobox"], [role="menu"], audio, video')) return;
+    if (event.key === "ArrowLeft" && hasPrev) {
+      event.preventDefault();
+      onPrev?.();
+    } else if (event.key === "ArrowRight" && hasNext && !isLoadingNext) {
+      event.preventDefault();
+      onNext?.();
+    }
+  }
 
   return (
     <>
       <Dialog open onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="block max-h-[92vh] w-full max-w-[calc(100%-1.5rem)] gap-0 overflow-hidden rounded-2xl p-0 shadow-[0_40px_120px_-24px_rgba(8,32,40,0.55)] sm:max-w-7xl">
-          {navEnabled && (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                aria-label="Previous job"
-                title="Previous job (←)"
-                className="absolute top-1/2 left-3 z-20 size-9 -translate-y-1/2 rounded-full shadow-md"
-                disabled={!hasPrev}
-                onClick={onPrev}
-              >
-                <ChevronLeft className="size-5" aria-hidden="true" />
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                aria-label="Next job"
-                title="Next job (→)"
-                className="absolute top-1/2 right-3 z-20 size-9 -translate-y-1/2 rounded-full shadow-md"
-                disabled={!hasNext || isLoadingNext}
-                onClick={onNext}
-              >
-                {isLoadingNext ? (
-                  <Spinner className="size-5" />
-                ) : (
-                  <ChevronRight className="size-5" aria-hidden="true" />
-                )}
-              </Button>
-            </>
-          )}
+        <DialogContent showCloseButton={false} onKeyDown={navigateWithArrows}
+          className="flex max-h-[92dvh] w-full max-w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden rounded-xl p-0 sm:max-w-7xl">
+          <div className="flex min-h-12 shrink-0 items-center gap-1 border-b bg-card px-3 py-1">
+            {job && <StatusBadge status={job.status} />}
+            <div className="ms-auto flex items-center gap-1">
+              {navEnabled && <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  aria-label="Previous job"
+                  title="Previous job (←)"
+                  className="size-9"
+                  disabled={!hasPrev}
+                  onClick={onPrev}
+                >
+                  <ChevronLeft className="size-5" aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  aria-label="Next job"
+                  title="Next job (→)"
+                  className="size-9"
+                  disabled={!hasNext || isLoadingNext}
+                  onClick={onNext}
+                >
+                  {isLoadingNext ? (
+                    <Spinner className="size-5" />
+                  ) : (
+                    <ChevronRight className="size-5" aria-hidden="true" />
+                  )}
+                </Button>
+              </>}
+              <DialogClose render={<Button size="icon-sm" variant="ghost" />}>
+                <X aria-hidden="true" /><span className="sr-only">Close</span>
+              </DialogClose>
+            </div>
+          </div>
           {isLoading || !job ? (
             <div className="p-6">
               <DrawerSkeleton />
             </div>
           ) : (
-            <div className="flex max-h-[92vh] min-h-0 flex-col">
+            <div className="job-detail-layout flex min-h-0 flex-col overflow-y-auto">
               {/* ── Gradient-mesh masthead ─────────────────────────────── */}
-              <header className="jobmodal-mesh relative shrink-0 overflow-hidden border-b px-8 py-7 pr-16">
+              <header className="jobmodal-mesh relative shrink-0 overflow-hidden border-b px-4 py-4 wrap-anywhere sm:px-8 sm:py-5">
                 <div className="relative">
-                  <DialogTitle className="font-heading text-3xl leading-tight font-semibold text-foreground sm:text-4xl">
+                  <DialogTitle className="font-heading text-2xl leading-tight font-semibold tracking-tight text-foreground sm:text-3xl">
                     {job.title ?? "—"}
                   </DialogTitle>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-base text-foreground/70">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-base text-foreground/70">
                     <span className="font-medium text-foreground/90">
                       {job.company ?? "—"}
                     </span>
                     <span aria-hidden>·</span>
                     <span>{locationLabel(job) ?? "location n/a"}</span>
-                    <StatusBadge status={job.status} />
-                    <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                    <div className="flex min-w-0 max-w-full basis-full flex-wrap items-center gap-2 lg:ms-auto lg:basis-auto">
                       <CopyApplicationPromptButton key={`application-prompt-${jobId}`} jobId={jobId} />
                       <JobAssistant key={jobId} jobId={jobId} jobLabel={`${job.company ?? ""} · ${job.title ?? ""}`} versions={job.resumeVersions} />
                       <Button
@@ -248,7 +241,7 @@ export function JobModal({
                   </TabsTrigger>
                 </TabsList>
 
-                <div className="min-h-0 flex-1 overflow-y-auto bg-muted/10 px-5 py-6 sm:px-8 sm:py-8">
+                <div className="job-detail-body min-h-0 flex-1 overflow-y-auto bg-muted/10 p-4 sm:px-8 sm:py-6">
                   <TabsContent
                     value="job"
                     className="mx-auto mt-0 max-w-[94rem]"

@@ -41,10 +41,7 @@ function Node({
         />
       )}
       <span
-        className={cn(
-          "flex min-w-0 flex-1 flex-col items-center gap-2 text-center",
-          stage.state === "upcoming" && "opacity-45",
-        )}
+        className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center"
       >
         <span
           aria-hidden="true"
@@ -52,7 +49,7 @@ function Node({
             "flex size-9 items-center justify-center rounded-full border text-sm font-semibold tabular-nums transition-colors",
             isDone && "border-primary bg-primary text-primary-foreground",
             isCurrent && "border-primary text-primary ring-4 ring-primary/15",
-            stage.state === "upcoming" && "border-border text-muted-foreground",
+            stage.state === "upcoming" && "border-dashed border-muted-foreground text-muted-foreground",
           )}
         >
           {isDone ? <Check className="size-4" /> : index + 1}

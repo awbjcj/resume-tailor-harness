@@ -39,14 +39,14 @@ export function ChatComposer({
     // buttons staying pinned to the last line. A taller floor (the old
     // `min-h-14`) left a single line of text stranded at the top of the box
     // while the buttons sat at the bottom.
-    <div className="rounded-2xl border bg-card p-2 shadow-sm">
+    <div className="rounded-xl border bg-card p-2 shadow-sm has-[textarea:focus-visible]:border-ring has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-ring/40">
       <div className="flex items-end gap-2">
         <Textarea
           aria-label={ariaLabel}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
               event.preventDefault();
               if (!busy && !disabled && !voiceBusy && value.trim()) onSend();
             }

@@ -86,7 +86,7 @@ export function AdminUsersCard({ currentUsername }: { currentUsername: string })
             </AlertDescription>
           </Alert>
         ) : null}
-        <Table>
+        <Table containerLabel={t("admin.membersTable")}>
           <TableHeader>
             <TableRow>
               <TableHead>User</TableHead>

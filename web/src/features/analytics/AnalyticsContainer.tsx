@@ -33,11 +33,11 @@ function CohortTable({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card shadow-card">
+    <div className="min-w-0 rounded-lg border bg-card shadow-card">
       {/* `caption-top` overrides the shadcn default: this caption is the table's
           heading, and rendering it below the rows meant the reader met seven
           unexplained columns before learning what they were counting. */}
-      <Table className="caption-top">
+      <Table containerLabel={caption} className="caption-top tabular-nums">
         <caption className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           {caption}
         </caption>
