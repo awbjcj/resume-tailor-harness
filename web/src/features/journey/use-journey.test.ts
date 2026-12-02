@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DashboardSummary } from "@/features/dashboard/use-dashboard-summary";
 import type { SetupStatus } from "@/features/settings/use-setup-status";
 
-import { deriveJourney, JOURNEY_STAGES, type JourneyStageId } from "./use-journey";
+import { deriveJourney, type JourneyStageId } from "./use-journey";
 
 const emptyStatus: SetupStatus = {
   complete: false,
@@ -29,8 +29,6 @@ describe("deriveJourney", () => {
   it("puts a brand-new user at the profile step with nothing done", () => {
     const j = deriveJourney(emptyStatus, emptySummary);
     expect(j.currentStep).toBe("profile");
-    expect(j.completedCount).toBe(0);
-    expect(j.total).toBe(JOURNEY_STAGES.length);
     expect(j.complete).toBe(false);
     expect(stateById(j.stages)).toEqual({
       profile: "current",
@@ -106,7 +104,6 @@ describe("deriveJourney", () => {
     const j = deriveJourney(ready, { ...done, applied: 1 });
     expect(j.currentStep).toBeNull();
     expect(j.complete).toBe(true);
-    expect(j.completedCount).toBe(j.total);
     expect(j.stages.every((s) => s.state === "done")).toBe(true);
   });
 

@@ -849,41 +849,31 @@ const en = {
   },
   journey: {
     label: "Job-search journey",
-    gettingStarted: "Getting started",
-    completedCount: "{{completed}} of {{total}}",
-    dismiss: "Dismiss getting started",
     waiting: "{{count}} waiting",
-    completeTitle: "You've completed the getting-started steps.",
-    completeSummary: "You've set up your profile and job sources, found jobs, and made a resume.",
     next: "Next:",
     stages: {
       profile: {
         label: "Profile",
-        task: "Build your profile",
         hint: "Add your resume. The app uses it to build a profile of your experience.",
         cta: "Build your profile",
       },
       sources: {
         label: "Sources",
-        task: "Add job sources",
         hint: "Set your search preferences and turn on at least one job source.",
         cta: "Add sources",
       },
       pull: {
         label: "Pull",
-        task: "Get your first jobs",
         hint: "Get new jobs from your sources so you can review them.",
         cta: "Pull jobs",
       },
       shortlist: {
         label: "Shortlist",
-        task: "Shortlist & approve",
         hint: "Look through the jobs that match. Approve the ones you want a resume for.",
         cta: "Review shortlist",
       },
       tailor: {
         label: "Application",
-        task: "Prepare and submit an application",
         hint: "Make a resume for the job, check it, and save a PDF. Record the application after you send it.",
         cta: "Continue preparation",
       },
@@ -1685,41 +1675,31 @@ const zhCN = {
   },
   journey: {
     label: "求职进度",
-    gettingStarted: "开始使用",
-    completedCount: "已完成 {{completed}} / {{total}}",
-    dismiss: "关闭开始使用指南",
     waiting: "{{count}} 项待处理",
-    completeTitle: "你已完成入门步骤。",
-    completeSummary: "你已设置好个人资料和职位来源，也找过职位并制作了简历。",
     next: "下一步：",
     stages: {
       profile: {
         label: "个人资料",
-        task: "生成个人资料",
         hint: "添加简历后，应用会根据简历整理你的个人资料。",
         cta: "生成个人资料",
       },
       sources: {
         label: "职位来源",
-        task: "添加职位来源",
         hint: "设置搜索条件，再开启至少一个职位来源。",
         cta: "添加来源",
       },
       pull: {
         label: "获取",
-        task: "获取首批职位",
         hint: "从已设置的来源获取职位，再开始查看。",
         cta: "获取职位",
       },
       shortlist: {
         label: "候选",
-        task: "筛选并批准",
         hint: "查看比较匹配的职位，批准你想为它们定制简历的职位。",
         cta: "审核候选",
       },
       tailor: {
         label: "申请",
-        task: "准备并投递职位申请",
         hint: "为这个职位定制简历，检查后保存成 PDF。投递后，再记下这次申请。",
         cta: "继续准备申请",
       },

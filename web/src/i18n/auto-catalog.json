@@ -699,11 +699,6 @@
     "en": "Add job by URL",
     "zh-CN": "通过网址添加职位"
   },
-  "Add job sources": {
-    "key": "ui_84a8f30dc96d",
-    "en": "Add job sources",
-    "zh-CN": "添加职位来源"
-  },
   "Add job URL": {
     "key": "ui_71cde23f79bb",
     "en": "Add job URL",
@@ -4104,11 +4099,6 @@
     "en": "Filtered out during discovery",
     "zh-CN": "发现阶段已过滤"
   },
-  "Filtered out:": {
-    "key": "ui_761484966d8b",
-    "en": "Filtered out:",
-    "zh-CN": "已过滤："
-  },
   "Find a job": {
     "key": "ui_3030757b94f1",
     "en": "Find a job",
@@ -6984,11 +6974,6 @@
     "en": "Premium tier model",
     "zh-CN": "高级型模型"
   },
-  "Prepare and submit an application": {
-    "key": "ui_36964dc4e340",
-    "en": "Prepare and submit an application",
-    "zh-CN": "准备并投递职位申请"
-  },
   "Prepare questions for the recruiter": {
     "key": "ui_ef45061369c2",
     "en": "Prepare questions for the recruiter",
@@ -7298,11 +7283,6 @@
     "key": "ui_e2a42d7746ad",
     "en": "Pull outcome:",
     "zh-CN": "获取结果："
-  },
-  "Pull your first jobs": {
-    "key": "ui_3b439680e52e",
-    "en": "Pull your first jobs",
-    "zh-CN": "获取你的第一批职位"
   },
   "Pull your first jobs to start reviewing new postings.": {
     "key": "ui_c9e0041898fc",
@@ -7793,11 +7773,6 @@
     "key": "ui_994b5776245f",
     "en": "Rejected during discovery",
     "zh-CN": "在发现阶段被拒绝"
-  },
-  "Rejected:": {
-    "key": "ui_c616cab04a64",
-    "en": "Rejected:",
-    "zh-CN": "已拒绝："
   },
   "Rejection reason": {
     "key": "ui_e57499264f49",
@@ -9024,11 +8999,6 @@
     "en": "Select every job posted more than {{v0}} days ago",
     "zh-CN": "选择所有发布超过 {{v0}} 天的职位"
   },
-  "Select job {{v0}}": {
-    "key": "ui_1cc948346034",
-    "en": "Select job {{v0}}",
-    "zh-CN": "选择职位 {{v0}}"
-  },
   "Select jobs by posted age": {
     "key": "ui_b7ed89dfc47a",
     "en": "Select jobs by posted age",
@@ -9313,11 +9283,6 @@
     "key": "ui_65ced81f8708",
     "en": "Shortlist",
     "zh-CN": "候选清单"
-  },
-  "Shortlist & approve": {
-    "key": "ui_6b1cc8ebd7c2",
-    "en": "Shortlist & approve",
-    "zh-CN": "加入候选并批准"
   },
   "Shortlist or approve jobs to populate the demand graph.": {
     "key": "ui_fbe416eccd95",
