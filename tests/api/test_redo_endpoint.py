@@ -19,47 +19,21 @@ def _client() -> TestClient:
     return TestClient(create_app(db_url="sqlite://"))
 
 
-def test_redo_rejects_empty_job_ids():
+def test_redo_rejects_invalid_requests(subtests):
+    invalid_requests = [
+        {"jobIds": [], "stages": ["tailor"]},
+        {"jobIds": [1], "stages": []},
+        {"jobIds": [1], "stages": ["teleport"]},
+        {"jobIds": [1], "stages": ["render"], "removePreviousVersions": True},
+        *(
+            {"jobIds": [invalid_id], "stages": ["tailor"], "removePreviousVersions": True}
+            for invalid_id in (True, 0, 2**63)
+        ),
+    ]
     with _client() as client:
-        response = client.post("/api/redo", json={"jobIds": [], "stages": ["tailor"]})
-    assert response.status_code == 422
-
-
-def test_redo_rejects_empty_stages():
-    with _client() as client:
-        response = client.post("/api/redo", json={"jobIds": [1], "stages": []})
-    assert response.status_code == 422
-
-
-def test_redo_rejects_an_unknown_stage():
-    with _client() as client:
-        response = client.post(
-            "/api/redo", json={"jobIds": [1], "stages": ["teleport"]}
-        )
-    assert response.status_code == 422
-
-
-def test_redo_requires_tailoring_for_version_removal():
-    with _client() as client:
-        response = client.post(
-            "/api/redo",
-            json={"jobIds": [1], "stages": ["render"], "removePreviousVersions": True},
-        )
-    assert response.status_code == 422
-
-
-@pytest.mark.parametrize("invalid_id", [True, 0, 2**63])
-def test_redo_rejects_invalid_ids_before_the_cleanup_query(invalid_id):
-    with _client() as client:
-        response = client.post(
-            "/api/redo",
-            json={
-                "jobIds": [invalid_id],
-                "stages": ["tailor"],
-                "removePreviousVersions": True,
-            },
-        )
-    assert response.status_code == 422
+        for payload in invalid_requests:
+            with subtests.test(payload=payload):
+                assert client.post("/api/redo", json=payload).status_code == 422
 
 
 def test_redo_dedupes_repeated_ids_and_stages():
