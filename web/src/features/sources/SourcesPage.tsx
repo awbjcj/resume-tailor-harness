@@ -319,14 +319,14 @@ export function SourcesManager() {
             sources={boards}
             selected={selected}
             onToggleCheck={toggleSelected}
-            empty="No recurring boards yet."
+            empty="No job boards added yet."
           />
           <SourceSection
             title="Aggregators"
             sources={aggregators}
             selected={selected}
             onToggleCheck={toggleSelected}
-            empty="No aggregators configured."
+            empty="No job listing services set up yet."
           />
           <LatestPullResult sources={data} />
         </div>
@@ -337,7 +337,7 @@ export function SourcesManager() {
 
 export function SourcesPage() {
   return (
-    <SettingsPage title="Sources" description="Manage recurring job sources. Source changes save immediately; pull jobs when you are ready." actions={<ResetSectionButton sectionId="sources" label="Company sources" />}>
+    <SettingsPage title="Sources" description="Choose where to look for new jobs. Changes save right away. Get jobs when you're ready." actions={<ResetSectionButton sectionId="sources" label="Company sources" />}>
       <ScrapeSources />
       <SourcesManager />
     </SettingsPage>

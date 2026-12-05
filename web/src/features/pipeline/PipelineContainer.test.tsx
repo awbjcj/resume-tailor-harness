@@ -57,7 +57,10 @@ const statusAware = (dataset: Array<Record<string, unknown>>) =>
   });
 
 describe("PipelineContainer", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    server.use(http.get("/api/board-views", () => HttpResponse.json([])));
+  });
   it("updates stage headings and status filters when switching to Chinese", async () => {
     const stages = ["tailored", "rendered", "approved", "shortlisted", "raw", "rejected"];
     server.use(statusAware(stages.map((stage, index) => pipelineItem(index + 1, stage, `${stage} role`))));
@@ -169,8 +172,8 @@ describe("PipelineContainer", () => {
     wrap(<PipelineContainer />);
 
     await user.click(await screen.findByRole("button", { name: /Operator/ }));
-    expect(await screen.findByRole("heading", { name: "Operator" }, { timeout: 10_000 })).toBeInTheDocument();
-    expect(screen.getByText("Build things.")).toBeInTheDocument();
+    expect(await screen.findByText("Build things.", {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Operator" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });

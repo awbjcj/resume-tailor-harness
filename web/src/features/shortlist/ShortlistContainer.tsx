@@ -103,7 +103,7 @@ export function ShortlistContainer() {
       {!rows.length ? (
         <EmptyState
           title={total === 0 ? "Nothing shortlisted yet" : "No jobs loaded"}
-          body="Run discovery to score jobs and show promising matches here."
+          body="Run discovery to score your jobs. The closest matches will show up here."
         />
       ) : (
         <>

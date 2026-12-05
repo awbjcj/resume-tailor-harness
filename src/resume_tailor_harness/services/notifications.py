@@ -100,7 +100,8 @@ def _proposal_event(
         raise EventValidationError("Confirm an IANA timezone for a timed event")
     # The saved source evidence cannot be lost by editing the draft notes. Keep
     # the full account-qualified identity, even for equal provider message ids.
-    provenance = f"Message: {notification.message_id}\n{notification.evidence}"
+    provenance = ("" if notification.message_id.startswith("gmail:") else
+                  f"Message: {notification.message_id}\n{notification.evidence}")
     notes = (event.get("notes") or "").strip()
     if notes == notification.evidence.strip():
         notes = ""

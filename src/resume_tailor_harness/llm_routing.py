@@ -29,6 +29,7 @@ from resume_tailor_harness.provider_registry import PROVIDER_SPECS
 __all__ = [
     "DIRECT_API_BASE_URL_FIELDS",
     "ROUTE_MODE_FIELDS",
+    "SUB2API_BASE_URL_FIELDS",
     "SUB2API_KEY_FIELDS",
     "EffectiveMode",
     "RouteConfigError",
@@ -37,6 +38,7 @@ __all__ = [
     "gateway_origin",
     "provider_sdk_base_url",
     "route_mode",
+    "subscription_base_url",
     "subscription_configured",
     "subscription_key",
     "validate_base_url",
@@ -55,8 +57,11 @@ class RouteConfigError(RuntimeError):
     """
 
 
-# provider -> Settings field. Both maps are the single enumeration of the
+# provider -> Settings field. These maps are the single enumeration of the
 # routing vocabulary; the admin API derives its env-var names from them.
+SUB2API_BASE_URL_FIELDS = {
+    spec.id: spec.subscription_base_url_field for spec in PROVIDER_SPECS
+}
 SUB2API_KEY_FIELDS = {spec.id: spec.subscription_key_field for spec in PROVIDER_SPECS}
 
 DIRECT_API_BASE_URL_FIELDS = {
@@ -135,6 +140,16 @@ def direct_api_base_url(provider: str, settings: Settings) -> str | None:
     return validate_base_url(raw, field.upper())
 
 
+def subscription_base_url(provider: str, settings: Settings) -> str:
+    """The validated gateway origin for ``provider``, falling back to ``SUB2API_BASE_URL``."""
+    field = SUB2API_BASE_URL_FIELDS.get(provider)
+    if field:
+        provider_raw = str(getattr(settings, field, "") or "")
+        if provider_raw.strip():
+            return validate_base_url(provider_raw, field.upper())
+    return _origin(settings)
+
+
 def subscription_key(provider: str, settings: Settings) -> str:
     """The gateway key configured for ``provider``, or ``""``."""
     field = SUB2API_KEY_FIELDS.get(provider)
@@ -149,7 +164,9 @@ def route_mode(provider: str, settings: Settings) -> RouteMode:
 
 def subscription_configured(provider: str, settings: Settings) -> bool:
     """Whether ``provider`` has everything it needs to route to the gateway."""
-    return bool(_origin(settings)) and bool(subscription_key(provider, settings))
+    return bool(subscription_base_url(provider, settings)) and bool(
+        subscription_key(provider, settings)
+    )
 
 
 def effective_mode(provider: str, settings: Settings) -> EffectiveMode:
@@ -170,7 +187,7 @@ def effective_mode(provider: str, settings: Settings) -> EffectiveMode:
         direct_api_base_url(provider, settings)
         return "api"
 
-    origin = _origin(settings)
+    origin = subscription_base_url(provider, settings)
     key = subscription_key(provider, settings)
 
     if mode == "subscription":
@@ -196,12 +213,16 @@ def effective_mode(provider: str, settings: Settings) -> EffectiveMode:
     return "api"
 
 
-def gateway_origin(settings: Settings) -> str | None:
-    """The validated gateway origin, or ``None`` when it is unset.
+def gateway_origin(settings: Settings, provider: str | None = None) -> str | None:
+    """The validated gateway origin for ``provider`` (or default), or ``None`` when unset.
 
     Provider SDK path spelling deliberately lives in ``llm_runner``'s provider
     seam. The spend decision carries this single validated routing value next
     to its credential; the seam adapts it without re-reading configuration.
     """
-    origin = _origin(settings)
+    origin = (
+        subscription_base_url(provider, settings)
+        if provider is not None
+        else _origin(settings)
+    )
     return origin or None

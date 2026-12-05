@@ -107,6 +107,10 @@ test("resume versions keep generation and rendering in compact rows", async ({ p
     await page.setViewportSize({ width, height: 900 });
     expect(await versions.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   }
+  await page.setViewportSize({ width: 844, height: 390 });
+  await renderPdf.scrollIntoViewIfNeeded();
+  await expect(renderPdf).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Close", exact: true })).toBeInViewport({ ratio: 1 });
   await renderPdf.press("Enter");
   const dialog = page.getByRole("dialog", { name: "PDF for version 3" });
   await expect(dialog.getByRole("combobox", { name: "Resume style" })).toBeVisible();

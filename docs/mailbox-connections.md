@@ -1,26 +1,25 @@
 # Email provider connections
 
-Open **Settings → Email & notifications**. Gmail has its own Connect, Sync, and
-draft controls. Use **Other email accounts** to connect the additional providers
-listed below:
+Open **Settings → Email & notifications**. Use the Gmail section to connect
+Gmail, sync mail, or make drafts. For any other provider, open **Other email accounts**.
 
 | Provider | Connection | Email retrieval |
 | --- | --- | --- |
-| Gmail / Google Workspace | Existing Google OAuth consent | Existing Gmail sync |
+| Gmail / Google Workspace | Dedicated Google AI agent OAuth consent | Official Gmail MCP |
 | Outlook / Microsoft 365 | Microsoft sign-in and read consent | Microsoft Graph inbox delta |
 | Yahoo Mail | Server preset + app password | IMAP |
 | iCloud Mail | Server preset + app-specific password | IMAP |
 | Fastmail | Server preset + app password | IMAP |
 | Custom provider | IMAP hostname, port, TLS mode, username, password | IMAP |
 
-For Microsoft and Google, select Connect, then sign in and grant access.
-The other providers use server presets and passwords; OAuth is not configured
-for them.
+For Microsoft or Google, select **Connect**, then sign in and allow access.
+For other providers, use the mail server settings and a password for that app.
 
 ## Custom mailbox setup
 
-1. Choose **Add email account**, then a provider. Presets fill the hostnames and
-   ports; custom servers are editable.
+1. Choose **Add email account**, then pick your email provider. The app fills in
+   the server address and port for known providers. If you pick a custom server,
+   enter those details yourself.
 2. Enter the email address, IMAP username, and password. Prefer the provider's
    app-specific password. The username defaults to the email address but can be
    changed, including for iCloud accounts that require a different login.
@@ -28,9 +27,10 @@ for them.
    IMAP ASCII form, including modified UTF-7 where applicable.
 4. Optionally enable SMTP and enter its separate credentials. SMTP is tested
    and saved, but cannot retrieve mail and is not used to send messages.
-5. Select **Test & connect**. The connection is saved only after IMAP and any
-   enabled SMTP credentials are verified.
-6. Select **Sync & analyze**. Review proposed updates under **Application notifications** on the dashboard.
+5. Select **Test & connect**. The app checks your incoming mail login before
+   saving it. If you added SMTP, it checks that login too.
+6. Select **Sync & analyze** to look for job updates in your mail. On the
+   dashboard, open **Application notifications** and check the suggested updates.
 
 Connections use implicit TLS or mandatory STARTTLS, with certificate verification.
 Unencrypted connections and private, loopback, or link-local destinations are

@@ -69,9 +69,10 @@ test("records in Chromium, reviews a transcript, and plays interviewer audio", a
   await page.goto("/interview?session=s1");
   await expect(page.getByRole("button", { name: /record answer/i })).toBeVisible();
   await page.getByRole("button", { name: /record answer/i }).click();
-  await expect(page.getByRole("button", { name: /stop and transcribe/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /stop and turn into text/i })).toBeVisible();
+  await expect(page.getByRole("timer")).toContainText("/ 110s");
   await page.waitForTimeout(700); // A real MediaRecorder needs time to emit a non-empty clip.
-  await page.getByRole("button", { name: /stop and transcribe/i }).click();
+  await page.getByRole("button", { name: /stop and turn into text/i }).click();
   await expect(page.getByRole("textbox", { name: "Your answer" })).toHaveValue("A recorded answer");
   expect(uploadBytes).toBeGreaterThan(500);
   expect(answers).toBe(0);
@@ -89,6 +90,8 @@ test("records in Chromium, reviews a transcript, and plays interviewer audio", a
   await expect(page.getByRole("button", { name: /record answer/i })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await page.screenshot({ path: "test-results/interview-voice-landscape-dark.png", fullPage: true });
+  await page.getByRole("textbox", { name: "Your answer" }).dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  expect(answers).toBe(0);
   await page.getByRole("button", { name: /send message/i }).click();
   await expect.poll(() => answers).toBe(1);
 });

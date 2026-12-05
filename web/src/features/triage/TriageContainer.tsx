@@ -130,7 +130,7 @@ export function TriageContainer() {
       {!rows.length ? (
         <EmptyState
           title="Nothing to triage"
-          body="Pull jobs or show archived jobs."
+          body="Get new jobs or show jobs you archived."
         />
       ) : (
         <>

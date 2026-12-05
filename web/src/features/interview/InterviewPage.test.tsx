@@ -254,7 +254,7 @@ describe("InterviewPage", () => {
     renderPage();
 
     expect(screen.getByText("Fallback question")).toBeInTheDocument();
-    expect(screen.getByText(/audio could not be generated/i)).toBeInTheDocument();
+    expect(screen.getByText(/couldn't make the audio/i)).toBeInTheDocument();
   });
 
   it("keeps streamed interviewer prose hidden while audio is being prepared", async () => {

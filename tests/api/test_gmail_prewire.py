@@ -18,8 +18,8 @@ def test_gmail_connect_passes_login_hint_and_incremental_auth(mu_app, monkeypatc
     with TestClient(mu_app) as client:
         mu_app.state.settings = mu_app.state.settings.model_copy(
             update={
-                "google_oauth_client_id": "cid",
-                "google_oauth_client_secret": "secret",
+                "workspace_agent_oauth_client_id": "cid",
+                "workspace_agent_oauth_client_secret": "secret",
             }
         )
         with Session(mu_app.state.system_engine) as session:

@@ -22,9 +22,9 @@ export function PageHeader({
           {title}
         </h1>
         {meta ? <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">{meta}</div> : null}
+        {description && <div className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{description}</div>}
       </div>
       {actions ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 [&>[data-slot=button]]:h-auto [&>[data-slot=button]]:min-h-10 [&>[data-slot=button]]:max-w-full [&>[data-slot=button]]:whitespace-normal">{actions}</div> : null}
-      {description && <div className="basis-full text-sm leading-relaxed text-muted-foreground"><div className="max-w-prose">{description}</div></div>}
     </header>
   );
 }

@@ -115,8 +115,7 @@ export function ScrapeImport({
         <DialogHeader>
           <DialogTitle>Review public job page</DialogTitle>
           <DialogDescription>
-            Add a public careers page, review a sample of its postings, and save
-            reusable import rules.
+            Add a public careers page. Check a few sample jobs, then save the rules for future imports.
           </DialogDescription>
         </DialogHeader>
         {savedDraft.error && <p role="alert">{savedDraft.error.message}</p>}
@@ -151,8 +150,7 @@ export function ScrapeImport({
           <div role="status" className="space-y-2">
             <p>{run.data?.label || "Inspecting public page…"}</p>
             <p className="text-sm text-muted-foreground">
-              Requests are paced to respect the website. This may take several
-              minutes.
+              The app waits between requests to avoid overloading the site. This can take a few minutes.
             </p>
             <Button variant="secondary" onClick={() => void cancelRun(runId)}>
               Cancel

@@ -1658,8 +1658,8 @@ export function AdminQuotasPage() {
           />
 
           <Card className="overflow-hidden">
-            <CardContent className="overflow-x-auto p-0">
-              <Table>
+            <CardContent className="p-0">
+              <Table containerLabel={t("admin.membersTable")}>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Member</TableHead>
@@ -1748,8 +1748,8 @@ export function AdminQuotasPage() {
                   <CardTitle><h2 className="text-base">Quota operation ledger</h2></CardTitle>
                   <CardDescription>Every committed bulk operation retains its target, audit reason, effect, actor, and timestamp.</CardDescription>
                 </CardHeader>
-                <CardContent className="overflow-x-auto p-0">
-                  <Table>
+                <CardContent className="p-0">
+                  <Table containerLabel={t("admin.ledgerTable")}>
                     <TableHeader><TableRow><TableHead>Action</TableHead><TableHead>Target</TableHead><TableHead>Amount</TableHead><TableHead>Affected</TableHead><TableHead>Reason</TableHead><TableHead>Actor</TableHead><TableHead>Timestamp</TableHead></TableRow></TableHeader>
                     <TableBody>
                       {auditRows.map((operation) => (

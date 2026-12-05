@@ -164,65 +164,21 @@ them**, which is a working local setup but not a working deployment.
 
 ## Google sign-in and Gmail OAuth (optional)
 
-One Google OAuth client covers two separate features:
+Google sign-in uses the platform web application client with identity scopes.
+Set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` and register
+`<APP_BASE_URL>/api/auth/google/callback` on that client.
 
-- **Google sign-in:** "Continue with Google" on the login and register pages.
-  Identity scopes only (`openid`, `userinfo.email`, `userinfo.profile`).
-  Until it is configured, `GET /api/health` reports
-  `"googleOauthConfigured": false` and the button renders disabled with
-  "Google sign-in is not configured on this server."
-- **Gmail:** scheduled inbox sync, stale-application reminders, and the
-  email-draft writer. It uses only readonly and compose scopes, and never sends
-  mail.
-  This is a separate, incremental consent the user grants later from
-  Settings → Email & notifications.
+Gmail sync and draft saves require a separate Google AI agent OAuth web
+client with the callback `<APP_BASE_URL>/api/gmail/callback`. The server
+settings are `WORKSPACE_AGENT_OAUTH_CLIENT_ID` and
+`WORKSPACE_AGENT_OAUTH_CLIENT_SECRET`. A workspace can supply its own pair
+in Settings → Email & notifications. The read grant supports sync and the
+compose grant additionally supports saves. Reminders operate independently.
+The local rule-only CLI has separate desktop credentials.
 
-It needs a Google OAuth **Web application** client; this is a different
-client type from the **Desktop app** client used by the local CLI's
-`config/gmail_credentials.json` flow, which doesn't apply to a deployed app.
-
-1. In the [Google Cloud console](https://console.cloud.google.com/), open (or
-   create) a project and enable the **Gmail API** (APIs & Services → Library).
-2. Configure the **OAuth consent screen** (APIs & Services → OAuth consent
-   screen): External user type, with the `gmail.readonly` and `gmail.compose`
-   scopes added. While the app is in **Testing** publishing status (the
-   default, and fine for personal/family use), add every Gmail address that
-   will connect as a **test user**. Google caps testing apps at 100
-   explicitly-added users and refuses sign-in for anyone else.
-3. Create credentials (APIs & Services → Credentials → Create Credentials →
-   OAuth client ID) of type **Web application**.
-4. Add **both** Authorized redirect URIs. The two features use different
-   callbacks, so registering only one fails the other with
-   `redirect_uri_mismatch`:
-
-   ```
-   https://YOUR-APP.up.railway.app/api/auth/google/callback   # sign-in
-   https://YOUR-APP.up.railway.app/api/gmail/callback         # Gmail
-   ```
-
-   The app derives these URLs only from `APP_BASE_URL`; forwarded host headers
-   are never trusted for OAuth callbacks. Add the
-   `http://localhost:8000` equivalents too if you also run `resume-tailor-harness serve`
-   on your machine.
-
-5. Add Railway variables:
-
-   | Variable                     | Value                             |
-   | ---------------------------- | --------------------------------- |
-   | `GOOGLE_OAUTH_CLIENT_ID`     | From the credential you just made |
-   | `GOOGLE_OAUTH_CLIENT_SECRET` | From the credential you just made |
-
-   This becomes the **platform client** every workspace connects through by
-   default; any signed-in user can instead paste their own client id/secret
-   under Settings → Email & notifications → Custom Gmail OAuth client (optional),
-   which overrides the platform client for their
-   workspace only.
-
-6. Sign in to the app, open **Settings → Email & notifications**, and click **Connect Gmail**
-   on the Gmail card to run the consent flow.
-
-Skip this if you prefer to track application statuses by hand. The rest of the
-app works without it.
+Validate configuration with a dedicated test project before requesting a
+production rollout. See the [official Gmail MCP setup](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server)
+and [sync and migration guide](gmail-sync.md).
 
 ## Seed data
 

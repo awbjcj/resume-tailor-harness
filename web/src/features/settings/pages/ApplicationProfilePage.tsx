@@ -120,7 +120,7 @@ export function ApplicationProfilePage() {
   if (!draft) return <SettingsPage title="Application profile" loading={!error} error={error} onRetry={refetch} />;
 
   return (
-    <SettingsPage title="Application profile" error={error} onRetry={refetch} description="Save reusable application answers. Open a section when you need it; blank answers remain unknown."
+    <SettingsPage title="Application profile" error={error} onRetry={refetch} description="Save answers you can use again on job applications. Open each section as needed. Leave unknown answers blank."
       actions={<ResetSectionButton sectionId="application_profile" label="Application profile" onReset={() => setDraft(null)} />}>
     <form ref={form} className="flex flex-col gap-6" onSubmit={(event) => event.preventDefault()} onInvalidCapture={(event) => {
       // Native validation must reveal a required field inside a closed section.
@@ -129,7 +129,7 @@ export function ApplicationProfilePage() {
     }}>
       <Alert role="note">
         <AlertDescription>
-          These details are included when you copy an application prompt and in settings exports. Only save information you want to share with your application assistant.
+          Copied application prompts and settings exports include these answers. Save only what you want to share with your application assistant.
         </AlertDescription>
       </Alert>
       <FieldSet disabled={save.isPending}>

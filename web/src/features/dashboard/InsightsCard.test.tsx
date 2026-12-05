@@ -15,7 +15,7 @@ describe("InsightsCard", () => {
     expect(screen.getByText("3.8 / 5")).toBeInTheDocument();
     expect(screen.getByText("3 sessions completed")).toBeInTheDocument();
     expect(screen.getByText(/\+0\.8/)).toBeInTheDocument();
-    expect(screen.getByText("All sources are healthy.")).toBeInTheDocument();
+    expect(screen.getByText("All job sources are working.")).toBeInTheDocument();
   });
 
   it("names affected sources when failures are open", () => {

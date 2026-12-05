@@ -80,7 +80,7 @@ describe("CareerLabTab", () => {
     renderTab();
     expect(screen.queryByTestId("setup-dialog")).toBeNull();
     await userEvent.click(
-      screen.getByRole("button", { name: /start a career lab thread/i }),
+      screen.getByRole("button", { name: /start a career lab chat/i }),
     );
     expect(screen.getByTestId("setup-dialog")).toBeInTheDocument();
   });
@@ -94,9 +94,9 @@ describe("CareerLabTab", () => {
       "/career-lab?session=s1",
     );
     expect(screen.getByText("Continue")).toBeInTheDocument();
-    expect(screen.getByText(/thread for this job is open/i)).toBeInTheDocument();
+    expect(screen.getByText(/already a chat for this job/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /start a career lab thread/i }),
+      screen.queryByRole("button", { name: /start a career lab chat/i }),
     ).toBeNull();
   });
 
@@ -109,9 +109,9 @@ describe("CareerLabTab", () => {
     });
     renderTab();
 
-    expect(screen.getByText(/thread for this job is open/i)).toBeInTheDocument();
+    expect(screen.getByText(/already a chat for this job/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /start a career lab thread/i }),
+      screen.queryByRole("button", { name: /start a career lab chat/i }),
     ).toBeNull();
   });
 
@@ -133,7 +133,7 @@ describe("CareerLabTab", () => {
     expect(screen.getByText(/1 turn\b/)).toBeInTheDocument();
     expect(screen.queryByText("Continue")).toBeNull();
     expect(
-      screen.getByRole("button", { name: /start a career lab thread/i }),
+      screen.getByRole("button", { name: /start a career lab chat/i }),
     ).toBeEnabled();
   });
 

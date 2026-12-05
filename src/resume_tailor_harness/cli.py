@@ -11,7 +11,8 @@ from resume_tailor_harness.config import get_settings, load_yaml
 from resume_tailor_harness.db import get_session, init_db, make_engine
 from resume_tailor_harness.discovery.connectors.telemetry import read_runs
 from resume_tailor_harness.gmail.classify import classify_email
-from resume_tailor_harness.gmail.client import build_gmail_service, fetch_recent_messages
+from resume_tailor_harness.gmail.access_policy import AccessPurpose, open_rules_service
+from resume_tailor_harness.gmail.client import fetch_recent_messages
 from resume_tailor_harness.gmail.propose import propose_transitions
 from resume_tailor_harness.llm_runner import missing_model_keys, plan_search, resolve_api_key
 from resume_tailor_harness.profile.depth import SUPPLY_TARGET
@@ -1571,7 +1572,7 @@ def sync_status_cmd(
     db_url: str | None = typer.Option(None, help="Override the database URL."),
 ) -> None:
     """Scan recent Gmail and propose application-status updates."""
-    service = build_gmail_service()
+    service = open_rules_service(AccessPurpose.RULES_CLI)
     emails = fetch_recent_messages(service, max_results=max_results)
     engine = _engine(db_url)
     with get_session(engine) as session:

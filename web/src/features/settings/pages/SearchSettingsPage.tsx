@@ -21,7 +21,7 @@ export function SearchSettingsPage() {
   if (!draft) return <SettingsPage title="Search" loading={!error} error={error} onRetry={refetch} />;
 
   return (
-    <SettingsPage title="Search" error={error} onRetry={refetch} description="Choose the roles and work preferences used to find and filter jobs." actions={<>
+    <SettingsPage title="Search" error={error} onRetry={refetch} description="Tell the app which jobs you want and how you'd like to work. It uses these choices to find and filter jobs." actions={<>
           <Link
             className={buttonVariants({ variant: "outline", size: "sm" })}
             data-slot="button"

@@ -7,11 +7,18 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Résumé Tailor Harness 帮你收集职位、筛选机会、准备申请材料，并跟踪投递进展。它从招聘网站、LinkedIn 或手动粘贴的职位描述中导入职位，与有事实依据的经历档案进行匹配，再定制简历、起草求职信并生成 PDF。每份申请保存在当前工作区的 SQLite 数据库中。你可以使用命令行、本地网页应用或多用户托管服务。
+Résumé Tailor Harness 帮你找职位、为每个职位准备简历，并记下投递进展。
 
-Codex、Claude Code、pi 或其他外部智能体可以通过 [Python SDK 和智能体技能](sdk/python/README.md)访问工作区。使用个人访问令牌认证后，它们可以拉取职位、调用定制流程、提交自行起草的简历接受评审，也可以读取申请上下文和已核验的附件。
+1. **添加简历。** 应用会根据简历整理你的个人资料。
+2. **添加职位。** 可以从招聘网站或 LinkedIn 获取职位，也可以粘贴职位描述。
+3. **挑选职位。** 先看职位要求和你的经历是否匹配。想为某个职位准备简历，就批准这个职位。
+4. **检查草稿。** 把简历或求职信保存为 PDF。投递后，记下进展。
 
-事实锁定（fact-lock）要求定制简历中的每条经历描述都能追溯到你提供的事实。智能体负责起草、改写和评审，程序中的校验规则决定草稿能否通过。[框架机制](#框架机制)说明了具体规则。
+定制简历里的每条经历都要有你提供的事实作依据。这叫“事实锁定”（fact-lock）。具体检查规则见[框架机制](#框架机制)。
+
+你可以在浏览器里使用本地版或托管版，也可以用命令行操作。每个工作区用自己的 SQLite 数据库保存申请记录。想在自己的电脑上安装，可以看[使用 Docker 运行](#使用-docker-运行)。
+
+Codex、Claude Code、pi 等工具可以用个人访问令牌获取职位、在服务器上定制简历，或提交自己写的草稿供评审。它们也可以读取申请信息和已核验的附件。参见 [Python SDK 和智能体技能](sdk/python/README.md)。
 
 _下文截图使用演示工作区，公司和职位均为虚构。_
 
@@ -23,7 +30,7 @@ _下文截图使用演示工作区，公司和职位均为虚构。_
 
 求职者决定批准哪些职位，并审核最终文档。系统收集项目证据和职位描述，调用配置的模型服务，也可连接 Gmail 来跟踪申请和起草邮件。
 
-![系统上下文：求职者、外部智能体、项目证据、职位来源、模型服务和可选的 Gmail](docs/diagrams/system-context.zh-CN.svg)
+![系统上下文，包含求职者、外部智能体与 SDK、项目证据、职位来源、模型服务、邮箱和 H-1B 披露数据](docs/diagrams/system-context.zh-CN.svg)
 
 [打开系统上下文图](docs/diagrams/system-context.zh-CN.html) · [C4 源文件](docs/diagrams/system-context.mmd)
 
@@ -33,7 +40,7 @@ React 前端和外部 SDK 调用 FastAPI；CLI 直接调用同一套 Python 业�
 
 ![运行架构：网页与 SDK、CLI、API 及后台任务、外部集成、平台数据库和工作区数据](docs/diagrams/system-architecture.zh-CN.svg)
 
-[打开容器图](docs/diagrams/system-architecture.zh-CN.html) · [C4 源文件](docs/diagrams/system-architecture.mmd) · [图示范围与代码依据](docs/diagrams/README.md)
+[打开容器图](docs/diagrams/system-architecture.zh-CN.html) · [C4 源文件](docs/diagrams/system-architecture.mmd) · [中文架构说明](docs/architecture.zh-CN.md)
 
 - **工作区隔离：**托管模式为每个用户提供独立的 SQLite 数据库和工作区文件；平台账号、配额和用量保存在 `system.db` 中。本地模式直接使用默认工作区，无需账号认证。
 - **运行边界：**Docker 将构建后的前端和 API 打包在同一镜像中，前端在浏览器中运行。独立 CLI 使用相同的服务代码，也会访问外部集成和工作区文件；容器图省略了这些连线。
@@ -51,7 +58,7 @@ React 前端和外部 SDK 调用 FastAPI；CLI 直接调用同一套 Python 业�
 | --- | --- | --- |
 | 职位分析与 Source Scout | 抽取要求、评估匹配度、推荐职位来源 | 来源须经重新检查和用户批准后保存 |
 | 简历写作与修订 | 根据引用的档案事实起草、修改简历 | 必须通过三项程序校验和事实评审 |
-| 评审团 | 核验事实，评估相关性、文风和版式 | 事实评审失败即拦截，其他评分不能抵消 |
+| 评审团 | 检查事实、相关性、措辞和版式 | 默认情况下，事实检查失败就会拦住草稿 |
 | 求职信写作与修订 | 根据档案证据撰写段落 | 检查事实引用，不运行评审团 |
 | 档案抽取与 Profile Coach | 整理证据，起草尚未记录的经历笔记 | 项目来源不能生成工作或教育经历；辅导笔记需经批准 |
 | 模拟面试与 Career Lab | 演练、复盘，准备谈薪或转行材料 | Career Lab 只生成草稿，不能投递、发信或修改档案 |
@@ -63,13 +70,13 @@ React 前端和外部 SDK 调用 FastAPI；CLI 直接调用同一套 Python 业�
 
 ## 框架机制
 
-以下六项机制约束写作、评审和保存流程。
+下面这些规则决定应用能写什么、何时停止，以及保存哪些内容。
 
 ### 1. 事实锁定保护每条表述
 
-系统从简历和代码仓库中抽取证据，写入 `data/profile/facts.json`。每条事实都有 ID。抽取结果必须符合预先定义的数据结构，不能包含额外字段，因此项目类来源无法生成工作或教育经历。
+应用从简历和代码仓库中整理事实，写入 `data/profile/facts.json`。每条事实都有一个 ID。每种来源只能提供规定类型的事实。例如，项目材料只能补充项目相关信息，不能用来添加工作或教育经历。
 
-每轮定制先执行三项程序校验，全部在进程内完成，不调用模型：
+每轮定制先做三项程序检查，再请 AI 评审草稿。
 
 | 校验项             | 在草稿出现以下情况时拦截本轮     |
 | ------------------ | -------------------------------- |
@@ -79,7 +86,7 @@ React 前端和外部 SDK 调用 FastAPI；CLI 直接调用同一套 Python 业�
 
 这三个名称是保留名，不能用作评审员名称，否则配置校验会失败。程序校验和模型评审的结果统一交给 `tailor/verdict.py::aggregate` 判定。任意硬性校验失败，本轮就不能通过，其他评分再高也无效。
 
-模型执行的 `fact-check` 事实评审失败时会拦截草稿，不参与加权评分。旧配置即使将其设为建议类评审，也会被纠正为硬性校验。随附评审名单包含该项；外部草稿提交接口还会拒绝缺少该项的名单。外部简历通过程序预检后，仍须接受服务端评审。
+`fact-check` 评审员用 AI 对照草稿和草稿引用的事实。默认情况下，这项检查失败，草稿就不能通过。在评审设置里关闭该评审员的“硬性门槛”后，它的分数会计入总分。上面三项程序检查仍须全部通过。通过 API 提交的草稿必须配置 `fact-check` 评审员，并在服务器上完成评审。
 
 求职信使用相同的 `provenance` 来源校验，不运行评审团。
 
@@ -120,21 +127,21 @@ Source Scout、Profile Coach、担保研究和 Career Lab 在循环内只使用*
 
 ## 工作流程
 
-职位按下表推进，每个阶段都有对应命令。批准职位和记录投递由你决定。文档生成流程会执行[事实校验](#1-事实锁定保护每条表述)，校验结果与版本一同保留。
+先添加职位。想申请哪个职位，就批准它，再为它准备材料。投递后，记下进展。应用制作简历或求职信时会[检查事实](#1-事实锁定保护每条表述)，并把检查结果和版本一起保存。
 
-![事实锁定的简历生命周期](docs/diagrams/resume-lifecycle.svg)
+![从整理证据、批准职位到定制简历、选择文件和跟踪申请的流程](docs/diagrams/resume-lifecycle.zh-CN.svg)
 
-[打开可独立查看的生命周期图](docs/diagrams/resume-lifecycle.html)。
+[打开大图](docs/diagrams/resume-lifecycle.zh-CN.html)。
 
-| 阶段        | 命令                         | 会发生什么                                                                                                                              |
-| ----------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **导入**    | `pull` / `scrape` / `addjob` | 原始职位写入数据库（按 URL 或 JD 文本去重）。`pull` 运行所有已启用的招聘网站连接器；`scrape` 驱动 LinkedIn；`addjob` 手动导入一个职位。 |
-| **发现**    | `discover`                   | 智能体抽取结构化条件，执行硬性筛选和匹配评分，并把符合条件的职位移到 `shortlisted`。                                                    |
-| **👤 批准** | 网页应用或 `approve`         | 你决定哪些职位值得花费模型调用成本来定制材料。                                                                                  |
-| **定制**    | `tailor`                     | 写作智能体起草事实锁定的简历；评审团提出意见，修订者循环修改直到通过。                                                                  |
-| **求职信**  | `cover-letter`               | 为每个职位起草事实锁定的求职信，经确定性来源检查后渲染为 PDF。                                                                          |
-| **渲染**    | `render`                     | 将选定的简历版本生成到 `output/` 中的 PDF。                                                                                             |
-| **👤 跟踪** | 网页应用 / `sync-status`     | 记录带日期的申请事件、结果、复盘和 offer 详情；导出日历/CSV，或让 `sync-status` 读取 Gmail 并**建议**由你应用的状态变更。               |
+| 步骤 | 命令 | 会发生什么 |
+| --- | --- | --- |
+| **添加职位** | `pull` / `scrape` / `addjob` | 从已启用的来源获取职位、从 LinkedIn 获取职位，或手动添加。应用会按链接或描述检查重复职位。 |
+| **找匹配的职位** | `discover` | 应用读出职位要求，按你的条件筛选并打分。符合条件的职位会进入 `shortlisted`。 |
+| **批准** | 网页应用或 `approve` | 由你决定为哪些职位花费模型额度来准备材料。 |
+| **定制简历** | `tailor` | 应用用你提供的事实写简历，再检查草稿。需要修改且还有轮次时，就继续改。 |
+| **写求职信** | `cover-letter` | 应用为职位写一封求职信，检查引用的事实，再生成 PDF。 |
+| **生成 PDF** | `render` | 应用把你选好的简历保存为 PDF，放在 `output/` 里。 |
+| **跟踪进展** | 网页应用 / `sync-status` | 记下日期、结果、笔记和录用信息。你可以导出日历或 CSV，也可以让 Gmail 同步提出更新建议，由你确认。 |
 
 ### 界面预览
 
@@ -186,7 +193,7 @@ AI 功能需要相应提供商的访问权限。低成本和高质量档位默�
 - **GitHub token** 可以从代码仓库补充你的档案。
 - **LinkedIn 专用账号**只在使用 `scrape` 时需要。
 - 招聘网站连接器密钥可以为 [Adzuna API](https://developer.adzuna.com/) 等来源启用 `pull`。Greenhouse 和 RemoteOK 无需密钥。
-- Gmail OAuth 凭据可启用 `sync-status`、定时同步、提醒和邮件草稿。详见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)。
+- Gmail OAuth 凭据可启用 `sync-status`、定时同步和邮件草稿。详见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)。
 
 ---
 
@@ -281,7 +288,7 @@ uv run python scripts/dev.py              # 启动 API 和前端，Ctrl+C 同时
 
 ## 求职工具
 
-这些工具共用同一份事实锁定档案、已验证的技能注册表、只读工具循环和运行记录。它们用来处理求职过程中反复出现的工作：
+想补充个人资料、练习面试或查看申请进展时，可以用这些工具。
 
 | 工具                | 如何帮助你                                                                     |
 | ------------------- | ------------------------------------------------------------------------------ |
@@ -303,17 +310,23 @@ Match-gap 对比目标职位的技能需求与档案证据。图谱读取统一�
 
 清理建议会找出误放进技能列表的学历、年限、出差或工作许可要求。只有明确执行丢弃操作才会隐藏条目，之后可以恢复。系统按规范名称同时处理别名，不改写原始职位描述或档案证据。文件锁和版本校验用于防止并发修改相互覆盖。
 
+从技能缺口页面保存计划后，可以在**学习路线**中查看项目构想和资源，并更新学习进度。
+
+![学习路线详情，包含进度、项目构想和参考资料](docs/screenshots/learning-roadmaps.zh-CN.png)
+
 ### 职业辅导：Profile Coach、Mock Interviews 和 Career Lab
 
 侧边栏中有三个辅导工具，分别对应求职过程中的不同阶段。
 
-**Profile Coach**（`/coach`）会查看当前的事实锁定档案，每次针对你可能遗漏的结果、规模或项目证据提出一个具体问题，并且只起草有你的实际回答支持的表述：
+**Profile Coach**（`/coach`）会先看你的个人资料，再一次问一个问题。比如，它会问你做了什么，或者你的工作带来了什么变化。它根据你的回答起草笔记，由你检查。
 
 ![Profile Coach：引导式发现证据](docs/screenshots/profile-coach.png)
 
-**Mock Interviews**（`/interview`）针对具体的定制职位进行集中演练，然后把对话转换为一份带评分和改进建议的复盘：
+**Mock Interviews**（`/interview`）让你练习某个职位的面试。练完后，你会看到评分和接下来可以练什么。
 
-![Mock Interviews：针对定制职位进行演练](docs/screenshots/mock-interview.png)
+如果部署已启用语音功能，可以录下回答，检查并修改转写文本，再发送。你也可以随时打字。启用额度记账后，OpenAI 官方音频与可选的快速技能分类共用配置的额度周期。[语音配置](docs/official-voice-interview.md)
+
+![模拟面试把录音转成可编辑的回答](docs/screenshots/interview-voice.zh-CN.png)
 
 **Career Lab**（`/career-lab`）是一个草稿工作区，也可以通过 `career-lab` CLI 命令和 `/api/career-lab` REST 资源访问。它将每轮对话路由到一个已验证的本地职业技能，每个工作区保留一个活跃会话，使用可恢复的流式运行，并支持结束、归档、取消归档和删除操作。所有输出都是草稿，无法申请职位、上传或发送内容，也无法更新档案。
 
@@ -324,9 +337,9 @@ uv run resume-tailor-harness career-lab "Prepare negotiation points" \
   --skill salary-negotiation-prep --offer-application-id 7
 ```
 
-H-1B 补充信息是可选的历史证据，只用于搜索配置要求研究担保、但职位信号未给出结论的职位。在 `.env.example` 中设置 `H1B_MCP_ENABLED=true`，然后配置本地 `stdio` 命令或无需凭据的 Streamable HTTP URL，两者不要同时配置。应用只公开以下只读 MCP 工具：`h1b_get_company_stats`、`h1b_search_h1b_jobs` 和 `h1b_get_available_data`。历史申报记录只是辅助证据，无法确认当前的担保情况或雇主政策，也不会改变职位信号或硬性拒绝职位。在职位详情视图的 **Sponsorship** 页签中按职位查看：
+H-1B 补充信息是可选的历史证据，用于搜索配置要求研究签证支持、但职位描述未给出结论的情况。在 `.env` 中设置 `H1B_MCP_ENABLED=true`，并选择本地 `stdio` 命令或无需凭据的 Streamable HTTP URL。应用只使用 `h1b_get_company_stats`、`h1b_get_company_sponsorship_trend`、`h1b_search_h1b_jobs` 和 `h1b_get_available_data` 四个只读工具。来源提供明确统计口径时，职位详情的**担保**页签会显示各披露期的财年累计 LCA 裁定数。当前岗位是否提供签证支持，请查看招聘公告或向雇主确认。[H-1B MCP 项目](https://github.com/awbjcj/h1b-job-search-mcp)
 
-![Sponsorship 页签：某家公司的历史 H-1B 申报证据](docs/screenshots/sponsorship-tab.png)
+![签证支持页签显示财年累计 LCA 披露快照](docs/screenshots/sponsorship-tab.zh-CN.png)
 
 在本地开发环境中，`make dev` 只启动 API 和 Vite 前端，因此新克隆中没有 H-1B 服务进程。执行 `git submodule update --init --recursive` 后，`make full-stack` 也会启动可选的随附 `h1b-job-search-mcp` 服务器。该启动器使用 `http://127.0.0.1:8001/mcp` 建立 API 的 Streamable HTTP 连接，因此不需要手动设置 MCP 命令或 URL。启动后运行 `make stack-health`，检查两个 HTTP 健康端点以及 MCP 握手/工具允许列表。
 
@@ -342,7 +355,7 @@ H-1B 补充信息是可选的历史证据，只用于搜索配置要求研究担
 
 每个职位的 **Research** 页签会分开雇主证据和担保证据。**Company intelligence** 会在你主动刷新时创建一份带引用的简报，涵盖战略、近期动向、工程文化、挑战和竞争定位。只有研究输出中确实出现的引用才能通过校验；过期证据会明确标记；标准化公司名相同的职位会共用已保存的档案。
 
-你可以将 Triage、Shortlist 和 Pipeline 的筛选条件保存为工作区命名视图。通知菜单会保留后台运行的最终成功、失败和取消结果。Dashboard 会汇总练习分数趋势、未解决的来源故障和操作队列。
+你可以将 Triage、Shortlist 和 Pipeline 的筛选条件保存为工作区命名视图。通知菜单会保留后台运行的最终成功、失败和取消结果。控制台汇总练习分数趋势、来源故障和待处理事项。在控制台的**申请通知**中，可以处理邮箱提出的状态建议。开启 Gmail 自动更新后，符合规则的明确拒信可以自动更新状态。[Gmail 同步规则](docs/gmail-sync.md)
 
 ---
 
@@ -384,7 +397,7 @@ SESSION_SECRET=<long random value>
 的服务器预设，或添加自定义 IMAP 邮箱。SMTP 验证为可选项。配置步骤和支持的功能见
 [邮箱服务商连接说明](docs/mailbox-connections.md)。
 
-Gmail 为 CLI 的 `sync-status` 提供支持；在 API/网页应用中，它还支持定时后台收件箱同步、长时间未更新申请的跟进提醒和邮件草稿撰写。它只会**读取**邮件（readonly scope）和**创建草稿**（compose scope），绝不会发送邮件。`.env` 中不保存密码；系统通过 Google OAuth 客户端认证，客户端类型取决于你的运行方式。
+独立 CLI 使用确定性规则识别状态。网页和定时任务通过 Google 官方 Gmail MCP 同步邮件、读取上下文和保存草稿。申请提醒独立运行。
 
 **CLI，单机：**将 OAuth **Desktop app** 客户端保存为文件：
 
@@ -392,11 +405,7 @@ Gmail 为 CLI 的 `sync-status` 提供支持；在 API/网页应用中，它还�
 2. 下载客户端 secret JSON，并将其保存为 `config/gmail_credentials.json`。
 3. 首次运行 `sync-status` 时，浏览器会打开一次授权页面；授予的 token 缓存在 `data/gmail_token.json`（Git 已忽略）中，以后会重复使用。
 
-**网页应用 / API 服务器**（Railway 部署使用）：使用通过环境变量配置的 OAuth **Web application** 客户端，而不是文件：
-
-1. 创建 _Web application_ 类型的 OAuth client ID（可以使用上述同一 Cloud 项目）。添加授权重定向 URI `<your-domain>/api/gmail/callback`，例如本地 `resume-tailor-harness serve` 使用 `http://localhost:8000/api/gmail/callback`，云部署则使用 Railway 域名（参见 [Railway 部署](docs/deploy-railway.md#gmail-oauth-optional)）。
-2. 在 `.env` 中（或 Railway 的平台环境变量中）设置 `GOOGLE_OAUTH_CLIENT_ID` 和 `GOOGLE_OAUTH_CLIENT_SECRET`。这是每个工作区默认通过的**平台客户端**；已登录用户也可以在“设置 → 邮件与通知 → 自定义 Gmail OAuth 客户端（可选）”中填写自己的 client id/secret，仅对其工作区覆盖平台客户端。
-3. 登录网页应用，打开 **设置 → 邮件与通知**，然后在 Gmail 卡片上点击 **连接 Gmail** 启动授权流程。获得的 token 按工作区分别保存，不会在用户之间共享。
+**网页应用 / API 服务器** 使用独立的 Google AI Agent Web OAuth 客户端，回调地址为 `<APP_BASE_URL>/api/gmail/callback`。设置 `WORKSPACE_AGENT_OAUTH_CLIENT_ID` 和 `WORKSPACE_AGENT_OAUTH_CLIENT_SECRET`，然后在 **设置 → 邮件与通知** 连接 Gmail。读取授权用于同步，保存草稿另需 compose 权限。Google 登录使用独立客户端。[同步和草稿说明](docs/gmail-sync.md) · [Google 配置指南](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server)
 
 无论使用哪种方式，如果 OAuth 同意屏幕仍处于 **Testing** 发布状态（默认状态），都需要在 Cloud 控制台中把每个将要连接的 Gmail 地址添加为**测试用户**。Google 将测试应用限制为 100 个用户，不在列表中的人无法登录。
 
@@ -534,7 +543,7 @@ uv run resume-tailor-harness approve 7
 
 定制一个职位（`--job-id`）或所有已批准职位（`--approved`）。每轮都会保存为 `ResumeVersion`。三项程序校验和评审团共同判定本轮结果。循环持续修订，直到草稿通过或用完 `max_rounds` 质量轮次。
 
-**fact-check** 评审员、`provenance`、`skill-naming` 和 `numeric-evidence` 都是硬性闸门。仅 `provenance` 失败时可额外重试，不占用质量轮次，但模型调用仍会产生费用。可选的 `config/style_guide.md` 文本会附加到写作器、修订器和评审员的固定事实锁定规则之后。它决定简历如何写，不决定可以声称什么。完整控制流见[框架机制](#框架机制)。
+每轮都必须通过 `provenance`、`skill-naming` 和 `numeric-evidence`。如果给 **fact-check** 评审员开启了硬性检查，这项检查失败也会拦住草稿。如果只有 `provenance` 失败，应用可以多试一次，不占用质量轮次。调用模型仍会产生费用。写作、修订和评审先遵守固定的事实锁定规则，再参考可选的 `config/style_guide.md`。风格指南决定怎么写，你提供的事实决定能写什么。参见[框架机制](#框架机制)。
 
 ```bash
 uv run resume-tailor-harness tailor --approved
@@ -578,7 +587,7 @@ make dev                                # http://localhost:5173
 
 ### `sync-status`：让 Gmail 建议状态更新
 
-以只读方式扫描近期收件箱邮件，按公司将邮件与已跟踪申请匹配，再使用确定性规则和可选的低成本 LLM 回退进行分类（拒绝 / 面试 / 测评 / offer），最后**建议**只向前的状态变更。只有使用 `--apply` 再次运行后才会实际更改，状态不会被静默修改。它需要 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)中的 CLI/Desktop app 配置。
+以只读方式扫描近期收件箱邮件，按公司将邮件与已跟踪申请匹配，再使用确定性规则进行分类（拒绝 / 面试 / 测评 / offer），最后**建议**只向前的状态变更。只有使用 `--apply` 再次运行后才会实际更改，状态不会被静默修改。它需要 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)中的 CLI/Desktop app 配置。
 
 ```bash
 uv run resume-tailor-harness sync-status                 # 只列出建议
@@ -629,7 +638,7 @@ PREMIUM_MODEL=claude-opus-5             # 不带前缀时由 Anthropic 承担简
 
 只需设置实际使用的提供商密钥。提供商 SDK 会延迟加载，因此仅使用 Claude 的运行不会触及 OpenAI 或 Gemini 库。
 
-> **Gmail** 只在 CLI 中通过 `config/gmail_credentials.json` 认证；API/网页应用则使用上述 `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET` 环境变量。详见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)。
+> **Gmail** 只在 CLI 中通过 `config/gmail_credentials.json` 认证；API/网页应用则使用上述 `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET` 环境变量。详见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)。
 
 ### `config/*.yaml`
 
@@ -644,7 +653,7 @@ PREMIUM_MODEL=claude-opus-5             # 不带前缀时由 Anthropic 承担简
 
 每个 `*.yaml.example` 都带有注释。复制后再编辑。
 
-求职信和简历模板位于 `templates/`（`cover_letter.typ`、`resume.typ`），可以直接编辑。`config/gmail_credentials.json`（仅供 CLI 的 `sync-status` 使用）是唯一没有示例的配置文件；它是你从 Google Cloud 下载的 Desktop app OAuth 客户端密钥（参见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)）。API/网页应用改用 `.env` 中的 `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET`。
+求职信和简历模板位于 `templates/`（`cover_letter.typ`、`resume.typ`），可以直接编辑。`config/gmail_credentials.json`（仅供 CLI 的 `sync-status` 使用）是唯一没有示例的配置文件；它是你从 Google Cloud 下载的 Desktop app OAuth 客户端密钥（参见 [Gmail 设置](#gmail-设置用于-sync-status同步提醒和邮件草稿)）。API/网页应用改用 `.env` 中的 `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET`。
 
 ### 来源优先级
 
@@ -673,7 +682,7 @@ PREMIUM_MODEL=claude-opus-5             # 不带前缀时由 Anthropic 承担简
 | `data/gmail_token.json`                               | CLI/本地模式 `sync-status` 的 Gmail OAuth token 缓存（Git 已忽略）。API/网页应用改为把每位用户的 token 存入各自工作区。               |
 | `output/`                                             | 已渲染的简历和求职信 PDF（求职信带 `cl<id>` 后缀）。                                                                                  |
 | `.linkedin_profile/`                                  | LinkedIn 浏览器会话缓存（Git 已忽略）。                                                                                               |
-| `config/gmail_credentials.json`                       | 仅供 CLI 使用的 Gmail OAuth **Desktop app** 客户端密钥（Git 已忽略，由你提供）。API/网页应用改用 `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET`。 |
+| `config/gmail_credentials.json`                       | 仅供 CLI 使用的 Gmail OAuth **Desktop app** 客户端密钥（Git 已忽略，由你提供）。API/网页应用改用 `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET`。 |
 | `templates/resume.typ` / `templates/cover_letter.typ` | 渲染器使用的 Typst 模板。                                                                                                             |
 
 `data/`、`output/`、`.env`、`.linkedin_profile/` 和 `config/gmail_credentials.json` 都已被 Git 忽略。

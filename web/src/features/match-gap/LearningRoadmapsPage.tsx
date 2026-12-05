@@ -122,7 +122,7 @@ export function LearningRoadmapsPage() {
           </div>
         </Card>
       ) : selected ? (
-        <section aria-labelledby="roadmap-detail-heading" className="@container/detail min-w-0 [overflow-wrap:anywhere] [&_:is(a,button,select,summary)]:scroll-mt-24">
+        <section key={selected.id} aria-labelledby="roadmap-detail-heading" className="agent-status-enter @container/detail min-w-0 [overflow-wrap:anywhere] [&_:is(a,button,select,summary)]:scroll-mt-24">
           <Card className="gap-0 p-0">
             <header className="flex min-w-0 flex-col gap-5 border-b bg-muted/30 p-4 sm:p-6 @2xl/detail:flex-row @2xl/detail:items-end @2xl/detail:justify-between">
               <div className="min-w-0 space-y-2">

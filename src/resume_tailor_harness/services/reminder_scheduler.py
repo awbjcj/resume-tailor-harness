@@ -23,6 +23,9 @@ REMINDER_INTERVAL_SECONDS = 3600
 def run_reminder_pass(
     session: Session, *, now: datetime | None = None
 ) -> dict[str, int]:
+    from resume_tailor_harness.gmail.retention import expire_data
+
+    expire_data(session, now)
     follow_ups = create_follow_up_reminders(session, now=now)
     events = create_event_reminders(session, now=now)
     return {"followUp": len(follow_ups), "events": len(events)}
@@ -43,7 +46,7 @@ async def reminder_tick(state: Any, *, now: datetime | None = None) -> dict[str,
 
     with SystemSession(state.system_engine, expire_on_commit=False) as session:
         users = list(
-            session.execute(select(User).where(User.disabled_at.is_(None)))
+            session.execute(select(User))
             .scalars()
             .all()
         )
@@ -64,6 +67,10 @@ async def reminder_tick(state: Any, *, now: datetime | None = None) -> dict[str,
             if context.engine is None:
                 raise RuntimeError(f"workspace engine unavailable for user {user.id}")
             with use_context(context), get_session(context.engine) as user_session:
+                if user.disabled_at is not None:
+                    from resume_tailor_harness.gmail.retention import expire_data
+                    expire_data(user_session, now)
+                    continue
                 counts = run_reminder_pass(user_session, now=now)
             results[user.id] = counts["followUp"] + counts["events"]
         except Exception as error:  # noqa: BLE001 - isolate users and retry next tick

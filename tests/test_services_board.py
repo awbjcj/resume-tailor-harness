@@ -36,7 +36,12 @@ def test_list_pipeline_filters_by_status_and_min_fit():
     with _session() as session:
         _job(session, status=JobStatus.tailored.value, fit_score=90, company="Acme")
         _job(session, status=JobStatus.raw.value, fit_score=10, company="Beta")
-        page = board.list_pipeline(session, status="tailored", min_fit=50)
+        page = board.list_board(
+            session,
+            "pipeline",
+            board_filter=board.BoardFilter(status=("tailored",), min_fit=50, sort="recency"),
+            with_facets=False,
+        ).page
     assert page.total_items == 1
     assert page.data[0].company == "Acme"
 

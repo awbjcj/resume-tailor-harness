@@ -42,7 +42,8 @@ builder imports a concrete agno model class directly.
   / `deepseek_api_key`). `relevance.py`'s "no key → return `None`" guard uses it,
   so it is provider-aware.
 - **Subscription routing stays inside the spend decision.** Deployment-level
-  `SUB2API_BASE_URL`, one `SUB2API_<PROVIDER>_KEY` per provider, and each
+  `SUB2API_BASE_URL` (default), optional per-provider `SUB2API_<PROVIDER>_BASE_URL`
+  overrides, one `SUB2API_<PROVIDER>_KEY` per provider, and each
   `<PROVIDER>_ROUTE_MODE` (`auto` / `subscription` / `api`) are resolved by
   `tenancy/spend.py` together with the funding key. `auto` uses the gateway only
   when that provider has a subscription key; an explicit `subscription` pin

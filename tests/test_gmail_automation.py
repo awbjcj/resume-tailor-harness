@@ -101,7 +101,7 @@ def test_applies_only_after_opt_in_and_records_the_email_once(tmp_path):
         ] == ["rejected", "submitted"]
         event = session.exec(select(ApplicationEvent)).one()
         assert event.kind == "rejected" and event.source == "mailbox"
-        assert event.notes and "https://mail.google.com/mail/#all/new" in event.notes
+        assert event.notes == "Automatically applied from Gmail."
         assert {row.state for row in session.exec(select(Notification))} == {
             "accepted",
             "pending",
@@ -223,7 +223,8 @@ def test_waits_for_recovered_interview_before_auto_rejecting(
         session.commit()
     newer = _decision("restored", date=4_000, text="Please schedule an interview.")
     _history(gmail, [_decision("earlier")])
-    gmail._messages._messages.append(newer)
+    listing = gmail.messages()
+    listing.set_messages([*listing.messages, newer])
     gmail.label_history_pages = [
         {
             "historyId": "2",

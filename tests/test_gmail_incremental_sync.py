@@ -76,7 +76,8 @@ def _history(service, messages):
             ],
         }
     ]
-    service._messages._messages = messages + service._messages._messages
+    listing = service.messages()
+    listing.set_messages([*messages, *listing.messages])
 
 
 @pytest.mark.parametrize("application_count", [500, 5000])
@@ -200,7 +201,8 @@ def test_workday_rejection_syncs_ahead_of_old_gmail_label_changes(
         },
     }
     _history(service, [message])
-    service._messages._messages.append({**_mail("queued"), "labelIds": ["SPAM"]})
+    listing = service.messages()
+    listing.set_messages([*listing.messages, {**_mail("queued"), "labelIds": ["SPAM"]}])
     arrival_history = service.list
 
     def list_history(**kwargs):
@@ -753,7 +755,7 @@ def test_mailbox_switch_does_not_reuse_another_accounts_result(tmp_path):
     service = FakeGmailService([_mail("same-id", decision="interview")])
     run_gmail_sync(engine, _reporter(tmp_path), service=service, llm=None)
     service.mailbox = "another@example.com"
-    service._messages._messages = [_mail("same-id")]
+    service.messages().set_messages([_mail("same-id")])
     result = run_gmail_sync(engine, _reporter(tmp_path), service=service, llm=None)
     assert result["stats"]["metadata_reads"] == 1
     with Session(engine) as session:

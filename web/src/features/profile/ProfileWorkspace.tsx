@@ -219,14 +219,12 @@ export function ProfileWorkspace() {
 
       {dirty ? (
         <p role="status" className="text-sm text-muted-foreground">
-          Save your GitHub changes before syncing or building. Your selected
-          branches are not applied until saved.
+          Save your GitHub changes first. Sync and Build use your saved branches.
         </p>
       ) : null}
       {building ? (
         <p role="status" className="text-sm text-muted-foreground">
-          Building your profile from saved evidence. You can follow progress in
-          the build report.
+          Building your profile from saved materials. Open the build report to see progress.
         </p>
       ) : null}
 

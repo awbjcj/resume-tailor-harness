@@ -7,22 +7,26 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Résumé Tailor Harness supports the full job-application workflow. It gathers job
-posts from connectors, LinkedIn, or pasted descriptions; scores them against a
-**fact-locked** profile of your experience; tailors a resume; drafts a matching
-cover letter; renders both to PDF; and tracks each application in a
-workspace-scoped SQLite database. Use it as a CLI, a local web app, or a hosted
-multi-user service.
+Résumé Tailor Harness helps you find jobs, make a resume for each one, and keep
+track of where you applied.
 
-For programmatic access from Codex, Claude Code, pi, or your own agent, use the
-[Python SDK and agent skills](sdk/python/README.md). Authenticate with a personal
-access token, pull jobs, run hosted tailoring, or submit an externally authored
-resume through the harness's review gates.
+1. **Add your resume.** The app uses it to build a profile of your experience.
+2. **Add jobs.** Get them from hiring sites or LinkedIn, or paste a job description.
+3. **Pick a job.** Check how well it matches your experience, then approve it if
+   you want the app to write a draft for it.
+4. **Check your draft.** Make a resume or cover letter PDF. After you apply,
+   record what happened.
 
-**Fact-lock** requires every tailored-resume bullet to trace back to a fact you
-provided. Agents can draft, reframe, and critique. Deterministic control-flow
-gates decide what can reach a saved document. [The harness](#the-harness)
-explains those safeguards.
+Every bullet in a tailored resume must point to something you provided. The app
+calls this **fact-lock**. [The harness](#the-harness) explains what gets checked.
+
+Use the app in a browser on your computer or through a hosted service. You can
+also use the command line. Each workspace keeps its applications in its own
+SQLite database. To set up your own copy, see [Run with Docker](#run-with-docker).
+
+Codex, Claude Code, pi, and other agents can use a personal access token to
+fetch jobs, tailor a resume on the server, or submit their own draft for review.
+See the [Python SDK and agent skills](sdk/python/README.md).
 
 _The screenshots use a disposable demo workspace with fictional companies and
 jobs._
@@ -40,7 +44,7 @@ The job seeker controls approvals and final documents. The harness gathers
 project evidence and job postings, calls configured model providers, and can
 connect to Gmail for application tracking and drafts.
 
-![System context: the job seeker, external agent and SDK, Résumé Tailor Harness, GitHub, job sources, model providers, and optional Gmail](docs/diagrams/system-context.svg)
+![System context with the job seeker, external agent and SDK, job and evidence sources, model providers, mailboxes, and H-1B disclosures](docs/diagrams/system-context.svg)
 
 [Open context diagram](docs/diagrams/system-context.html) ·
 [C4 source](docs/diagrams/system-context.mmd)
@@ -76,7 +80,7 @@ families describe their responsibilities; they are not independent deployed
 services or an unrestricted swarm. A skilled task uses one verified procedure,
 and the service controls its evidence, tools, model tier, and persistence.
 
-![Agent workflow: verified skills and cited facts feed drafting, deterministic gates, mandatory fact verification, revision, and document storage](docs/diagrams/agent-workflow.svg)
+![Agent workflow with verified skills, cited facts, deterministic checks, configurable model review, bounded revision, and accepted documents](docs/diagrams/agent-workflow.svg)
 
 [Open agent workflow](docs/diagrams/agent-workflow.html)
 
@@ -84,7 +88,7 @@ and the service controls its evidence, tools, model tier, and persistence.
 | --- | --- | --- |
 | Job analysis and Source Scout | Extract requirements, score fit, and propose job sources | Source proposals are rechecked before approval and saving |
 | Resume writer and reviser | Draft and revise against cited profile facts | Three deterministic gates and required fact verification govern acceptance |
-| Reviewer panel | Verify facts and assess relevance, style, and presentation | Fact-check blocks acceptance; advisory scores cannot override it |
+| Reviewer panel | Check facts, relevance, wording, and layout | By default, a failed fact check blocks the draft |
 | Cover-letter writer and reviser | Draft paragraphs grounded in profile evidence | Deterministic provenance checks; no reviewer panel |
 | Profile extraction and Coach | Build evidence records and draft missing-experience notes | Project extraction cannot emit employment or education; coach notes need approval |
 | Mock Interview and Career Lab | Rehearse roles, debrief answers, and prepare career drafts | Career Lab cannot submit applications, send messages, or update the profile |
@@ -99,18 +103,16 @@ their browser actions execute outside the server's internal agent loops.
 
 ## The harness
 
-The repository combines six safeguards that make an open-ended writing task
-trustworthy, repeatable, and easier to control.
+These checks decide what the app can write, when it stops, and what it saves.
 
 ### 1. Fact-lock protects every claim
 
-Your resume and repositories are extracted into a **closed-schema** evidence
-profile (`data/profile/facts.json`): every fact carries an id, and the extraction
-schemas refuse fields they do not define, so a project source cannot quietly emit
-employment or education history.
+The app reads your resume and repositories and gives each fact an ID in
+`data/profile/facts.json`. Each source can supply only certain kinds of facts.
+For example, a project source can add project details and cannot add jobs or
+education.
 
-Every tailoring round is then judged by **three deterministic gates** that run
-in-process, with no model involved:
+The app runs three checks on each draft before asking an AI model to review it.
 
 | Gate               | Blocks the round when a draft…                       |
 | ------------------ | ---------------------------------------------------- |
@@ -124,10 +126,11 @@ critiques flow through one verdict constructor
 (`tailor/verdict.py::aggregate`), so "what makes a round pass" has exactly one
 definition, and any failed gate blocks the round no matter how well it scored.
 
-The model-backed `fact-check` reviewer is blocking and unscored. Legacy settings
-that mark it advisory are normalized to a gate. The shipped rosters include it,
-and external draft submission rejects a roster without it. A deterministic
-preflight pass alone does not approve an externally authored resume.
+The `fact-check` reviewer uses AI to compare the draft with the facts it cites.
+By default, a failed fact check stops the draft from passing. In the
+**Review panel**, turn off **Gate** to count that reviewer's score toward the
+total. The three checks above still have to pass. Drafts submitted through the
+API must have a `fact-check` reviewer configured and go through review on the server.
 
 Cover letters use the same deterministic provenance gate. They do not use a
 reviewer panel.
@@ -200,24 +203,23 @@ address it validated.
 
 ## How it works
 
-Jobs flow through a funnel. Each stage has one command that advances it, and you
-make the decision at two points. The two document-producing stages use the
-deterministic gates from [The harness](#1-fact-lock-protects-every-claim) before
-they save an artifact.
+Start by adding a job. Decide if you want to apply, then approve the job to make
+materials for it. After you apply, record what happened. The app
+[checks the facts](#1-fact-lock-protects-every-claim) when it makes a resume or cover letter.
 
-![Fact-locked resume lifecycle](docs/diagrams/resume-lifecycle.svg)
+![Résumé workflow from evidence and job approval through tailoring, document selection, and application tracking](docs/diagrams/resume-lifecycle.svg)
 
-[Open the self-contained lifecycle diagram](docs/diagrams/resume-lifecycle.html).
+[Open the full-size workflow](docs/diagrams/resume-lifecycle.html).
 
-| Stage            | Command                      | What happens                                                                                                                                                                    |
-| ---------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ingest**       | `pull` / `scrape` / `addjob` | Raw jobs land in the DB (deduped by URL or JD text). `pull` runs every enabled job-board connector; `scrape` drives LinkedIn; `addjob` takes one by hand.                       |
-| **Discover**     | `discover`                   | Agents extract structured criteria, apply hard filters, score fit, and move eligible jobs to `shortlisted`.                                                                      |
-| **👤 Approve**   | web app or `approve`         | The cost gate: you approve only the jobs worth paying to tailor.                                                                                                                |
-| **Tailor**       | `tailor`                     | A writer agent drafts a fact-locked resume; a reviewer panel critiques and a reviser loops until it passes.                                                                     |
-| **Cover letter** | `cover-letter`               | Drafts a fact-locked cover letter per job, gated by a deterministic provenance check, and renders it to PDF.                                                                    |
-| **Render**       | `render`                     | A chosen resume version becomes a PDF in `output/`.                                                                                                                             |
-| **👤 Track**     | web app / `sync-status`      | Record dated application events, outcomes, reflections, and offer details; export calendars/CSV, or let `sync-status` read Gmail and **propose** status moves for you to apply. |
+| Step | Command | What happens |
+| --- | --- | --- |
+| **Add jobs** | `pull` / `scrape` / `addjob` | Get jobs from the sources you turned on, get jobs from LinkedIn, or add one yourself. The app checks for copies by link or description. |
+| **Find matches** | `discover` | The app reads the job requirements, applies your filters, and scores the jobs. Jobs that qualify move to `shortlisted`. |
+| **Approve** | web app or `approve` | Pick the jobs you want to spend model credits on. |
+| **Tailor** | `tailor` | The app writes a resume using your facts. It checks the draft and tries again if needed and there are rounds left. |
+| **Cover letter** | `cover-letter` | The app writes a letter for the job, checks its fact references, and makes a PDF. |
+| **Make a PDF** | `render` | The app saves the resume you pick as a PDF in `output/`. |
+| **Track** | web app / `sync-status` | Record dates, outcomes, notes, and offers. Export a calendar or CSV. You can also let Gmail sync suggest updates for you to review. |
 
 ### What it looks like
 
@@ -289,8 +291,7 @@ Optional integrations:
 - A **burner LinkedIn account** is needed only for `scrape`.
 - Job-board connector keys enable `pull` for sources such as
   [Adzuna API](https://developer.adzuna.com/). Greenhouse and RemoteOK need no key.
-- Gmail OAuth credentials enable `sync-status`, scheduled sync,
-  reminders, and email drafts. See [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts).
+- Gmail OAuth credentials enable `sync-status`, scheduled sync, and email drafts. See [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts).
 
 ---
 
@@ -420,9 +421,8 @@ created automatically on first run.
 
 ## Tools for the job search
 
-These tools use the same fact-lock profile, verified skill registry, read-only
-tool loops, and durable run history. They help with the repeat work of a job
-search:
+Use these tools when you want to add to your profile, practice for an interview,
+or check how your applications are going.
 
 | Tool                     | How it helps                                                                                       |
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
@@ -458,22 +458,31 @@ views without rewriting source job descriptions or profile evidence. Restoring
 it makes it available again. Taxonomy writes use file locks and revision checks
 to protect concurrent edits.
 
+Save a learning plan from Match-gap and return to **Learning roadmaps** to
+review its project idea and sources or update your progress.
+
+![Learning roadmap detail with resources, a project idea, and progress](docs/screenshots/learning-roadmaps.png)
+
 ### Career coaching: Profile Coach, Mock Interviews, and Career Lab
 
 The sidebar has three coaching tools, each for a different point in the job
 search.
 
-**Profile Coach** (`/coach`) reviews your current fact-lock profile, asks one
-focused question at a time about outcomes, scope, or project evidence you may
-have left out, and drafts only claims grounded in what you actually answered:
+**Profile Coach** (`/coach`) reads your profile and asks one question at a time.
+It might ask what you built or what changed because of your work. It uses your
+answers to draft notes for you to check.
 
 ![Profile Coach: guided evidence discovery](docs/screenshots/profile-coach.png)
 
-**Mock Interviews** (`/interview`) runs a focused rehearsal against a
-specific tailored role, then turns the conversation into a scored debrief you
-can act on:
+**Mock Interviews** (`/interview`) lets you practice for a specific job. At the
+end, you get scores and tips on what to practice next.
 
-![Mock Interviews: rehearse for a tailored role](docs/screenshots/mock-interview.png)
+If your deployment enables voice, record an answer, review and edit the
+transcript, then send it. Typing is available throughout. The direct OpenAI
+audio adapter and optional fast skill classification share the configured
+credit period when accounting is enabled. [Voice setup](docs/official-voice-interview.md)
+
+![Mock Interview with the recorded answer transcribed into an editable field](docs/screenshots/interview-voice.png)
 
 **Career Lab** (`/career-lab`) is a draft workspace also available through
 the `career-lab` CLI command and the `/api/career-lab` REST resources.
@@ -493,13 +502,14 @@ H-1B enrichment is optional historical evidence for jobs whose search config
 requires sponsorship research and whose posting signal is silent. Set
 `H1B_MCP_ENABLED=true` and configure either a local `stdio` command or a
 credential-free Streamable HTTP URL in `.env.example`. Do not configure both.
-The app exposes only these read-only MCP tools: `h1b_get_company_stats`,
-`h1b_search_h1b_jobs`, and `h1b_get_available_data`. Historical filings are
-advisory evidence. They cannot confirm current sponsorship or employer policy,
-change a posting signal, or hard-reject a job. Review them per job from the
-**Sponsorship** tab in the job detail view:
+The app allows four read-only MCP tools: `h1b_get_company_stats`,
+`h1b_get_company_sponsorship_trend`, `h1b_search_h1b_jobs`, and
+`h1b_get_available_data`. The **Sponsorship** tab displays cumulative LCA case
+determinations for each fiscal-year-to-date snapshot when the source confirms
+the count basis. The history provides research leads. Check the job posting or
+ask the employer about current sponsorship. [H-1B MCP project](https://github.com/awbjcj/h1b-job-search-mcp)
 
-![Sponsorship tab: historical H-1B filing evidence for one company](docs/screenshots/sponsorship-tab.png)
+![Sponsorship tab showing fiscal-year-to-date LCA disclosure snapshots](docs/screenshots/sponsorship-tab.png)
 
 For local development, `make dev` starts only the API and Vite frontend, so a
 fresh clone has no H-1B service process. After `git submodule update --init
@@ -547,7 +557,9 @@ company share the saved dossier.
 You can save Triage, Shortlist, and Pipeline filters as named workspace views.
 The notifications menu retains terminal success, failure, and cancellation
 outcomes for background runs. The Dashboard summarizes practice-score trends,
-open source failures, and the action queues.
+source failures, and action queues. Open **Application notifications** on the
+Dashboard to review suggested updates from mail. Confirmed Gmail rejections
+can be applied automatically if you enable that setting. [Gmail sync rules](docs/gmail-sync.md)
 
 ---
 
@@ -631,12 +643,7 @@ presets for Yahoo/iCloud/Fastmail, or add a custom IMAP account. SMTP verificati
 is optional. See [Email provider connections](docs/mailbox-connections.md) for
 setup instructions and supported features.
 
-Gmail powers the CLI's `sync-status`, plus (in the API/web app) scheduled
-background inbox sync, stale-application follow-up reminders, and the
-email-draft writer. It only ever **reads** mail (readonly scope) and
-**creates drafts** (compose scope). It never sends anything. There's no
-password in `.env`; it authenticates via a Google OAuth client, and which
-_type_ of client you create depends on how you run the app:
+The standalone CLI classifies mail using deterministic rules. Web and scheduled sync and draft context use the official Gmail MCP service. Reminders run independently.
 
 **CLI, single machine:** an OAuth **Desktop app** client stored as a file:
 
@@ -647,23 +654,13 @@ _type_ of client you create depends on how you run the app:
 3. The first `sync-status` run opens a browser consent screen once; the granted
    token is cached to `data/gmail_token.json` (git-ignored) and reused after that.
 
-**Web app / API server** (used by a Railway deployment): an OAuth **Web
-application** client configured through environment variables instead of a file:
-
-1. Create an OAuth client ID of type _Web application_ (the same Cloud console
-   project as above is fine). Add an **authorized redirect URI** of
-   `<your-domain>/api/gmail/callback`, such as `http://localhost:8000/api/gmail/callback`
-   for local `resume-tailor-harness serve`, or your Railway domain for a cloud deploy
-   (see [Deploying to Railway](docs/deploy-railway.md#gmail-oauth-optional)).
-2. Set `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` in `.env` (or
-   as platform environment variables on Railway). This is the **platform
-   client** every workspace connects through by default; any signed-in user
-   can instead paste their own client id/secret under Settings → Email &
-   notifications → Custom Gmail OAuth client (optional), which
-   overrides the platform client for their workspace only.
-3. Sign in to the web app, open **Settings → Email & notifications**, and click **Connect
-   Gmail** on the Gmail card to run the consent flow. The granted token is
-   stored per-workspace (never shared across users).
+**Web app / API server.** Configure a dedicated Google AI agent web client for
+Gmail with the callback `<APP_BASE_URL>/api/gmail/callback`. Set
+`WORKSPACE_AGENT_OAUTH_CLIENT_ID` and `WORKSPACE_AGENT_OAUTH_CLIENT_SECRET`.
+Google sign-in uses a separate client. Open **Settings → Email & notifications**
+and connect Gmail. Read access enables sync. Compose access enables draft saves.
+See [Gmail synchronization and drafts](docs/gmail-sync.md) and the
+[official client setup](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server).
 
 Either way, while your OAuth consent screen is in **Testing** publishing
 status (the default), add every Gmail address that will connect as a **test
@@ -831,12 +828,13 @@ saved as a `ResumeVersion`. The three deterministic gates and the reviewer panel
 judge the round. The loop revises until a draft passes or it uses all
 `max_rounds` quality passes.
 
-The **fact-check** reviewer, `provenance`, `skill-naming`, and
-`numeric-evidence` are hard gates. A round that fails _only_ on provenance gets
-an extra retry without consuming a quality pass; model usage is still billed.
-Optional `config/style_guide.md` prose is appended below the fixed fact-lock rules for the writer, reviser, and
-reviewers. It controls how resumes are written, never what is claimed. See
-[The harness](#the-harness) for the full control flow.
+Every round must pass `provenance`, `skill-naming`, and `numeric-evidence`.
+The **fact-check** reviewer can also block a round when its **Gate** is on.
+If only the provenance check fails, the app can try again without using a
+quality round. You still pay for any model calls. The writer, reviser, and
+reviewers use the optional `config/style_guide.md` after the fixed fact-lock
+rules. The style guide controls the wording. Your facts decide what the resume
+can claim. See [The harness](#the-harness).
 
 ```bash
 uv run resume-tailor-harness tailor --approved
@@ -912,7 +910,7 @@ make dev                                # http://localhost:5173
 
 Scans recent inbox mail (read-only), matches each message to a tracked
 application by company, classifies it (rejection / interview / assessment /
-offer) with deterministic rules plus an optional cheap-LLM fallback, and
+offer) with deterministic rules, and
 **proposes** forward-only status moves. Nothing changes until you re-run with
 `--apply`. Statuses are never changed silently. Requires
 [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts) (the
@@ -1000,7 +998,7 @@ Set only the keys for the providers you actually use; a provider's SDK is loaded
 lazily, so a Claude-only run never touches the OpenAI or Gemini libraries.
 
 > **Gmail** authenticates via `config/gmail_credentials.json` for the CLI only;
-> the API/web app instead uses the `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET` env vars
+> the API/web app instead uses the `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET` env vars
 > above. See [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts).
 
 ### `config/*.yaml`
@@ -1021,7 +1019,7 @@ The cover-letter and resume templates live in `templates/` (`cover_letter.typ`,
 (CLI-only `sync-status`) is the one config file with no example. It is the
 Desktop-app OAuth client secret you download from Google Cloud (see
 [Gmail setup](#gmail-setup-for-sync-status-sync-reminders-and-email-drafts)).
-The API/web app uses `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET` in `.env` instead.
+The API/web app uses `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET` in `.env` instead.
 
 ### Source priority
 
@@ -1057,7 +1055,7 @@ silently re-based).
 | `data/gmail_token.json`                               | Cached Gmail OAuth token for CLI/local-mode `sync-status` (git-ignored). The API/web app stores each user's token inside their own workspace instead.           |
 | `output/`                                             | Rendered resume **and** cover-letter PDFs (cover letters are suffixed `cl<id>`).                                                                                |
 | `.linkedin_profile/`                                  | Cached LinkedIn browser session (git-ignored).                                                                                                                  |
-| `config/gmail_credentials.json`                       | Your Gmail OAuth **Desktop app** client secret for CLI-only use (git-ignored; you provide it). The API/web app uses `GOOGLE_OAUTH_CLIENT_ID`/`_SECRET` instead. |
+| `config/gmail_credentials.json`                       | Your Gmail OAuth **Desktop app** client secret for CLI-only use (git-ignored; you provide it). The API/web app uses `WORKSPACE_AGENT_OAUTH_CLIENT_ID`/`_SECRET` instead. |
 | `templates/resume.typ` / `templates/cover_letter.typ` | The Typst templates the renderers use.                                                                                                                          |
 
 `data/`, `output/`, `.env`, `.linkedin_profile/`, and `config/gmail_credentials.json`

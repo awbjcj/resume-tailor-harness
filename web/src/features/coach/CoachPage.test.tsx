@@ -293,7 +293,7 @@ describe("CoachPage", () => {
     render(<CoachPage />, { wrapper: withQueryClient });
     await user.click(screen.getByRole("button", { name: "Actions for Coaching · 7/15/2026" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
-    expect(await screen.findByText(/Saved notes are kept in your profile/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Notes you saved stay in your profile/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(deleteSession).toHaveBeenCalledWith({ sessionId: "c1" }, expect.any(Object));
   });

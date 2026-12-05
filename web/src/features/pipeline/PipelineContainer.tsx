@@ -174,7 +174,7 @@ export function PipelineContainer() {
       {!stages.length ? (
         <EmptyState
           title="No jobs in the pipeline"
-          body="Start by adding a job or running a pull."
+          body="Add a job yourself or get jobs from your sources."
         />
       ) : (
         <>

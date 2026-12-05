@@ -56,7 +56,7 @@ describe("DashboardPage", () => {
     const user = userEvent.setup();
     renderPage();
     const board = within(await screen.findByRole("region", { name: "Application notifications" }));
-    expect(screen.getByRole("heading", { name: "No jobs waiting in the pipeline" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No jobs need your attention right now" })).toBeInTheDocument();
     expect(await board.findByText("Suggested status: Rejected")).toBeInTheDocument();
     expect(board.getByRole("button", { name: "Approve update" })).toBeEnabled();
     expect(board.getByRole("button", { name: "Dismiss update" })).toBeEnabled();

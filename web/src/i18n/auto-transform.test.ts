@@ -93,13 +93,13 @@ describe("automatic i18n build transform", () => {
     expect(result?.code?.match(/\.t\("auto\./g)).toHaveLength(1);
   });
 
-  it("keeps Tailwind class lists raw while translating prose that uses the word block", async () => {
+  it("keeps Tailwind class lists raw while translating a help label", async () => {
     const result = await transformAsync(
       `
         const className = "block text-sm";
         const options = [{
           value: "blocked",
-          label: "If a gated reviewer fails, the round fails regardless of its score. Gate reviewers do not contribute a score, so their weight and score bands are disabled.",
+          label: "Turn on Gate when a check must pass. If it fails, the draft can't pass. That reviewer gives no score, so weight and score bands are off.",
         }];
       `,
       {

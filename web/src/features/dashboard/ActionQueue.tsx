@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -39,7 +40,7 @@ export const QUEUE_CARDS = [
 export function ActionQueue({ summary }: { summary: DashboardSummary }) {
   const { t } = useTranslation();
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3">
       {QUEUE_CARDS.map((card) => {
         const count = summary.queues[card.key] ?? 0;
         const empty = count === 0;
@@ -53,30 +54,16 @@ export function ActionQueue({ summary }: { summary: DashboardSummary }) {
           >
             <Card
               className={cn(
-                // Only box-shadow and scale animate — never `all`, which
-                // would also transition colour and layout properties. Tailwind
-                // draws `ring-1` as a box-shadow layer, so this one property
-                // covers both the elevation lift and the ring colour change.
-                "h-full gap-1 p-4 transition-[box-shadow,scale] duration-150 ease-out-strong",
-                // The hover affordance has to ride the ring: Card draws its
-                // edge with `ring-1`, so a border-colour change renders nothing.
-                "group-hover:shadow-card-raised group-hover:ring-primary/40",
-                // Press feedback: instant, subtle, and on the whole tile so the
-                // card reads as the thing being pushed.
-                "motion-safe:group-active:scale-[0.985] group-active:duration-100",
+                "relative h-full justify-between gap-3 p-3.5 transition-[background-color,box-shadow] duration-150 ease-out-strong sm:p-4",
+                "group-hover:bg-accent group-focus-visible:bg-accent",
+                !empty && "border-s-2 border-primary",
               )}
             >
-              <div
-                className={cn(
-                  "text-3xl font-semibold tabular-nums leading-none tracking-[-0.02em]",
-                  // Dim the numeral, never the label — an idle queue should read
-                  // quiet, but "Triage / new jobs to sort" must stay legible.
-                  empty && "text-muted-foreground/45",
-                )}
-              >
+              <CardTitle className="pe-5 text-sm">{t(card.verbKey)}</CardTitle>
+              <ArrowUpRight aria-hidden="true" className="absolute end-3 top-3.5 size-4 text-muted-foreground motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
+              <span className={cn("text-3xl leading-none font-semibold tracking-tight tabular-nums", empty && "text-muted-foreground")}>
                 {count}
-              </div>
-              <CardTitle className="text-sm">{t(card.verbKey)}</CardTitle>
+              </span>
             </Card>
           </Link>
         );

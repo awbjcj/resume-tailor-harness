@@ -54,7 +54,7 @@ def test_tick_includes_custom_mailbox_without_gmail_token(tmp_path):
 
 def test_tick_runs_local_sync_when_token_exists(tmp_path):
     state = _state(tmp_path)
-    (tmp_path / "gmail_token.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "gmail_mcp_token.json").write_text("{}", encoding="utf-8")
     calls = []
 
     def fake_work(engine, reporter, **kwargs):
@@ -72,7 +72,7 @@ def test_tick_runs_local_sync_when_token_exists(tmp_path):
 
 def test_tick_isolates_a_failing_user(tmp_path):
     state = _state(tmp_path)
-    (tmp_path / "gmail_token.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "gmail_mcp_token.json").write_text("{}", encoding="utf-8")
 
     def failing_work(engine, reporter, **kwargs):
         reporter.begin(1, "fake")
@@ -87,10 +87,11 @@ def test_tick_stops_rescheduling_a_revoked_token(tmp_path, monkeypatch):
     import json
     from google.auth.exceptions import RefreshError
     from google.oauth2.credentials import Credentials
-    from resume_tailor_harness.gmail.auth import build_service
+    from resume_tailor_harness.gmail.mcp_transport import connect, AccessPurpose
+    from resume_tailor_harness.config import Settings
 
     state = _state(tmp_path)
-    (tmp_path / "gmail_token.json").write_text(
+    (tmp_path / "gmail_mcp_token.json").write_text(
         json.dumps(
             {
                 "token": "expired",
@@ -108,7 +109,8 @@ def test_tick_stops_rescheduling_a_revoked_token(tmp_path, monkeypatch):
     monkeypatch.setattr(Credentials, "refresh", refresh)
 
     def work(_engine, _reporter, *, data_dir):
-        build_service(data_dir)
+        with connect(data_dir, _engine, Settings(), AccessPurpose.SCHEDULED_SYNC):
+            pass
         return {"pending": 0}
 
     first = asyncio.run(tick(state, work=work))

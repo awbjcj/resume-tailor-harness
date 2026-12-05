@@ -44,16 +44,22 @@ export function providerConfigurationErrorLabel(t: TFunction, error: string): st
 export function ProviderRouteCard({
   provider,
   mode,
+  baseUrl,
+  defaultBaseUrl,
   keyDraft,
   gatewayHost,
   onModeChange,
+  onBaseUrlChange,
   onKeyChange,
 }: {
   provider: ProviderStatus;
   mode: RouteMode;
+  baseUrl: string;
+  defaultBaseUrl: string;
   keyDraft: string | null | undefined;
   gatewayHost: string;
   onModeChange: (mode: RouteMode) => void;
+  onBaseUrlChange: (value: string) => void;
   onKeyChange: (value: string | null | undefined) => void;
 }) {
   const { t } = useTranslation();
@@ -81,7 +87,11 @@ export function ProviderRouteCard({
       ? { label: t("providerRouting.status.subscription"), variant: "default" as const, Icon: Waypoints }
       : { label: t("providerRouting.status.api"), variant: "outline" as const, Icon: Globe };
   const clearing = keyDraft === null;
-  const edited = mode !== provider.routeMode || keyDraft !== undefined;
+  const edited =
+    mode !== provider.routeMode ||
+    baseUrl !== (provider.baseUrl ?? "") ||
+    keyDraft !== undefined;
+  const baseUrlId = `${provider.provider}-gateway-base-url`;
   const keyId = `${provider.provider}-gateway-key`;
 
   return (
@@ -147,6 +157,20 @@ export function ProviderRouteCard({
           {/* Reserve the taller of the three explanations so switching modes
               cannot shuffle the cards below it. */}
           <FieldDescription className="min-h-10">{modeCopy.description}</FieldDescription>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor={baseUrlId}>Gateway base URL</FieldLabel>
+          <Input
+            id={baseUrlId}
+            type="url"
+            value={baseUrl}
+            placeholder={defaultBaseUrl || "https://sub2api.example.com"}
+            onChange={(event) => onBaseUrlChange(event.target.value)}
+          />
+          <FieldDescription>
+            Optional provider-specific Sub2API origin. Leave blank to inherit the default gateway URL.
+          </FieldDescription>
         </Field>
 
         <Field>

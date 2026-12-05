@@ -179,7 +179,7 @@ export function InterviewPage() {
                 <WorkspaceEmptyState
                   icon={MessagesSquare}
                   title={noSessions ? "Start a focused rehearsal" : "Choose a rehearsal to continue"}
-                  description="Practice questions for a role with a tailored resume, then review a scored debrief."
+                  description="Choose a job you made a resume for. Practice answering questions, then see your scores and tips."
                   actionLabel="Start a mock interview"
                   onAction={() => setNewOpen(true)}
                 />
@@ -226,7 +226,7 @@ export function InterviewPage() {
             : []),
           ...(audioFailed ? [{
             kind: "notice" as const,
-            message: "Audio could not be generated, so the transcript is shown.",
+            message: "The app couldn't make the audio. You can read the question below.",
           }] : []),
           ...(notice ? [{ kind: "notice" as const, message: notice }] : []),
         ],
@@ -266,7 +266,7 @@ export function InterviewPage() {
                   <AlertDialogHeader>
                     <AlertDialogTitle>End the interview now?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      The interviewer will stop, and your coach will score the answers you have given so far.
+                      The interview will end. You'll get scores for the answers you've given so far.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -342,7 +342,7 @@ export function InterviewPage() {
             </div>
           ) : active.concluded && !ended ? (
             <div className="flex flex-col items-center gap-3 border-t bg-card p-6 text-center">
-              <p className="text-sm text-muted-foreground">The interview is complete. Get your scored debrief.</p>
+              <p className="text-sm text-muted-foreground">Your interview is done. See your scores and feedback.</p>
               <Button disabled={ending} onClick={() => void endInterview()}>
                 {ending ? <Spinner data-icon="inline-start" /> : <SquareCheckBig aria-hidden="true" />}Get your debrief
               </Button>

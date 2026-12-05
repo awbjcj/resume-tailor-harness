@@ -20,7 +20,7 @@ export function SetupWizard() {
   useEffect(() => { content.current?.focus(); }, [pathname]);
 
   return (
-    <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-8 px-5 py-10">
+    <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:gap-8 sm:px-5 sm:py-10">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-36 text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-primary [overflow-wrap:anywhere]">
           Résumé Tailor Harness · First-run setup
@@ -34,14 +34,14 @@ export function SetupWizard() {
           Exit setup
         </Button>
       </header>
-      <nav aria-label="Setup steps" className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1">
+      <nav aria-label="Setup steps" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:-mx-5 sm:px-5">
         {steps.map((step, i) => (
           <div key={step.slug} className="flex shrink-0 items-center gap-2">
             {i > 0 && <div className="h-px w-6 shrink-0 bg-border" aria-hidden="true" />}
             <NavLink to={stepPath(step.slug)}
               className={({ isActive }) =>
-                cn("flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-sm",
-                   isActive && "border-primary font-medium")
+                cn("flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-ring",
+                   isActive && "border-primary bg-accent font-semibold text-accent-foreground")
               }>
               {status && step.done(status) && (
                 <Check className="size-3.5 text-primary" aria-hidden="true" />

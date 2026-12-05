@@ -61,9 +61,9 @@ it("validates fields, preserves drafts through server failures, and refreshes bo
   await user.click(screen.getByLabelText("Required skills"));
   await user.paste("Python\nSQL");
   for (const [failure, message] of [
-    [409, /already exists/i],
+    [409, /already on your list/i],
     [429, /limit|quota/i],
-    [500, /could not|failed|unable/i],
+    [500, /couldn't save the job/i],
   ] as const) {
     status = failure;
     await user.click(screen.getByRole("button", { name: "Save job" }));

@@ -77,8 +77,8 @@ describe("ReviewSettingsPage pipeline controls", () => {
     render(<ReviewSettingsPage />, { wrapper: withQueryClient });
 
     expect(screen.getByText("硬性门槛")).toBeInTheDocument();
-    expect(screen.getByText(/硬性门槛评审未通过时，无论本轮得分如何，本轮都不通过/)).toBeInTheDocument();
-    expect(screen.getByText(/核查表述是否有个人资料中的事实支持/)).toBeInTheDocument();
+    expect(screen.getByText(/只要这项检查失败，草稿就不能通过/)).toBeInTheDocument();
+    expect(screen.getByText(/对照草稿和它引用的事实/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "写作模型档位：标准型" }));
     await userEvent.click(screen.getByRole("button", { name: "保存更改" }));
 

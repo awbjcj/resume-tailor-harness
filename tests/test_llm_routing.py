@@ -17,6 +17,7 @@ from resume_tailor_harness.llm_routing import (
     direct_api_base_url,
     effective_mode,
     gateway_origin,
+    subscription_base_url,
     subscription_configured,
     subscription_key,
 )
@@ -31,7 +32,7 @@ def _settings(**overrides) -> Settings:
         "gemini_api_key": "gemini-direct",
         "deepseek_api_key": "deepseek-direct",
     }
-    return Settings(**{**base, **overrides})
+    return Settings(_env_file=None, **{**base, **overrides})  # type: ignore[call-arg]
 
 
 # -- auto mode: the fallback is configuration, not a branch -----------------
@@ -182,3 +183,51 @@ def test_a_gateway_behind_a_path_prefix_is_allowed():
 def test_an_unusable_origin_raises_rather_than_being_concatenated(bad):
     with pytest.raises(RouteConfigError):
         gateway_origin(_settings(sub2api_base_url=bad))
+
+
+def test_per_provider_sub2api_base_url_works_without_shared_base_url():
+    settings = _settings(
+        sub2api_anthropic_base_url="https://ant.sub2api.example.com/",
+        sub2api_anthropic_key="ant-sub",
+        sub2api_openai_base_url="https://oai.sub2api.example.com",
+        sub2api_openai_key="oai-sub",
+        sub2api_gemini_base_url="https://gem.sub2api.example.com/proxy",
+        sub2api_gemini_key="gem-sub",
+        sub2api_deepseek_base_url="https://ds.sub2api.example.com",
+        sub2api_deepseek_key="ds-sub",
+    )
+
+    assert effective_mode("anthropic", settings) == "subscription"
+    assert effective_mode("openai", settings) == "subscription"
+    assert effective_mode("gemini", settings) == "subscription"
+    assert effective_mode("deepseek", settings) == "subscription"
+    assert subscription_configured("gemini", settings) is True
+    assert gateway_origin(settings, "anthropic") == "https://ant.sub2api.example.com"
+    assert gateway_origin(settings, "openai") == "https://oai.sub2api.example.com"
+    assert gateway_origin(settings, "gemini") == "https://gem.sub2api.example.com/proxy"
+    assert gateway_origin(settings, "deepseek") == "https://ds.sub2api.example.com"
+
+
+def test_per_provider_sub2api_base_url_overrides_shared_origin():
+    settings = _settings(
+        sub2api_base_url=GATEWAY,
+        sub2api_gemini_base_url="https://gem.sub2api.example.com",
+        sub2api_anthropic_key="ant-sub",
+        sub2api_gemini_key="gem-sub",
+    )
+
+    assert subscription_base_url("anthropic", settings) == GATEWAY
+    assert (
+        subscription_base_url("gemini", settings) == "https://gem.sub2api.example.com"
+    )
+
+
+def test_invalid_per_provider_sub2api_base_url_names_that_setting():
+    settings = _settings(
+        sub2api_base_url=GATEWAY,
+        sub2api_gemini_base_url="not-a-url",
+        sub2api_gemini_key="gem-sub",
+    )
+
+    with pytest.raises(RouteConfigError, match="SUB2API_GEMINI_BASE_URL"):
+        effective_mode("gemini", settings)

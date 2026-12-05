@@ -17,7 +17,7 @@ export function EmailSettingsPage() {
   useGmailConnectOutcome();
 
   return (
-    <SettingsPage title="Email & notifications" description="Connect mailboxes for application tracking, and choose where to receive workspace updates.">
+    <SettingsPage title="Email & notifications" description="Connect an inbox to track applications. Choose the address for your update emails.">
       <div className="flex min-w-0 flex-col gap-4">
         <GmailCard />
         <MailboxConnections />
@@ -27,7 +27,7 @@ export function EmailSettingsPage() {
           </summary>
           <div className="flex flex-col gap-4 pb-4 pt-1">
             <p className="text-sm text-muted-foreground">
-              Leave these fields empty to use the platform Gmail connection. Add your own Google OAuth client only if you need a custom connection.
+              Leave these fields blank to use the app's Gmail connection. Fill them in if you need to use your own Google OAuth client.
             </p>
             {secrets.isError ? (
               <Alert variant="destructive">
@@ -39,7 +39,7 @@ export function EmailSettingsPage() {
             ) : secrets.data ? (
               <SecretsForm
                 statuses={secrets.data.filter((secret) =>
-                  secret.key === "googleOauthClientId" || secret.key === "googleOauthClientSecret",
+                  secret.key === "workspaceAgentOauthClientId" || secret.key === "workspaceAgentOauthClientSecret",
                 )}
                 saving={saveSecrets.isPending}
                 onSave={(patch) => saveSecrets.mutateAsync(patch)}

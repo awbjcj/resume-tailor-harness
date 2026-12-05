@@ -79,6 +79,60 @@ def test_admin_can_write_routes_without_reading_back_secrets(mu_app, mu_client):
     assert "SUB2API_ANTHROPIC_KEY=anthropic-secret-1234" in env_text
 
 
+def test_admin_can_configure_separate_sub2api_base_urls_per_provider(mu_app, mu_client):
+    assert _login(mu_client).status_code == 200
+    response = mu_client.put(
+        "/api/admin/routing",
+        json={
+            "anthropicBaseUrl": "https://ant.sub2api.example.com",
+            "anthropicKey": "anthropic-secret-1234",
+            "openaiBaseUrl": "https://oai.sub2api.example.com",
+            "openaiKey": "openai-secret-5678",
+            "geminiBaseUrl": "https://gem.sub2api.example.com",
+            "geminiKey": "gemini-secret-9012",
+            "deepseekBaseUrl": "https://ds.sub2api.example.com",
+            "deepseekKey": "deepseek-secret-3456",
+        },
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["baseUrl"] == ""
+    by_provider = {row["provider"]: row for row in payload["providers"]}
+    assert by_provider["anthropic"]["baseUrl"] == "https://ant.sub2api.example.com"
+    assert (
+        by_provider["anthropic"]["effectiveBaseUrl"]
+        == "https://ant.sub2api.example.com"
+    )
+    assert by_provider["anthropic"]["effectiveMode"] == "subscription"
+    assert by_provider["openai"]["baseUrl"] == "https://oai.sub2api.example.com"
+    assert by_provider["openai"]["effectiveMode"] == "subscription"
+    assert by_provider["gemini"]["baseUrl"] == "https://gem.sub2api.example.com"
+    assert by_provider["gemini"]["effectiveMode"] == "subscription"
+    assert by_provider["deepseek"]["baseUrl"] == "https://ds.sub2api.example.com"
+    assert by_provider["deepseek"]["effectiveMode"] == "subscription"
+    env_text = mu_app.state.env_path.read_text(encoding="utf-8")
+    assert "SUB2API_ANTHROPIC_BASE_URL=https://ant.sub2api.example.com" in env_text
+    assert "SUB2API_OPENAI_BASE_URL=https://oai.sub2api.example.com" in env_text
+    assert "SUB2API_GEMINI_BASE_URL=https://gem.sub2api.example.com" in env_text
+    assert "SUB2API_DEEPSEEK_BASE_URL=https://ds.sub2api.example.com" in env_text
+
+
+def test_invalid_provider_base_url_is_rejected_even_in_api_mode(mu_app, mu_client):
+    assert _login(mu_client).status_code == 200
+    before = mu_app.state.env_path.read_text(encoding="utf-8")
+
+    response = mu_client.put(
+        "/api/admin/routing",
+        json={"geminiRouteMode": "api", "geminiBaseUrl": "not-a-url"},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "INVALID_ROUTING_CONFIG"
+    assert "SUB2API_GEMINI_BASE_URL" in response.json()["error"]["message"]
+    assert mu_app.state.env_path.read_text(encoding="utf-8") == before
+
+
 def test_invalid_route_document_is_rejected_without_changing_the_env(mu_app, mu_client):
     assert _login(mu_client).status_code == 200
     before = mu_app.state.env_path.read_text(encoding="utf-8")

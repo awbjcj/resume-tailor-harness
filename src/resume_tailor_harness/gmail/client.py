@@ -91,14 +91,6 @@ def extract_body(payload: dict) -> str:
     return html_to_text(str(soup))[:BODY_CHAR_LIMIT].strip()
 
 
-def fetch_message_body(service, message_id: str) -> str:
-    msg = execute_read(
-        service.users().messages().get(userId="me", id=message_id, format="full"),
-        allow_missing=True,
-    )
-    return extract_body((msg or {}).get("payload", {}))
-
-
 def _header(headers: list[dict], name: str) -> str:
     for header in headers:
         if header.get("name", "").lower() == name.lower():

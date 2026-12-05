@@ -77,7 +77,7 @@ describe("RecentRuns durable history", () => {
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
     view.unmount();
     render(<RecentRuns />, { wrapper: withQueryClient });
-    expect(await screen.findByText("No completed operations in your history.")).toBeInTheDocument();
+    expect(await screen.findByText("No finished tasks yet.")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ it("localizes active names, phases, and history controls in Chinese", async () =
   try {
     render(<RecentRuns />, { wrapper: withQueryClient });
     expect(screen.getByText(/个人资料生成 · 正在提取并合并来源文档的内容/)).toBeInTheDocument();
-    expect(await screen.findByText("历史中暂无已完成的操作。")).toBeInTheDocument();
+    expect(await screen.findByText("还没有已完成的任务。")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "清空操作历史" })).toBeInTheDocument();
   } finally {
     useRunStore.setState({ runs: {} });

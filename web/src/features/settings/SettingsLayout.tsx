@@ -86,13 +86,13 @@ export function SettingsLayout() {
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6">
       <aside className="min-w-0 lg:sticky lg:top-[calc(var(--app-chrome-height,3.5rem)+1rem)] lg:w-52 lg:shrink-0">
         <Card size="sm" className="lg:max-h-[calc(100dvh-var(--app-chrome-height,3.5rem)-2rem)] lg:overflow-y-auto">
-          <CardHeader className="border-b">
+          <CardHeader className="hidden border-b lg:grid">
             <CardTitle>Settings</CardTitle>
           </CardHeader>
           <CardContent>
             <nav aria-label="Settings">
               <div className="flex flex-col gap-2 lg:hidden">
-                <label htmlFor="settings-section" className="sr-only">
+                <label htmlFor="settings-section" className="text-xs font-semibold text-muted-foreground">
                   Settings section
                 </label>
                 <select

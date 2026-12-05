@@ -263,7 +263,7 @@ export function CareerLabPage() {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>End this Career Lab session?</AlertDialogTitle>
-                <AlertDialogDescription>The transcript stays available, but no automatically generated recap will be added.</AlertDialogDescription>
+                <AlertDialogDescription>You can still read this chat. Career Lab will skip the recap.</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Keep working</AlertDialogCancel>
@@ -295,7 +295,7 @@ export function CareerLabPage() {
           <Card className="min-w-0 overflow-hidden rounded-2xl">
             <CardContent className={cn("flex flex-col gap-4", showThread ? `p-4 sm:p-6 ${CHAT_SURFACE_HEIGHT}` : "min-h-96 p-0")}>
               {sessionLoading ? <Skeleton className="h-full w-full" /> : null}
-              {!sessionLoading && !showThread ? <WorkspaceEmptyState icon={MessageCircleMore} title="Turn a career question into a useful draft" description="Start with one focused request. After the session begins, you can add only the career context that should shape the next draft." actionLabel="Create Career Lab session" onAction={() => setNewOpen(true)} /> : null}
+              {!sessionLoading && !showThread ? <WorkspaceEmptyState icon={MessageCircleMore} title="What would you like help with?" description="Start with one question. Once the chat starts, add any details the next draft needs." actionLabel="Create Career Lab session" onAction={() => setNewOpen(true)} /> : null}
               {showThread ? (
                 <ChatThread
                   messages={chatMessages}
@@ -336,7 +336,7 @@ export function CareerLabPage() {
                 sendLabel="Send"
                 placeholder="Ask for a draft, plan, comparison, or next step…"
               />
-            </div> : active?.status === "ended" ? <div className="border-t bg-muted/20 p-4 text-center text-sm text-muted-foreground">This draft session has ended. Start a new session when you are ready to explore another question.</div> : null}
+            </div> : active?.status === "ended" ? <div className="border-t bg-muted/20 p-4 text-center text-sm text-muted-foreground">This chat has ended. Start a new chat to ask another question.</div> : null}
           </Card>
         </div>
 
@@ -376,7 +376,7 @@ export function CareerLabPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Create Career Lab session</DialogTitle>
-            <DialogDescription>Ask for a draft, plan, comparison, or next step. Session setup and reference context become available once the session begins.</DialogDescription>
+            <DialogDescription>Ask for a draft, a plan, or help comparing options. You can change the chat settings and add reference material after it starts.</DialogDescription>
           </DialogHeader>
           <Textarea aria-label="Career Lab request" autoFocus rows={4} value={composer} onChange={(event) => setComposer(event.target.value)} placeholder="Help me compare these offers and draft a decision checklist…" />
           <DialogFooter>

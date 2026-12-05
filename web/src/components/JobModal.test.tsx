@@ -190,14 +190,17 @@ describe("JobModal", () => {
       ).toBeInTheDocument(),
     );
 
-    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    const dialog = screen.getByRole("dialog");
+    fireEvent.keyDown(dialog, { key: "ArrowRight" });
     expect(onNext).toHaveBeenCalledTimes(1);
 
     const input = document.createElement("input");
-    document.body.appendChild(input);
+    dialog.appendChild(input);
     fireEvent.keyDown(input, { key: "ArrowRight" });
     expect(onNext).toHaveBeenCalledTimes(1); // still 1 — ignored inside an input
     input.remove();
+    fireEvent.keyDown(await screen.findByRole("tab", { name: "Job details" }), { key: "ArrowRight" });
+    expect(onNext).toHaveBeenCalledTimes(1);
   });
 
   it("omits the nav buttons when no handlers are provided", async () => {

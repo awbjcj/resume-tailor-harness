@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath
 from resume_tailor_harness.config import Settings
 from resume_tailor_harness.llm_routing import (
     DIRECT_API_BASE_URL_FIELDS,
+    SUB2API_BASE_URL_FIELDS,
     SUB2API_KEY_FIELDS,
 )
 from resume_tailor_harness.local_provider import (
@@ -18,6 +19,7 @@ from resume_tailor_harness.setup.env_writer import parse_env
 _PLATFORM_FIELDS = frozenset(
     {
         "api_token",
+        "workspace_mcp_usage_db",
         "allowed_hosts",
         "app_base_url",
         "auth_password_hash",
@@ -25,6 +27,7 @@ _PLATFORM_FIELDS = frozenset(
         "cors_origins",
         "db_url",
         "session_secret",
+        "workspace_mcp_usage_db",
         "application_vault_keys",
         "openai_decisions_api_key",
         "openai_decisions_enabled",
@@ -49,6 +52,7 @@ _PLATFORM_FIELDS = frozenset(
         # user-overridable here. The *_route_mode fields need no entry --
         # _OVERLAY_FIELDS only ever admits plain str fields, and they are not.
         "sub2api_base_url",
+        *SUB2API_BASE_URL_FIELDS.values(),
         *SUB2API_KEY_FIELDS.values(),
         # Direct endpoints are also deployment-owned. Allowing a member to
         # override one would let their workspace send a shared platform key to
@@ -193,6 +197,10 @@ def effective_settings(
                     if field_name == provider_field:
                         user_provider_keys[provider] = value
                         break
+    agent_pair = ("workspace_agent_oauth_client_id", "workspace_agent_oauth_client_secret")
+    if any(field in updates for field in agent_pair):
+        for field in agent_pair:
+            updates.setdefault(field, "")
     settings = base.model_copy(update=updates)
     own_keys = frozenset(
         provider

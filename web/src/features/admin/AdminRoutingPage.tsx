@@ -20,6 +20,7 @@ import { useAdminRouting, useSaveAdminRouting } from "./use-admin-routing";
 type RoutingDoc = components["schemas"]["RoutingConfigDoc"];
 type Draft = {
   baseUrl: string;
+  baseUrls: Record<string, string>;
   modes: Record<string, RouteMode>;
   keys: Record<string, string | null | undefined>;
 };
@@ -27,6 +28,7 @@ type Draft = {
 function draftFrom(doc: RoutingDoc): Draft {
   return {
     baseUrl: doc.baseUrl,
+    baseUrls: Object.fromEntries(doc.providers.map((provider) => [provider.provider, provider.baseUrl ?? ""])),
     modes: Object.fromEntries(doc.providers.map((provider) => [provider.provider, provider.routeMode])),
     keys: {},
   };
@@ -69,7 +71,11 @@ export function AdminRoutingPage() {
     if (!draft || !routing.data) return false;
     return (
       draft.baseUrl !== routing.data.baseUrl ||
-      routing.data.providers.some((provider) => draft.modes[provider.provider] !== provider.routeMode) ||
+      routing.data.providers.some(
+        (provider) =>
+          draft.modes[provider.provider] !== provider.routeMode ||
+          (draft.baseUrls[provider.provider] ?? "") !== (provider.baseUrl ?? ""),
+      ) ||
       Object.values(draft.keys).some((value) => value !== undefined)
     );
   }, [draft, routing.data]);
@@ -97,6 +103,7 @@ export function AdminRoutingPage() {
     const body: Record<string, unknown> = { baseUrl: draft.baseUrl };
     for (const provider of providers) {
       body[`${provider.provider}RouteMode`] = draft.modes[provider.provider];
+      body[`${provider.provider}BaseUrl`] = draft.baseUrls[provider.provider] ?? "";
       const key = draft.keys[provider.provider];
       if (key !== undefined) body[`${provider.provider}Key`] = key;
     }
@@ -143,7 +150,7 @@ export function AdminRoutingPage() {
               onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })}
             />
             <FieldDescription>
-              Enter the public origin only. Provider-specific API paths are added by the server.
+              Optional default origin. Each provider card below can override this with its own Sub2API base URL.
             </FieldDescription>
           </Field>
         </CardContent>
@@ -164,10 +171,15 @@ export function AdminRoutingPage() {
               key={provider.provider}
               provider={provider}
               mode={draft.modes[provider.provider] ?? provider.routeMode}
+              baseUrl={draft.baseUrls[provider.provider] ?? provider.baseUrl ?? ""}
+              defaultBaseUrl={routing.data.baseUrl}
               keyDraft={draft.keys[provider.provider]}
-              gatewayHost={gatewayHost}
+              gatewayHost={hostOf(provider.effectiveBaseUrl || provider.baseUrl || routing.data.baseUrl) || gatewayHost}
               onModeChange={(mode) =>
                 setDraft({ ...draft, modes: { ...draft.modes, [provider.provider]: mode } })
+              }
+              onBaseUrlChange={(value) =>
+                setDraft({ ...draft, baseUrls: { ...draft.baseUrls, [provider.provider]: value } })
               }
               onKeyChange={(value) =>
                 setDraft({ ...draft, keys: { ...draft.keys, [provider.provider]: value } })

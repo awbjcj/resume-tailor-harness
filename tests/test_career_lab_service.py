@@ -621,12 +621,13 @@ def test_draft_recovery_regenerates_pending_review_card_without_applying_it(
             assert db.exec(select(WorkspaceNote)).all() == []
         recovered = load_session(tmp_path, "recover-review")["recovery"]
         assert recovered is not None
-        assert recovered["has_workspace_previews"] is True
+        assert recovered["used_workspace_tools"] is True
         if legacy_receipt:
             from resume_tailor_harness.career_lab.store import store
 
             def remove_marker(session):
-                session["recovery"].pop("has_workspace_previews")
+                session["recovery"].pop("used_workspace_tools")
+                session["recovery"]["has_workspace_previews"] = True
 
             store.mutate(tmp_path, "recover-review", remove_marker)
         operation_id = recovered["operation_id"]
@@ -652,4 +653,101 @@ def test_draft_recovery_regenerates_pending_review_card_without_applying_it(
         assert proposal.session_id == "recover-review"
         assert db.exec(select(WorkspaceNote)).all() == []
     assert len(persona.prompts) == 2
+    engine.dispose()
+
+
+@pytest.mark.parametrize("legacy_receipt", [False, True])
+def test_draft_recovery_rereads_workspace_notes(tmp_path, legacy_receipt):
+    from sqlmodel import Session
+
+    from resume_tailor_harness.career_lab.store import store
+    from resume_tailor_harness.config import Settings
+    from resume_tailor_harness.db import init_db, make_engine
+    from resume_tailor_harness.tenancy.context import UserContext, use_context
+    from resume_tailor_harness.tenancy.workspace import WorkspacePaths
+    from resume_tailor_harness.tracking.tables import Job
+    from resume_tailor_harness.workspace_agent.runtime import workspace_tools
+    from resume_tailor_harness.workspace_agent.tables import WorkspaceNote
+
+    skill = _skill()
+    engine = make_engine(f"sqlite:///{tmp_path / 'workspace.db'}")
+    init_db(engine)
+    with Session(engine) as db:
+        job = Job(
+            source="manual", company="Example", title="Engineer", jd_text="Build APIs"
+        )
+        db.add(job)
+        db.flush()
+        assert job.id is not None
+        job_id = job.id
+        note = WorkspaceNote(job_id=job_id, title="Recruiter", body="Old interview time")
+        db.add(note)
+        db.commit()
+        db.refresh(note)
+        assert note.id is not None
+        note_id = note.id
+
+    class ReadingPersona(_Persona):
+        def run(self, prompt):
+            super().run(prompt)
+            read = next(
+                tool for tool in workspace_tools() if tool.__name__ == "read_job_workspace"
+            )
+            return _Response(read(job_id, section="notes")["records"][0]["body"])
+
+    class CrashingFormatter(_Formatter):
+        def run(self, prompt):
+            raise RuntimeError("interrupted after drafting")
+
+    create_session(tmp_path, session_id="recover-notes")
+    persona = ReadingPersona(_meta(skill))
+    context = UserContext(
+        user_id="test",
+        username="test",
+        role="member",
+        paths=WorkspacePaths(tmp_path),
+        settings=Settings(),
+        engine=engine,
+        system_engine=None,
+        own_key_providers=frozenset(),
+    )
+    shared: dict[str, Any] = dict(
+        root=tmp_path,
+        engine=engine,
+        session_id="recover-notes",
+        persona_agent=persona,
+        registry=CareerSkillRegistry.from_paths("skills", "skills-lock.json"),
+    )
+    with use_context(context):
+        with pytest.raises(RuntimeError, match="interrupted after drafting"):
+            career_lab.run_message_turn(
+                _Reporter(),
+                message="Summarize my recruiter note",
+                skill=skill.ref.name,
+                formatter_agent=CrashingFormatter(),
+                **shared,
+            )
+        receipt = load_session(tmp_path, "recover-notes")["recovery"]
+        assert receipt["notes"] == "Old interview time"
+        assert receipt["used_workspace_tools"] is True
+        if legacy_receipt:
+
+            def use_old_marker(session):
+                session["recovery"].pop("used_workspace_tools")
+                session["recovery"]["has_workspace_previews"] = False
+
+            store.mutate(tmp_path, "recover-notes", use_old_marker)
+        with Session(engine) as db:
+            note = db.get(WorkspaceNote, note_id)
+            assert note is not None
+            note.body = "Corrected interview time"
+            db.commit()
+        result = career_lab.run_resume_turn(
+            _Reporter(),
+            operation_id=receipt["operation_id"],
+            formatter_agent=_Formatter(),
+            **shared,
+        )
+        assert result["turns"][-1]["text"] == "Corrected interview time"
+        assert len(persona.prompts) == 2
     engine.dispose()

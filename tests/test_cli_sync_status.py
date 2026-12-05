@@ -27,7 +27,7 @@ def _seed(db_url):
 def test_sync_status_lists_then_applies(tmp_path, monkeypatch):
     db_url = f"sqlite:///{tmp_path / 'jobs.db'}"
     _seed(db_url)
-    monkeypatch.setattr(cli, "build_gmail_service", lambda: object())
+    monkeypatch.setattr(cli, "open_rules_service", lambda purpose: object())
     monkeypatch.setattr(
         cli,
         "fetch_recent_messages",

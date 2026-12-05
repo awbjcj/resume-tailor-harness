@@ -14,15 +14,13 @@ vi.mock("./use-journey", async (importOriginal) => ({
 
 const incomplete: Journey = {
   stages: [
-    { id: "profile", label: "Profile", task: "Build your profile", hint: "h", cta: { label: "Build your profile", to: "/profile" }, state: "done", count: 1 },
-    { id: "sources", label: "Sources", task: "Add job sources", hint: "Enable at least one source.", cta: { label: "Add sources", to: "/settings/sources" }, state: "current", count: 0 },
-    { id: "pull", label: "Pull", task: "Pull your first jobs", hint: "h", cta: { label: "Pull jobs", pull: true }, state: "upcoming", count: 0 },
-    { id: "shortlist", label: "Shortlist", task: "Shortlist & approve", hint: "h", cta: { label: "Review shortlist", to: "/shortlist" }, state: "upcoming", count: 0 },
-    { id: "tailor", label: "Tailor", task: "Tailor a resume", hint: "h", cta: { label: "Tailor a resume", to: "/pipeline?stage=approved" }, state: "upcoming", count: 0 },
+    { id: "profile", label: "Profile", hint: "h", cta: { label: "Build your profile", to: "/profile" }, state: "done", count: 1 },
+    { id: "sources", label: "Sources", hint: "Enable at least one source.", cta: { label: "Add sources", to: "/settings/sources" }, state: "current", count: 0 },
+    { id: "pull", label: "Pull", hint: "h", cta: { label: "Pull jobs", pull: true }, state: "upcoming", count: 0 },
+    { id: "shortlist", label: "Shortlist", hint: "h", cta: { label: "Review shortlist", to: "/shortlist" }, state: "upcoming", count: 0 },
+    { id: "tailor", label: "Tailor", hint: "h", cta: { label: "Tailor a resume", to: "/pipeline?stage=approved" }, state: "upcoming", count: 0 },
   ],
   currentStep: "sources",
-  completedCount: 1,
-  total: 5,
   complete: false,
 };
 
@@ -56,7 +54,6 @@ describe("JourneyRail", () => {
       ...incomplete,
       stages: incomplete.stages.map((s) => ({ ...s, state: "done" as const })),
       currentStep: null,
-      completedCount: 5,
       complete: true,
     });
     const { container } = renderRail();

@@ -1,25 +1,43 @@
 import i18n from "i18next";
 
 export const workflowEn = {
-  profileReady: "Your profile is ready for tailoring.",
+  profileReady: "Your profile is ready. You can make a resume for a job now.",
   dashboard: "Go to dashboard", returnToTask: "Return to your task", nextStep: "Next step",
   setup: "Continue setup", running: "Work is in progress", openResult: "Open result", openResults: "Open results",
-  unavailable: "The original result is no longer available. Open the workspace to continue.",
+  unavailable: "Couldn't open that result. Open your workspace to keep going.",
   next: { triage: "Review job", approve: "Approve for tailoring", tailor: "Tailor resume", review: "Review resume", render: "Render PDF", apply: "Prepare application", track: "View application history" },
-  hint: { triage: "Review the posting and decide whether to keep it.", approve: "Approve this job before creating tailored materials.", tailor: "Create a resume from your saved facts.", review: "Resolve any issues from the checks on your chosen resume before using it.", render: "Create a PDF of the resume you plan to use.", apply: "Your resume PDF is available. Use your selected materials to complete the application.", track: "Your submission or an update from the employer has been recorded. Continue in your application history." },
+  hint: {
+    triage: "Read the job post and decide whether to keep it.",
+    approve: "Approve the job to start making a resume for it.",
+    tailor: "Use the facts you saved to make a resume for this job.",
+    review: "Check the issues the app found. Fix them before you use this resume.",
+    render: "Save the resume you picked as a PDF.",
+    apply: "Your resume PDF is ready. Use the materials you picked to apply.",
+    track: "See your submission or the employer's update in your application history.",
+  },
   prepare: "Prepare your application", renderTask: "Render a resume", applyTask: "Prepare and record submission",
-  renderHint: "Review the resume and create its PDF.", applyHint: "Prepare the application, then record submission only after it is confirmed.",
+  renderHint: "Check the resume, then save it as a PDF.",
+  applyHint: "When you know the application was sent, record it here.",
 };
 
 export const workflowZh: typeof workflowEn = {
-  profileReady: "个人资料已就绪，可用于定制简历。",
+  profileReady: "个人资料已准备好。现在可以为职位定制简历了。",
   dashboard: "前往概览", returnToTask: "返回原来的任务", nextStep: "下一步",
   setup: "继续设置", running: "任务正在进行", openResult: "打开结果", openResults: "查看结果",
-  unavailable: "原来的结果已不可用。请打开工作区继续。",
+  unavailable: "找不到之前的结果了。你可以打开工作区继续。",
   next: { triage: "查看职位", approve: "批准并准备定制", tailor: "定制简历", review: "检查简历", render: "生成 PDF", apply: "准备职位申请", track: "查看申请记录" },
-  hint: { triage: "查看职位信息，决定是否保留。", approve: "先批准这个职位，再生成定制材料。", tailor: "根据已保存的事实创建简历。", review: "解决所选简历的核验问题后再使用。", render: "为即将使用的简历生成 PDF。", apply: "简历 PDF 已就绪。使用所选材料完成申请。", track: "已记录投递或雇主的进展。可前往申请记录继续跟进。" },
+  hint: {
+    triage: "读一下职位描述，再决定是否保留。",
+    approve: "批准这个职位，就能开始为它准备简历。",
+    tailor: "用你保存的事实来写这个职位的简历。",
+    review: "看看应用发现了哪些问题。改好后再用这份简历。",
+    render: "把选好的简历保存为 PDF。",
+    apply: "简历 PDF 已准备好。你可以用选好的材料去申请。",
+    track: "你可以在申请记录里查看投递或雇主的更新。",
+  },
   prepare: "准备职位申请", renderTask: "生成简历 PDF", applyTask: "准备申请并记录投递",
-  renderHint: "检查简历并生成 PDF。", applyHint: "准备职位申请，确认已投递后再记录。",
+  renderHint: "先检查简历，再保存为 PDF。",
+  applyHint: "确认申请已投递后，再来这里记录。",
 };
 
 function register() {

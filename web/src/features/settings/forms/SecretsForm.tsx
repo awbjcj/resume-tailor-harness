@@ -17,21 +17,21 @@ export const SECRET_LABELS: Record<string, string> = {
   adzunaAppKey: "Adzuna app key",
   linkedinEmail: "LinkedIn email",
   linkedinPassword: "LinkedIn password",
-  googleOauthClientId: "Google OAuth client ID",
-  googleOauthClientSecret: "Google OAuth client secret",
+  workspaceAgentOauthClientId: "Google OAuth client ID",
+  workspaceAgentOauthClientSecret: "Google OAuth client secret",
 };
 
 // Extra context shown under fields whose purpose isn't obvious from the label alone.
 const SECRET_DESCRIPTIONS: Record<string, string> = {
-  googleOauthClientId:
-    "Overrides the platform Gmail sign-in client for your workspace only. Must be a Web application OAuth client, not a Desktop app client.",
-  googleOauthClientSecret:
+  workspaceAgentOauthClientId:
+    "Use a separate Web application OAuth client configured for an AI-powered agent.",
+  workspaceAgentOauthClientSecret:
     "This secret pairs with the client ID above. Set both together.",
 };
 
 // The client ID is meant to be public (it's sent to Google in the browser), so
 // it doesn't need to be masked like a real secret while being typed or pasted.
-const SECRET_PLAIN_TEXT_KEYS = new Set(["googleOauthClientId"]);
+const SECRET_PLAIN_TEXT_KEYS = new Set(["workspaceAgentOauthClientId"]);
 
 export function SecretsForm({
   statuses, saving, onSave,
@@ -78,7 +78,7 @@ export function SecretsForm({
         const description = SECRET_DESCRIPTIONS[s.key];
         return (
           <div key={s.key} className="flex flex-col gap-4">
-            {s.key === "googleOauthClientId" && index > 0 && (
+            {s.key === "workspaceAgentOauthClientId" && index > 0 && (
               <FieldSeparator>Gmail OAuth client (optional)</FieldSeparator>
             )}
             <Field>

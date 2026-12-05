@@ -302,9 +302,9 @@ def workspace_instructions() -> list[str]:
     return INSTRUCTIONS if _active.get() else []
 
 
-def has_workspace_previews() -> bool:
+def used_workspace_tools() -> bool:
     current = _active.get()
-    return bool(current and current.plans)
+    return current is not None and current.calls > 0
 
 
 def is_workspace_request() -> bool:

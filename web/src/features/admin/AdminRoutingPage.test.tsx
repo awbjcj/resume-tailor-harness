@@ -11,10 +11,10 @@ import { server } from "@/test/server";
 import { AdminRoutingPage } from "./AdminRoutingPage";
 
 const providers = [
-  { provider: "anthropic", label: "Anthropic", routeMode: "auto", effectiveMode: "subscription", configurationError: null, key: { isSet: true, hint: "1234" } },
-  { provider: "openai", label: "OpenAI", routeMode: "auto", effectiveMode: "api", configurationError: null, key: { isSet: false, hint: null } },
-  { provider: "gemini", label: "Gemini", routeMode: "api", effectiveMode: "api", configurationError: null, key: { isSet: false, hint: null } },
-  { provider: "deepseek", label: "DeepSeek", routeMode: "api", effectiveMode: "api", configurationError: null, key: { isSet: false, hint: null } },
+  { provider: "anthropic", label: "Anthropic", routeMode: "auto", effectiveMode: "subscription", configurationError: null, baseUrl: "", effectiveBaseUrl: "https://gateway.example.com", key: { isSet: true, hint: "1234" } },
+  { provider: "openai", label: "OpenAI", routeMode: "auto", effectiveMode: "api", configurationError: null, baseUrl: "", effectiveBaseUrl: "https://gateway.example.com", key: { isSet: false, hint: null } },
+  { provider: "gemini", label: "Gemini", routeMode: "api", effectiveMode: "api", configurationError: null, baseUrl: "", effectiveBaseUrl: "https://gateway.example.com", key: { isSet: false, hint: null } },
+  { provider: "deepseek", label: "DeepSeek", routeMode: "api", effectiveMode: "api", configurationError: null, baseUrl: "", effectiveBaseUrl: "https://gateway.example.com", key: { isSet: false, hint: null } },
 ] as const;
 
 function renderPage(savedBodies: Array<Record<string, unknown>> = [], providerData: unknown = providers) {
@@ -52,11 +52,36 @@ describe("AdminRoutingPage", () => {
     await waitFor(() => expect(savedBodies).toHaveLength(1));
     expect(savedBodies[0]).toMatchObject({
       baseUrl: "https://gateway.example.com",
+      anthropicBaseUrl: "",
+      openaiBaseUrl: "",
+      geminiBaseUrl: "",
+      deepseekBaseUrl: "",
       anthropicKey: null,
       anthropicRouteMode: "auto",
       openaiRouteMode: "auto",
       geminiRouteMode: "api",
       deepseekRouteMode: "api",
+    });
+  });
+
+  it("saves separate Sub2API base URLs and keys per provider", async () => {
+    const savedBodies: Array<Record<string, unknown>> = [];
+    const user = userEvent.setup();
+    renderPage(savedBodies);
+
+    await screen.findByRole("heading", { name: "Provider routing" });
+    await user.type(screen.getByLabelText("Gateway base URL", { selector: "#gemini-gateway-base-url" }), "https://gemini.sub2api.example.com");
+    await user.type(screen.getByLabelText("Gateway key", { selector: "#gemini-gateway-key" }), "gem-sub-token");
+    await user.type(screen.getByLabelText("Gateway base URL", { selector: "#openai-gateway-base-url" }), "https://openai.sub2api.example.com");
+    await user.type(screen.getByLabelText("Gateway key", { selector: "#openai-gateway-key" }), "oai-sub-token");
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(savedBodies).toHaveLength(1));
+    expect(savedBodies[0]).toMatchObject({
+      geminiBaseUrl: "https://gemini.sub2api.example.com",
+      geminiKey: "gem-sub-token",
+      openaiBaseUrl: "https://openai.sub2api.example.com",
+      openaiKey: "oai-sub-token",
     });
   });
 

@@ -101,7 +101,22 @@ test("dashboard handles application decisions and follow-ups while the bell stay
     pending = pending.filter((entry) => entry !== item);
     return route.fulfill({ json: item });
   });
-  await page.route("**/api/jobs/7/email-drafts", (route) => route.fulfill({ json: [] }));
+  const emailDraft = {
+    id: 5, jobId: 7, state: "generated", draftType: "follow_up", createdAt: base.createdAt,
+    toAddr: "recruiting@example.test", subject: "Follow-up on the Staff Engineer role", body: "Thank you for the interview.",
+  };
+  const approval = { requestState: "one-time-fixture", tool: "create_draft" };
+  const approvedWrites: unknown[] = [];
+  await page.route("**/api/jobs/7/email-drafts", (route) => route.fulfill({ json: [emailDraft] }));
+  await page.route("**/api/email-drafts/5/save", (route) => {
+    const body = route.request().postDataJSON();
+    if (!body) return route.fulfill({ status: 409, json: { error: {
+      code: "GMAIL_APPROVAL_REQUIRED", message: "Create a draft for recruiting@example.test?", details: approval,
+    } } });
+    approvedWrites.push(body);
+    emailDraft.state = "saved";
+    return route.fulfill({ json: emailDraft });
+  });
   await page.route("**/api/run-completions*", (route) => route.fulfill({ json: [{
     id: 11, runId: "saved", kind: "discover", label: "Imported source documents", status: "succeeded",
     error: null, completedAt: "2026-10-23T12:00:00Z", readAt: null,
@@ -140,7 +155,20 @@ test("dashboard handles application decisions and follow-ups while the bell stay
   await draft.click();
   await expect(board.getByRole("alert")).toHaveText("Could not save your decision. Try again.");
   await draft.click();
-  await expect(page.getByRole("dialog", { name: "Draft email" }).getByRole("button", { name: "Follow-up", pressed: true })).toBeVisible();
+  const draftDialog = page.getByRole("dialog", { name: "Draft email" });
+  await expect(draftDialog.getByRole("button", { name: "Follow-up", pressed: true })).toBeVisible();
+  const saveDraft = draftDialog.getByRole("button", { name: "Save to Gmail drafts" });
+  await saveDraft.press("Enter");
+  const approvalDialog = page.getByRole("alertdialog");
+  await expect(approvalDialog.getByText("Create a draft for recruiting@example.test?")).toBeVisible();
+  await expect(approvalDialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(saveDraft).toBeFocused();
+  expect(approvedWrites).toEqual([]);
+  await saveDraft.press("Enter");
+  await approvalDialog.getByRole("button", { name: "Allow once" }).press("Enter");
+  await expect(draftDialog.getByRole("button", { name: "Saved to Gmail" })).toBeDisabled();
+  expect(approvedWrites).toEqual([approval]);
   await page.keyboard.press("Escape");
   await expect(draft).toHaveCount(0);
   expect(decisions).toEqual(["1/accept", "2/dismiss", "3/accept", "3/accept"]);
@@ -184,7 +212,7 @@ test("several recent runs use the full dashboard width beneath status", async ({
   await page.goto("/");
   const status = page.getByRole("complementary", { name: "System status" });
   const recentRuns = page.getByRole("region", { name: "Recent runs" });
-  await expect(status.getByText("All sources are healthy.")).toBeVisible();
+  await expect(status.getByText("All job sources are working.")).toBeVisible();
   await expect(recentRuns.getByRole("button", { name: "View logs" })).toHaveCount(4);
 
   for (const width of [320, 768, 1024, 1440]) {
@@ -259,7 +287,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByText("Imported source documents", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Clear operation history" }).click();
     await page.getByRole("button", { name: "Clear history", exact: true }).click();
-    await expect(page.getByText("No completed operations in your history.")).toBeVisible();
+    await expect(page.getByText("No finished tasks yet.")).toBeVisible();
     await page.getByRole("button", { name: /Notifications/ }).click();
     await expect(page.getByText("Discovery succeeded")).toBeVisible();
     await page.getByRole("button", { name: "Clear run history", exact: true }).click();
@@ -268,3 +296,19 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+test("mobile navigation closes on arrival and returns focus on dismissal", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 750 });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Toggle Sidebar" });
+  const sheet = page.getByRole("dialog", { name: "Sidebar" });
+  await toggle.press("Enter");
+  await sheet.getByRole("link", { name: "Shortlist", exact: true }).press("Enter");
+  await expect(page).toHaveURL(/\/shortlist$/);
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("main")).toBeFocused();
+  await toggle.press("Enter");
+  await sheet.getByRole("button", { name: "Close" }).press("Enter");
+  await expect(sheet).toBeHidden();
+  await expect(toggle).toBeFocused();
+});

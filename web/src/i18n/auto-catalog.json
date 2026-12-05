@@ -1,53 +1,28 @@
 {
-  "· {{v0}}": {
-    "key": "ui_6feeccec2131",
-    "en": "· {{v0}}",
-    "zh-CN": "· {{v0}}"
+  "${{v0}}+ / year": {
+    "key": "ui_d22ff1c350b3",
+    "en": "${{v0}}+ / year",
+    "zh-CN": "${{v0}}+ / 年"
   },
-  "· {{v0}} deferred to next run": {
-    "key": "ui_b98e4af67955",
-    "en": "· {{v0}} deferred to next run",
-    "zh-CN": "· {{v0}} 项留待下次处理"
+  "${{v0}}M+ / year": {
+    "key": "ui_ea375b380aa0",
+    "en": "${{v0}}M+ / year",
+    "zh-CN": "${{v0}}M+ / 年"
   },
-  "· {{v0}} paused after repeated attempts; narrow filters to retry": {
-    "key": "ui_4243694ad83c",
-    "en": "· {{v0}} paused after repeated attempts; narrow filters to retry",
-    "zh-CN": "· {{v0}} 项在多次尝试后已暂停；请缩小筛选范围后重试"
+  "${{v0}}k+ / year": {
+    "key": "ui_838a31893d95",
+    "en": "${{v0}}k+ / year",
+    "zh-CN": "${{v0}}k+ / 年"
   },
-  "· {{v0}}/100": {
-    "key": "ui_2d0a1e7cc4ae",
-    "en": "· {{v0}}/100",
-    "zh-CN": "· {{v0}}/100"
-  },
-  "· ••••{{v0}}": {
-    "key": "ui_0eefeea970a6",
-    "en": "· ••••{{v0}}",
-    "zh-CN": "· ••••{{v0}}"
-  },
-  "· demand score": {
-    "key": "ui_b4299425ed4a",
-    "en": "· demand score",
-    "zh-CN": "· 需求评分"
-  },
-  "· preview expires": {
-    "key": "ui_387db84b8dd7",
-    "en": "· preview expires",
-    "zh-CN": "· 预览到期时间"
-  },
-  "· run usage limit reached": {
-    "key": "ui_0eabf17afe8a",
-    "en": "· run usage limit reached",
-    "zh-CN": "· 已达到本次运行的用量上限"
+  "% fit": {
+    "key": "ui_74ea70f50328",
+    "en": "% fit",
+    "zh-CN": "% 匹配"
   },
   "'s official job board.": {
     "key": "ui_5c94c70a4b93",
     "en": "'s official job board.",
     "zh-CN": "的官方招聘列表。"
-  },
-  "({{v0}} failed)": {
-    "key": "ui_98cc8f8cb9dc",
-    "en": "({{v0}} failed)",
-    "zh-CN": "（{{v0}} 个失败）"
   },
   "(fill in Gmail)": {
     "key": "ui_77ca55800450",
@@ -74,300 +49,10 @@
     "en": "(unavailable)",
     "zh-CN": "（不可用）"
   },
-  "{{v0}}": {
-    "key": "ui_bc3d13e87c79",
-    "en": "{{v0}}",
-    "zh-CN": "{{v0}}"
-  },
-  "{{v0}} ·": {
-    "key": "ui_33b1db25f669",
-    "en": "{{v0}} ·",
-    "zh-CN": "{{v0}} ·"
-  },
-  "{{v0}} · {{v1}}": {
-    "key": "ui_78735b8fba70",
-    "en": "{{v0}} · {{v1}}",
-    "zh-CN": "{{v0}} · {{v1}}"
-  },
-  "{{v0}} · {{v1}} · {{v2}}": {
-    "key": "ui_9425464fdaf3",
-    "en": "{{v0}} · {{v1}} · {{v2}}",
-    "zh-CN": "{{v0}} · {{v1}} · {{v2}}"
-  },
-  "{{v0}} · {{v1}} proposals · {{v2}} added · {{v3}}": {
-    "key": "ui_f21bbbb813ef",
-    "en": "{{v0}} · {{v1}} proposals · {{v2}} added · {{v3}}",
-    "zh-CN": "{{v0}} · {{v1}} 个建议 · 已添加 {{v2}} 个 · {{v3}}"
-  },
-  "{{v0}} · #{{v1}}": {
-    "key": "ui_2754628cd6c0",
-    "en": "{{v0}} · #{{v1}}",
-    "zh-CN": "{{v0}} · #{{v1}}"
-  },
-  "{{v0}} · stale": {
-    "key": "ui_a06e2ac8fe64",
-    "en": "{{v0}} · stale",
-    "zh-CN": "{{v0}} · 已过时"
-  },
-  "{{v0}} {{v1}}": {
-    "key": "ui_42d3759b1c27",
-    "en": "{{v0}} {{v1}}",
-    "zh-CN": "{{v0}} {{v1}}"
-  },
-  "{{v0}} {{v1}} tier": {
-    "key": "ui_0532ee228189",
-    "en": "{{v0}} {{v1}} tier",
-    "zh-CN": "{{v0}} {{v1}} 档位"
-  },
-  "{{v0}} {{v1}}: {{v2}}": {
-    "key": "ui_e3597fd7150e",
-    "en": "{{v0}} {{v1}}: {{v2}}",
-    "zh-CN": "{{v0}} {{v1}}：{{v2}}"
-  },
-  "{{v0}} / {{v1}}": {
-    "key": "ui_64614d6bd5d9",
-    "en": "{{v0}} / {{v1}}",
-    "zh-CN": "{{v0}} / {{v1}}"
-  },
-  "{{v0}} → {{v1}}": {
-    "key": "ui_ef12155d5417",
-    "en": "{{v0}} → {{v1}}",
-    "zh-CN": "{{v0}} → {{v1}}"
-  },
-  "{{v0}} account{{v1}} frozen for review": {
-    "key": "ui_0df05b1dd1bf",
-    "en": "{{v0}} account{{v1}} frozen for review",
-    "zh-CN": "{{v0}} 个账户已冻结，等待审核"
-  },
-  "{{v0}} added, {{v1}} failed": {
-    "key": "ui_3fb997e8b0fb",
-    "en": "{{v0}} added, {{v1}} failed",
-    "zh-CN": "已添加 {{v0}} 个，失败 {{v1}} 个"
-  },
-  "{{v0}} added, {{v1}} failed: {{v2}}": {
-    "key": "ui_f90ba609cd94",
-    "en": "{{v0}} added, {{v1}} failed: {{v2}}",
-    "zh-CN": "已添加 {{v0}} 个，{{v1}} 个失败：{{v2}}"
-  },
-  "{{v0}} categories · {{v1}} skills": {
-    "key": "ui_ca9bf68748d3",
-    "en": "{{v0}} categories · {{v1}} skills",
-    "zh-CN": "{{v0}} 个分类 · {{v1}} 项技能"
-  },
-  "{{v0}} completed": {
-    "key": "ui_e197af64d79a",
-    "en": "{{v0}} completed",
-    "zh-CN": "{{v0}} 已完成"
-  },
-  "{{v0}} copied": {
-    "key": "ui_42116c7be636",
-    "en": "{{v0}} copied",
-    "zh-CN": "已复制{{v0}}"
-  },
-  "{{v0}} discarded non-skills": {
-    "key": "ui_382289930ede",
-    "en": "{{v0}} discarded non-skills",
-    "zh-CN": "{{v0}} 个已排除的非技能条目"
-  },
-  "{{v0}} domains · {{v1}} skills": {
-    "key": "ui_2921e26327f1",
-    "en": "{{v0}} domains · {{v1}} skills",
-    "zh-CN": "{{v0}} 个领域 · {{v1}} 项技能"
-  },
-  "{{v0}} entries · {{v1}} selected (up to 500)": {
-    "key": "ui_f90c19117c4e",
-    "en": "{{v0}} entries · {{v1}} selected (up to 500)",
-    "zh-CN": "共 {{v0}} 个条目 · 已选 {{v1}} 个（最多 500 个）"
-  },
-  "{{v0}} failed": {
-    "key": "ui_6a33b950dd7e",
-    "en": "{{v0}} failed",
-    "zh-CN": "{{v0}} 个失败"
-  },
-  "{{v0}} file(s) added": {
-    "key": "ui_58a8adca71b8",
-    "en": "{{v0}} file(s) added",
-    "zh-CN": "已添加 {{v0}} 个文件"
-  },
-  "{{v0}} for H-1B sponsorship": {
-    "key": "ui_4661825a7052",
-    "en": "{{v0}} for H-1B sponsorship",
-    "zh-CN": "{{v0}} H-1B 担保记录"
-  },
-  "{{v0}} gate": {
-    "key": "ui_a6e4d3850192",
-    "en": "{{v0}} gate",
-    "zh-CN": "{{v0}} 硬性门槛"
-  },
-  "{{v0}} item{{v1}}": {
-    "key": "ui_abf0397fa52d",
-    "en": "{{v0}} item{{v1}}",
-    "zh-CN": "{{v0}} 项"
-  },
-  "{{v0}} member{{v1}} on this tier · {{v2}} spent this period": {
-    "key": "ui_f8b66a138b1d",
-    "en": "{{v0}} member{{v1}} on this tier · {{v2}} spent this period",
-    "zh-CN": "此档位有 {{v0}} 名成员 · 本周期已使用 {{v2}}"
-  },
-  "{{v0}} new value": {
-    "key": "ui_3d2e9a939e1b",
-    "en": "{{v0}} new value",
-    "zh-CN": "{{v0}}的新值"
-  },
-  "{{v0}} offer references": {
-    "key": "ui_b53ff1df975c",
-    "en": "{{v0}} offer references",
-    "zh-CN": "{{v0}} 项录用通知参考"
-  },
-  "{{v0}} overage ·": {
-    "key": "ui_fc26d6215cbf",
-    "en": "{{v0}} overage ·",
-    "zh-CN": "超额 {{v0}} ·"
-  },
-  "{{v0}} Refreshing updates every job at this company.": {
-    "key": "ui_9b2cf7267887",
-    "en": "{{v0}} Refreshing updates every job at this company.",
-    "zh-CN": "{{v0}} 刷新后会更新该公司的所有职位。"
-  },
-  "{{v0}} reset to defaults": {
-    "key": "ui_256b937d6a6d",
-    "en": "{{v0}} reset to defaults",
-    "zh-CN": "{{v0}} 已重置为默认值"
-  },
-  "{{v0}} roster": {
-    "key": "ui_6af3e27d430c",
-    "en": "{{v0}} roster",
-    "zh-CN": "{{v0}}评审配置"
-  },
-  "{{v0}} runs finished while you were away{{v1}}.": {
-    "key": "ui_c5b433fff579",
-    "en": "{{v0}} runs finished while you were away{{v1}}.",
-    "zh-CN": "你离开期间，{{v0}} 个任务已完成{{v1}}。"
-  },
-  "{{v0}} score bands": {
-    "key": "ui_9c36b1724317",
-    "en": "{{v0}} score bands",
-    "zh-CN": "{{v0}} 评分区间"
-  },
-  "{{v0}} skills · {{v1}} groups": {
-    "key": "ui_e9381cf89544",
-    "en": "{{v0}} skills · {{v1}} groups",
-    "zh-CN": "{{v0}} 项技能 · {{v1}} 个分组"
-  },
-  "{{v0}} skills → {{v1}} skills": {
-    "key": "ui_6183dc0b8c9e",
-    "en": "{{v0}} skills → {{v1}} skills",
-    "zh-CN": "{{v0}} 项技能 → {{v1}} 项技能"
-  },
-  "{{v0}} skills restored": {
-    "key": "ui_a55eacbc9e7e",
-    "en": "{{v0}} skills restored",
-    "zh-CN": "已恢复 {{v0}} 项技能"
-  },
-  "{{v0}} sources updated · {{v1}} sources removed": {
-    "key": "ui_96becdccc742",
-    "en": "{{v0}} sources updated · {{v1}} sources removed",
-    "zh-CN": "已更新 {{v0}} 个来源 · 已移除 {{v1}} 个来源"
-  },
-  "{{v0}} turn{{v1}}": {
-    "key": "ui_a90807db4ea2",
-    "en": "{{v0}} turn{{v1}}",
-    "zh-CN": "{{v0}} 轮对话"
-  },
-  "{{v0}} turns": {
-    "key": "ui_8423c8e13a83",
-    "en": "{{v0}} turns",
-    "zh-CN": "{{v0}} 轮对话"
-  },
-  "{{v0}} weight": {
-    "key": "ui_8e03c9777de1",
-    "en": "{{v0}} weight",
-    "zh-CN": "{{v0}} 权重"
-  },
-  "{{v0}}, {{v1}}": {
-    "key": "ui_daa35acded93",
-    "en": "{{v0}}, {{v1}}",
-    "zh-CN": "{{v0}}，{{v1}}"
-  },
-  "{{v0}}: {{v1}}": {
-    "key": "ui_4e0f4981482f",
-    "en": "{{v0}}: {{v1}}",
-    "zh-CN": "{{v0}}：{{v1}}"
-  },
-  "{{v0}}…": {
-    "key": "ui_e925e604fa16",
-    "en": "{{v0}}…",
-    "zh-CN": "{{v0}}…"
-  },
-  "{{v0}}{{v1}}": {
-    "key": "ui_255c5feafcd9",
-    "en": "{{v0}}{{v1}}",
-    "zh-CN": "{{v0}}{{v1}}"
-  },
-  "{{v0}}{{v1}} · {{v2}}": {
-    "key": "ui_11ec63d74dc9",
-    "en": "{{v0}}{{v1}} · {{v2}}",
-    "zh-CN": "{{v0}}{{v1}} · {{v2}}"
-  },
-  "{{v0}}{{v1}}–{{v2}}": {
-    "key": "ui_45a28ba08653",
-    "en": "{{v0}}{{v1}}–{{v2}}",
-    "zh-CN": "{{v0}}{{v1}}–{{v2}}"
-  },
-  "{{v0}}/{{v1}}": {
-    "key": "ui_37651ed42ad4",
-    "en": "{{v0}}/{{v1}}",
-    "zh-CN": "{{v0}}/{{v1}}"
-  },
-  "{{v0}}%": {
-    "key": "ui_49dd88f76fc2",
-    "en": "{{v0}}%",
-    "zh-CN": "{{v0}}%"
-  },
-  "{{v0}}% · {{v1}}": {
-    "key": "ui_73718a3a31bb",
-    "en": "{{v0}}% · {{v1}}",
-    "zh-CN": "{{v1}}（{{v0}}%）"
-  },
-  "{{v0}}% remains": {
-    "key": "ui_d7d481d86195",
-    "en": "{{v0}}% remains",
-    "zh-CN": "剩余 {{v0}}%"
-  },
-  "{{v0}}%{{v1}}": {
-    "key": "ui_b5ea5522cb34",
-    "en": "{{v0}}%{{v1}}",
-    "zh-CN": "{{v0}}%{{v1}}"
-  },
-  "{{v0}}d ago": {
-    "key": "ui_0608ca695d8d",
-    "en": "{{v0}}d ago",
-    "zh-CN": "{{v0}} 天前"
-  },
-  "{{v0}}h": {
-    "key": "ui_c93ff5f2fecf",
-    "en": "{{v0}}h",
-    "zh-CN": "{{v0}} 小时"
-  },
-  "{{v0}}h {{v1}}m": {
-    "key": "ui_ed5e4e5505c4",
-    "en": "{{v0}}h {{v1}}m",
-    "zh-CN": "{{v0}} 小时 {{v1}} 分钟"
-  },
-  "{{v0}}m": {
-    "key": "ui_c387c2ec0662",
-    "en": "{{v0}}m",
-    "zh-CN": "{{v0}} 分钟"
-  },
-  "{{v0}}mo ago": {
-    "key": "ui_435471bae941",
-    "en": "{{v0}}mo ago",
-    "zh-CN": "{{v0}} 个月前"
-  },
-  "% fit": {
-    "key": "ui_74ea70f50328",
-    "en": "% fit",
-    "zh-CN": "% 匹配"
+  "({{v0}} failed)": {
+    "key": "ui_98cc8f8cb9dc",
+    "en": "({{v0}} failed)",
+    "zh-CN": "（{{v0}} 个失败）"
   },
   "+ days": {
     "key": "ui_e7d3add15a3a",
@@ -393,31 +78,6 @@
     "key": "ui_c50cd461f094",
     "en": "+{{v0}} more supporting fact{{v1}}",
     "zh-CN": "另有 {{v0}} 条经历依据"
-  },
-  "○ Soft": {
-    "key": "ui_e9243c7d1185",
-    "en": "○ Soft",
-    "zh-CN": "○ 软性"
-  },
-  "● Hard": {
-    "key": "ui_c89d58c09fdd",
-    "en": "● Hard",
-    "zh-CN": "● 硬性"
-  },
-  "${{v0}}+ / year": {
-    "key": "ui_d22ff1c350b3",
-    "en": "${{v0}}+ / year",
-    "zh-CN": "${{v0}}+ / 年"
-  },
-  "${{v0}}k+ / year": {
-    "key": "ui_838a31893d95",
-    "en": "${{v0}}k+ / year",
-    "zh-CN": "${{v0}}k+ / 年"
-  },
-  "${{v0}}M+ / year": {
-    "key": "ui_ea375b380aa0",
-    "en": "${{v0}}M+ / year",
-    "zh-CN": "${{v0}}M+ / 年"
   },
   "0 = unlimited": {
     "key": "ui_3e6fbed9d738",
@@ -469,15 +129,55 @@
     "en": "A stronger answer",
     "zh-CN": "更有力的回答"
   },
-  "A thread for this job is open. Continue it from the list below.": {
-    "key": "ui_0e159e56929c",
-    "en": "A thread for this job is open. Continue it from the list below.",
-    "zh-CN": "这个职位已有进行中的对话，可从下方列表继续。"
-  },
   "A typed confirmation is required before anything is erased.": {
     "key": "ui_645021574ba2",
     "en": "A typed confirmation is required before anything is erased.",
     "zh-CN": "删除任何内容前，需要手动输入确认。"
+  },
+  "AI configuration": {
+    "key": "ui_c4da4e567b21",
+    "en": "AI configuration",
+    "zh-CN": "AI 配置"
+  },
+  "AI matching preference confirmation date": {
+    "key": "ui_9b5a68b616df",
+    "en": "AI matching preference confirmation date",
+    "zh-CN": "AI 匹配偏好确认日期"
+  },
+  "AI provider": {
+    "key": "ui_8791254537f4",
+    "en": "AI provider",
+    "zh-CN": "AI 服务商"
+  },
+  "AI provider keys": {
+    "key": "ui_134ebcb1013a",
+    "en": "AI provider keys",
+    "zh-CN": "AI 服务商密钥"
+  },
+  "AI-assisted candidate matching": {
+    "key": "ui_3752884b75a1",
+    "en": "AI-assisted candidate matching",
+    "zh-CN": "AI 辅助候选人匹配"
+  },
+  "AI-generated voice": {
+    "key": "ui_011635793d33",
+    "en": "AI-generated voice",
+    "zh-CN": "AI 生成语音"
+  },
+  "API keys": {
+    "key": "ui_98aae8972102",
+    "en": "API keys",
+    "zh-CN": "API 密钥"
+  },
+  "API keys & models": {
+    "key": "ui_4b445deb5542",
+    "en": "API keys & models",
+    "zh-CN": "API 密钥与模型"
+  },
+  "ATS": {
+    "key": "ui_592162ab6c0d",
+    "en": "ATS",
+    "zh-CN": "ATS"
   },
   "Access and capacity": {
     "key": "ui_411ee0d3062d",
@@ -504,20 +204,10 @@
     "en": "Account token",
     "zh-CN": "账户令牌"
   },
-  "accounts": {
-    "key": "ui_bc62a3c14fec",
-    "en": "accounts",
-    "zh-CN": "账户"
-  },
   "Accounts affected": {
     "key": "ui_313696a732d8",
     "en": "Accounts affected",
     "zh-CN": "受影响的账户"
-  },
-  "acme": {
-    "key": "ui_822b33ad87c1",
-    "en": "acme",
-    "zh-CN": "acme"
   },
   "Acme": {
     "key": "ui_37036cd8f974",
@@ -543,11 +233,6 @@
     "key": "ui_b598371153ee",
     "en": "Actions for {{v0}}",
     "zh-CN": "{{v0}} 的操作"
-  },
-  "active": {
-    "key": "ui_96879611650f",
-    "en": "active",
-    "zh-CN": "活跃"
   },
   "Active": {
     "key": "ui_92340695899b",
@@ -579,15 +264,10 @@
     "en": "Add \"{{v0}}\" to your profile",
     "zh-CN": "将“{{v0}}”添加到你的个人资料"
   },
-  "Add {{v0}}": {
-    "key": "ui_b69dceff3cf8",
-    "en": "Add {{v0}}",
-    "zh-CN": "添加 {{v0}}"
-  },
-  "Add {{v0}} to calendar": {
-    "key": "ui_d7f84e3a8014",
-    "en": "Add {{v0}} to calendar",
-    "zh-CN": "将 {{v0}} 添加到日历"
+  "Add URL": {
+    "key": "ui_889376c533e5",
+    "en": "Add URL",
+    "zh-CN": "添加网址"
   },
   "Add a company name before running a manual check.": {
     "key": "ui_668f75a5d451",
@@ -599,15 +279,20 @@
     "en": "Add a company name before running research.",
     "zh-CN": "请先填写公司名称，再开始调研。"
   },
+  "Add a job yourself or get jobs from your sources.": {
+    "key": "ui_5047224fc0c8",
+    "en": "Add a job yourself or get jobs from your sources.",
+    "zh-CN": "可以手动添加职位，也可以从已设置的来源获取职位。"
+  },
   "Add a note": {
     "key": "ui_322c0e13ef4f",
     "en": "Add a note",
     "zh-CN": "添加备注"
   },
-  "Add a public careers page, review a sample of its postings, and save reusable import rules.": {
-    "key": "ui_8cd92302f5b9",
-    "en": "Add a public careers page, review a sample of its postings, and save reusable import rules.",
-    "zh-CN": "添加公开招聘页面，检查职位样本并保存可复用的导入规则。"
+  "Add a public careers page. Check a few sample jobs, then save the rules for future imports.": {
+    "key": "ui_7183c6e3af2f",
+    "en": "Add a public careers page. Check a few sample jobs, then save the rules for future imports.",
+    "zh-CN": "添加一个公开的招聘页面。看几个职位样例，再保存规则，供下次导入使用。"
   },
   "Add a public page": {
     "key": "ui_f8a0eb17f400",
@@ -689,6 +374,11 @@
     "en": "Add job",
     "zh-CN": "添加职位"
   },
+  "Add job URL": {
+    "key": "ui_71cde23f79bb",
+    "en": "Add job URL",
+    "zh-CN": "添加职位网址"
+  },
   "Add job board URL": {
     "key": "ui_127ffc162bf3",
     "en": "Add job board URL",
@@ -698,16 +388,6 @@
     "key": "ui_6e5ffcfbf3f3",
     "en": "Add job by URL",
     "zh-CN": "通过网址添加职位"
-  },
-  "Add job sources": {
-    "key": "ui_84a8f30dc96d",
-    "en": "Add job sources",
-    "zh-CN": "添加职位来源"
-  },
-  "Add job URL": {
-    "key": "ui_71cde23f79bb",
-    "en": "Add job URL",
-    "zh-CN": "添加职位网址"
   },
   "Add note": {
     "key": "ui_63565c0485fe",
@@ -759,11 +439,6 @@
     "en": "Add timeline event",
     "zh-CN": "添加时间线事件"
   },
-  "Add URL": {
-    "key": "ui_889376c533e5",
-    "en": "Add URL",
-    "zh-CN": "添加网址"
-  },
   "Add your email": {
     "key": "ui_fcdcc9c0caf0",
     "en": "Add your email",
@@ -774,20 +449,25 @@
     "en": "Add your resume and build your profile so tailoring has facts to draw on.",
     "zh-CN": "添加简历并生成个人资料，为定制简历提供事实依据。"
   },
-  "added": {
-    "key": "ui_279b8a60f444",
-    "en": "added",
-    "zh-CN": "已添加"
+  "Add {{v0}}": {
+    "key": "ui_b69dceff3cf8",
+    "en": "Add {{v0}}",
+    "zh-CN": "添加 {{v0}}"
+  },
+  "Add {{v0}} to calendar": {
+    "key": "ui_d7f84e3a8014",
+    "en": "Add {{v0}} to calendar",
+    "zh-CN": "将 {{v0}} 添加到日历"
   },
   "Added": {
     "key": "ui_6b02e0d363a4",
     "en": "Added",
     "zh-CN": "已添加"
   },
-  "added ·": {
-    "key": "ui_dbb38442b83e",
-    "en": "added ·",
-    "zh-CN": "已添加 ·"
+  "Added to your skills": {
+    "key": "ui_f0fdf49c98c5",
+    "en": "Added to your skills",
+    "zh-CN": "已添加到你的技能"
   },
   "Added {{v0}}": {
     "key": "ui_4f4a9fe41f8c",
@@ -798,11 +478,6 @@
     "key": "ui_b81722382d06",
     "en": "Added {{v0}} source(s)",
     "zh-CN": "新增 {{v0}} 个来源"
-  },
-  "Added to your skills": {
-    "key": "ui_f0fdf49c98c5",
-    "en": "Added to your skills",
-    "zh-CN": "已添加到你的技能"
   },
   "Additional application answers": {
     "key": "ui_650fb7ef1814",
@@ -899,36 +574,6 @@
     "en": "Aggregators",
     "zh-CN": "聚合平台"
   },
-  "AI configuration": {
-    "key": "ui_c4da4e567b21",
-    "en": "AI configuration",
-    "zh-CN": "AI 配置"
-  },
-  "AI matching preference confirmation date": {
-    "key": "ui_9b5a68b616df",
-    "en": "AI matching preference confirmation date",
-    "zh-CN": "AI 匹配偏好确认日期"
-  },
-  "AI provider": {
-    "key": "ui_8791254537f4",
-    "en": "AI provider",
-    "zh-CN": "AI 服务商"
-  },
-  "AI provider keys": {
-    "key": "ui_134ebcb1013a",
-    "en": "AI provider keys",
-    "zh-CN": "AI 服务商密钥"
-  },
-  "AI-assisted candidate matching": {
-    "key": "ui_3752884b75a1",
-    "en": "AI-assisted candidate matching",
-    "zh-CN": "AI 辅助候选人匹配"
-  },
-  "AI-generated voice": {
-    "key": "ui_011635793d33",
-    "en": "AI-generated voice",
-    "zh-CN": "AI 生成语音"
-  },
   "Aim for this number. It is not a hard cap. The skills section renders compact comma-separated categories; long names can wrap. Preserve evidenced must-have skills and remove redundant supporting entries before cutting work or project evidence.": {
     "key": "ui_3a7fc08f84fa",
     "en": "Aim for this number. It is not a hard cap. The skills section renders compact comma-separated categories; long names can wrap. Preserve evidenced must-have skills and remove redundant supporting entries before cutting work or project evidence.",
@@ -973,11 +618,6 @@
     "key": "ui_8ee57323a6f2",
     "en": "All statuses",
     "zh-CN": "全部状态"
-  },
-  "Allow extra retries when a round fails only because of citation IDs. Set to 0 to count these failures against the regular round limit.": {
-    "key": "ui_1131b2e1d35a",
-    "en": "Allow extra retries when a round fails only because of citation IDs. Set to 0 to count these failures against the regular round limit.",
-    "zh-CN": "仅因引用编号错误而失败时，允许额外重试的次数。设为 0 时，这类错误也会占用正常轮次。"
   },
   "Allow popups to preview this template": {
     "key": "ui_460009c218e6",
@@ -1049,11 +689,6 @@
     "en": "Amount (USD)",
     "zh-CN": "金额（美元）"
   },
-  "An interview for this job is in progress. Resume it from the list below.": {
-    "key": "ui_5093ebcb8c45",
-    "en": "An interview for this job is in progress. Resume it from the list below.",
-    "zh-CN": "这个职位的面试正在进行，可从下方列表继续。"
-  },
   "An uploaded dossier takes priority over synced files for this repository.": {
     "key": "ui_9b2540af5fbc",
     "en": "An uploaded dossier takes priority over synced files for this repository.",
@@ -1068,11 +703,6 @@
     "key": "ui_ee15fd62449b",
     "en": "Anchor decisions",
     "zh-CN": "经历关联结果"
-  },
-  "anchor for {{v0}}": {
-    "key": "ui_9e482a67c0f4",
-    "en": "anchor for {{v0}}",
-    "zh-CN": "{{v0}} 关联的经历"
   },
   "Annual bonus": {
     "key": "ui_59651e78c456",
@@ -1129,16 +759,6 @@
     "en": "Anything specific to cover? (optional)",
     "zh-CN": "有想重点练习的内容吗？（可选）"
   },
-  "API keys": {
-    "key": "ui_98aae8972102",
-    "en": "API keys",
-    "zh-CN": "API 密钥"
-  },
-  "API keys & models": {
-    "key": "ui_4b445deb5542",
-    "en": "API keys & models",
-    "zh-CN": "API 密钥与模型"
-  },
   "Applicable country": {
     "key": "ui_3cb76c28c21e",
     "en": "Applicable country",
@@ -1158,6 +778,11 @@
     "key": "ui_ce1a3ac7f550",
     "en": "Application & timeline",
     "zh-CN": "申请与时间线"
+  },
+  "Application URL": {
+    "key": "ui_96884337d874",
+    "en": "Application URL",
+    "zh-CN": "申请网址"
   },
   "Application controls": {
     "key": "ui_fcc03e8a861a",
@@ -1203,11 +828,6 @@
     "key": "ui_7e924acdff3e",
     "en": "Application submitted",
     "zh-CN": "已投递"
-  },
-  "Application URL": {
-    "key": "ui_96884337d874",
-    "en": "Application URL",
-    "zh-CN": "申请网址"
   },
   "Applications": {
     "key": "ui_98e33b0f3104",
@@ -1269,11 +889,6 @@
     "en": "Approved",
     "zh-CN": "已批准"
   },
-  "approved and ready": {
-    "key": "ui_80308fac6555",
-    "en": "approved and ready",
-    "zh-CN": "已批准，可开始定制"
-  },
   "Approved for tailoring": {
     "key": "ui_bf0b6a4078d7",
     "en": "Approved for tailoring",
@@ -1293,11 +908,6 @@
     "key": "ui_d023634bf26a",
     "en": "Approved revision",
     "zh-CN": "已批准版本"
-  },
-  "archive": {
-    "key": "ui_0eb3e36bfb24",
-    "en": "archive",
-    "zh-CN": "归档"
   },
   "Archive": {
     "key": "ui_66f4804ee23d",
@@ -1364,6 +974,11 @@
     "en": "Ashby",
     "zh-CN": "Ashby"
   },
+  "Ask Career Lab about this role": {
+    "key": "ui_646c0b4e03a7",
+    "en": "Ask Career Lab about this role",
+    "zh-CN": "向职业实验室咨询此职位"
+  },
   "Ask a question while keeping the job open.": {
     "key": "ui_409e4d86c595",
     "en": "Ask a question while keeping the job open.",
@@ -1379,11 +994,6 @@
     "en": "Ask about this role or selected resume…",
     "zh-CN": "询问此职位或所选简历的相关问题…"
   },
-  "Ask Career Lab about this role": {
-    "key": "ui_646c0b4e03a7",
-    "en": "Ask Career Lab about this role",
-    "zh-CN": "向职业实验室咨询此职位"
-  },
   "Ask each time": {
     "key": "ui_3be0feca7417",
     "en": "Ask each time",
@@ -1394,10 +1004,10 @@
     "en": "Ask for a change…",
     "zh-CN": "提出修改请求…"
   },
-  "Ask for a draft, plan, comparison, or next step. Session setup and reference context become available once the session begins.": {
-    "key": "ui_d6d3c888c09a",
-    "en": "Ask for a draft, plan, comparison, or next step. Session setup and reference context become available once the session begins.",
-    "zh-CN": "说说你需要什么：草稿、计划、对比，或下一步建议。开始对话后，可以调整会话设置并添加参考资料。"
+  "Ask for a draft, a plan, or help comparing options. You can change the chat settings and add reference material after it starts.": {
+    "key": "ui_77d8cc2b6341",
+    "en": "Ask for a draft, a plan, or help comparing options. You can change the chat settings and add reference material after it starts.",
+    "zh-CN": "可以请助手写草稿、列计划，或帮你比较几个选项。开始聊天后，就能修改设置和添加参考材料。"
   },
   "Ask for a draft, plan, comparison, or next step…": {
     "key": "ui_9e8af26c4cff",
@@ -1434,30 +1044,15 @@
     "en": "Async",
     "zh-CN": "异步"
   },
-  "at": {
-    "key": "ui_b1d6b91b67c2",
-    "en": "at",
-    "zh-CN": "于"
-  },
   "At least 18 years old": {
     "key": "ui_fc8b3e391a5b",
     "en": "At least 18 years old",
     "zh-CN": "是否年满 18 岁"
   },
-  "ATS": {
-    "key": "ui_592162ab6c0d",
-    "en": "ATS",
-    "zh-CN": "ATS"
-  },
   "Attach evidence to": {
     "key": "ui_0d1e0eb06b99",
     "en": "Attach evidence to",
     "zh-CN": "关联证据到"
-  },
-  "Audio could not be generated, so the transcript is shown.": {
-    "key": "ui_c217fd32e394",
-    "en": "Audio could not be generated, so the transcript is shown.",
-    "zh-CN": "无法生成音频，因此显示文字记录。"
   },
   "Audio could not be loaded. The transcript is shown below.": {
     "key": "ui_2121661da26c",
@@ -1519,6 +1114,21 @@
     "en": "Avoid",
     "zh-CN": "避免"
   },
+  "BYOK estimated spend": {
+    "key": "ui_9cbf12e02687",
+    "en": "BYOK estimated spend",
+    "zh-CN": "自带密钥预计费用"
+  },
+  "BYOK only": {
+    "key": "ui_f4fcd871d62d",
+    "en": "BYOK only",
+    "zh-CN": "仅使用自带密钥"
+  },
+  "BYOK tokens": {
+    "key": "ui_cf04ab64f122",
+    "en": "BYOK tokens",
+    "zh-CN": "自带密钥 token 用量"
+  },
   "Back to sign in": {
     "key": "ui_71fe31ccd37c",
     "en": "Back to sign in",
@@ -1544,11 +1154,6 @@
     "en": "Base salary",
     "zh-CN": "基本工资"
   },
-  "becomes an alias of the selected skill.": {
-    "key": "ui_b5afbf01d9ec",
-    "en": "becomes an alias of the selected skill.",
-    "zh-CN": "将成为所选技能的别名。"
-  },
   "Behavioral": {
     "key": "ui_bdff2b605a69",
     "en": "Behavioral",
@@ -1564,15 +1169,15 @@
     "en": "Board",
     "zh-CN": "招聘列表"
   },
-  "Board token": {
-    "key": "ui_4e0be3aa4f2a",
-    "en": "Board token",
-    "zh-CN": "招聘列表令牌"
-  },
   "Board URL for": {
     "key": "ui_9d54fb54c3c6",
     "en": "Board URL for",
     "zh-CN": "招聘列表网址："
+  },
+  "Board token": {
+    "key": "ui_4e0be3aa4f2a",
+    "en": "Board token",
+    "zh-CN": "招聘列表令牌"
   },
   "Board view": {
     "key": "ui_04b1c2e0045d",
@@ -1619,10 +1224,10 @@
     "en": "Building profile",
     "zh-CN": "正在构建个人档案"
   },
-  "Building your profile from saved evidence. You can follow progress in the build report.": {
-    "key": "ui_4ad8f699d65c",
-    "en": "Building your profile from saved evidence. You can follow progress in the build report.",
-    "zh-CN": "正在根据已保存的证据构建档案。您可以在构建报告中查看进度。"
+  "Building your profile from saved materials. Open the build report to see progress.": {
+    "key": "ui_7c764fcf6739",
+    "en": "Building your profile from saved materials. Open the build report to see progress.",
+    "zh-CN": "正在根据已保存的材料整理个人资料。打开构建报告就能查看进度。"
   },
   "Building your profile…": {
     "key": "ui_1a869f183f67",
@@ -1634,11 +1239,6 @@
     "en": "Building…",
     "zh-CN": "正在生成…"
   },
-  "bullets with added metrics": {
-    "key": "ui_05847ed0020e",
-    "en": "bullets with added metrics",
-    "zh-CN": "新增量化数据的要点数"
-  },
   "Bundle file": {
     "key": "ui_dbd21e471dd0",
     "en": "Bundle file",
@@ -1649,25 +1249,10 @@
     "en": "Bundled",
     "zh-CN": "内置"
   },
-  "BYOK estimated spend": {
-    "key": "ui_9cbf12e02687",
-    "en": "BYOK estimated spend",
-    "zh-CN": "自带密钥预计费用"
-  },
-  "BYOK only": {
-    "key": "ui_f4fcd871d62d",
-    "en": "BYOK only",
-    "zh-CN": "仅使用自带密钥"
-  },
-  "BYOK tokens": {
-    "key": "ui_cf04ab64f122",
-    "en": "BYOK tokens",
-    "zh-CN": "自带密钥 token 用量"
-  },
-  "BYOK use is estimated for visibility and never reduces your quota.": {
-    "key": "ui_4f039f80a9c3",
-    "en": "BYOK use is estimated for visibility and never reduces your quota.",
-    "zh-CN": "自带密钥（BYOK）的用量估算仅供查看，不会扣减你的配额。"
+  "CSV/JSON columns: title, company, url, location, jd_text, posted_at. A .txt file accepts one posting URL per line and runs in the background.": {
+    "key": "ui_3b516030535a",
+    "en": "CSV/JSON columns: title, company, url, location, jd_text, posted_at. A .txt file accepts one posting URL per line and runs in the background.",
+    "zh-CN": "CSV/JSON 支持以下字段：title、company、url、location、jd_text、posted_at。使用 .txt 文件时，每行填写一个职位链接，系统会在后台导入。"
   },
   "Cache read (USD / 1M)": {
     "key": "ui_3f754a693eaa",
@@ -1713,11 +1298,6 @@
     "key": "ui_a52fcbbc3364",
     "en": "Cards",
     "zh-CN": "卡片"
-  },
-  "Career assistant": {
-    "key": "ui_ff52fcf34ada",
-    "en": "Career assistant",
-    "zh-CN": "职业助手"
   },
   "Career Lab": {
     "key": "ui_f8b5715c9fc4",
@@ -1774,6 +1354,11 @@
     "en": "Career Lab sessions",
     "zh-CN": "职业实验室会话"
   },
+  "Career assistant": {
+    "key": "ui_ff52fcf34ada",
+    "en": "Career assistant",
+    "zh-CN": "职业助手"
+  },
   "Career site": {
     "key": "ui_6edda9fd8188",
     "en": "Career site",
@@ -1824,11 +1409,6 @@
     "en": "Change style",
     "zh-CN": "更换样式"
   },
-  "characters · Markdown": {
-    "key": "ui_37a236a77354",
-    "en": "characters · Markdown",
-    "zh-CN": "字符 · Markdown"
-  },
   "Cheap tier model": {
     "key": "ui_dcb5bbe7001e",
     "en": "Cheap tier model",
@@ -1869,15 +1449,15 @@
     "en": "Checked:",
     "zh-CN": "已检查："
   },
-  "Checking connection…": {
-    "key": "ui_de9fc337d599",
-    "en": "Checking connection…",
-    "zh-CN": "正在检查连接…"
-  },
   "Checking Google sign-in availability…": {
     "key": "ui_20845413e907",
     "en": "Checking Google sign-in availability…",
     "zh-CN": "正在检查 Google 登录可用性…"
+  },
+  "Checking connection…": {
+    "key": "ui_de9fc337d599",
+    "en": "Checking connection…",
+    "zh-CN": "正在检查连接…"
   },
   "Checking live board": {
     "key": "ui_71d1e48e5a85",
@@ -1929,15 +1509,15 @@
     "en": "Choose a job first",
     "zh-CN": "请先选择职位"
   },
+  "Choose a job you made a resume for. Practice answering questions, then see your scores and tips.": {
+    "key": "ui_bc913f151b6d",
+    "en": "Choose a job you made a resume for. Practice answering questions, then see your scores and tips.",
+    "zh-CN": "选一个已经定制过简历的职位。练习回答问题，然后查看评分和建议。"
+  },
   "Choose a member": {
     "key": "ui_c6aaa7202c40",
     "en": "Choose a member",
     "zh-CN": "选择成员"
-  },
-  "Choose a model for each tier. Save these changes together below.": {
-    "key": "ui_d43eee5a038a",
-    "en": "Choose a model for each tier. Save these changes together below.",
-    "zh-CN": "为每个层级选择模型，然后在下方统一保存更改。"
   },
   "Choose a new password": {
     "key": "ui_833b8512168f",
@@ -1948,11 +1528,6 @@
     "key": "ui_49c157b8154a",
     "en": "Choose a rehearsal to continue",
     "zh-CN": "选择要继续的面试练习"
-  },
-  "Choose a resume layout and page length. Template uploads apply immediately; save layout options together below.": {
-    "key": "ui_467a46a59bde",
-    "en": "Choose a resume layout and page length. Template uploads apply immediately; save layout options together below.",
-    "zh-CN": "选择简历版式和页数。上传模板后会立即生效；版式选项请在下方统一保存。"
   },
   "Choose a short name that will be easy to recognize in your history.": {
     "key": "ui_97be9d694271",
@@ -1994,10 +1569,20 @@
     "en": "Choose file",
     "zh-CN": "选择文件"
   },
-  "Choose how tailored resumes are reviewed, scored, and revised. Fast and Deep each have their own saved settings.": {
-    "key": "ui_2909bed69d64",
-    "en": "Choose how tailored resumes are reviewed, scored, and revised. Fast and Deep each have their own saved settings.",
-    "zh-CN": "设置定制简历的评审、评分和修改方式。快速评审与深度评审分别保存设置。"
+  "Choose how long to keep archived jobs. After that, cleanup can permanently delete jobs with no saved progress.": {
+    "key": "ui_178c13d5da81",
+    "en": "Choose how long to keep archived jobs. After that, cleanup can permanently delete jobs with no saved progress.",
+    "zh-CN": "设置归档职位保留多久。到期后，清理时可能会永久删除没有保存进展的职位。"
+  },
+  "Choose how the app checks, scores, and revises your resume. Fast and Deep reviews save their settings separately.": {
+    "key": "ui_0f7f780eb279",
+    "en": "Choose how the app checks, scores, and revises your resume. Fast and Deep reviews save their settings separately.",
+    "zh-CN": "选择应用怎么检查、打分和修改简历。快速评审和深度评审各自保存设置。"
+  },
+  "Choose how your resume looks and how many pages it can use. Uploads take effect right away. Save layout changes below.": {
+    "key": "ui_108b8870e226",
+    "en": "Choose how your resume looks and how many pages it can use. Uploads take effect right away. Save layout changes below.",
+    "zh-CN": "选择简历的样式和页数。上传模板后会立即生效，版式改动需要在下方保存。"
   },
   "Choose jobs that have passed approval, including tailored or rendered jobs. All jobs start selected.": {
     "key": "ui_ff68713e36d5",
@@ -2014,20 +1599,25 @@
     "en": "Choose repository branches",
     "zh-CN": "选择仓库分支"
   },
-  "Choose the hiring platform, verify the live board, then add it to discovery.": {
-    "key": "ui_4034d9b4230c",
-    "en": "Choose the hiring platform, verify the live board, then add it to discovery.",
-    "zh-CN": "选择招聘平台，验证招聘列表后，将其添加为职位来源。"
+  "Choose the hiring platform and check the job page. Then save it as a source.": {
+    "key": "ui_7487b5657d65",
+    "en": "Choose the hiring platform and check the job page. Then save it as a source.",
+    "zh-CN": "选择招聘平台，检查职位页面，再把它保存为来源。"
   },
-  "Choose the roles and work preferences used to find and filter jobs.": {
-    "key": "ui_fbc41f7563ae",
-    "en": "Choose the roles and work preferences used to find and filter jobs.",
-    "zh-CN": "设置用于发现和筛选职位的目标岗位与工作偏好。"
+  "Choose when to hide old jobs and when to delete them for good.": {
+    "key": "ui_cfd7308ac1b2",
+    "en": "Choose when to hide old jobs and when to delete them for good.",
+    "zh-CN": "设置旧职位什么时候归档，什么时候永久删除。"
   },
   "Choose where and how you want to work.": {
     "key": "ui_5ae0f4d784f1",
     "en": "Choose where and how you want to work.",
     "zh-CN": "选择期望的工作地点和工作方式。"
+  },
+  "Choose where to look for new jobs. Changes save right away. Get jobs when you're ready.": {
+    "key": "ui_266b9d3757cd",
+    "en": "Choose where to look for new jobs. Changes save right away. Get jobs when you're ready.",
+    "zh-CN": "选择去哪里找新职位。改动会立即保存。准备好后就可以获取职位。"
   },
   "Choose which approved jobs to process. All jobs start selected.": {
     "key": "ui_7dac70c32cd3",
@@ -2048,11 +1638,6 @@
     "key": "ui_83b12c2216ef",
     "en": "Clear",
     "zh-CN": "清除"
-  },
-  "Clear {{v0}}": {
-    "key": "ui_ada4add9f427",
-    "en": "Clear {{v0}}",
-    "zh-CN": "清除 {{v0}}"
   },
   "Clear a filter or include covered skills to restore results.": {
     "key": "ui_83d32ffd09ae",
@@ -2094,6 +1679,11 @@
     "en": "Clear this workspace's data. Configuration, API keys, and sources are kept until you reset them explicitly. Hand-written profile overrides are always kept.",
     "zh-CN": "清除工作区数据。配置、API 密钥和来源需单独重置；手动填写的个人资料覆盖项始终保留。"
   },
+  "Clear {{v0}}": {
+    "key": "ui_ada4add9f427",
+    "en": "Clear {{v0}}",
+    "zh-CN": "清除 {{v0}}"
+  },
   "Cleared on save": {
     "key": "ui_09b8b61b2890",
     "en": "Cleared on save",
@@ -2124,11 +1714,6 @@
     "en": "Closing date",
     "zh-CN": "截止日期"
   },
-  "Coaching · {{v0}}": {
-    "key": "ui_0faa8c9a2210",
-    "en": "Coaching · {{v0}}",
-    "zh-CN": "辅导 · {{v0}}"
-  },
   "Coaching impact": {
     "key": "ui_40e1ba865afb",
     "en": "Coaching impact",
@@ -2139,10 +1724,20 @@
     "en": "Coaching thread",
     "zh-CN": "辅导对话"
   },
+  "Coaching · {{v0}}": {
+    "key": "ui_0faa8c9a2210",
+    "en": "Coaching · {{v0}}",
+    "zh-CN": "辅导 · {{v0}}"
+  },
   "Code block": {
     "key": "ui_7545380a2996",
     "en": "Code block",
     "zh-CN": "代码块"
+  },
+  "CodeSignal": {
+    "key": "ui_ec10ad725138",
+    "en": "CodeSignal",
+    "zh-CN": "CodeSignal"
   },
   "CoderPad": {
     "key": "ui_be41920e9bdd",
@@ -2153,11 +1748,6 @@
     "key": "ui_f471033bf58e",
     "en": "Codes expire automatically and cannot be reused after registration.",
     "zh-CN": "验证码会自动过期，注册后无法重复使用。"
-  },
-  "CodeSignal": {
-    "key": "ui_ec10ad725138",
-    "en": "CodeSignal",
-    "zh-CN": "CodeSignal"
   },
   "Coding time preference": {
     "key": "ui_d29920ba78de",
@@ -2178,11 +1768,6 @@
     "key": "ui_5d0120b774d4",
     "en": "Collecting every pipeline page…",
     "zh-CN": "正在收集每一页职位列表…"
-  },
-  "Combining reviews saves time and cost. Turn this off to run each advisory reviewer separately.": {
-    "key": "ui_e6039c2b1728",
-    "en": "Combining reviews saves time and cost. Turn this off to run each advisory reviewer separately.",
-    "zh-CN": "合并评审可减少耗时和费用；关闭后，各项评审将分别运行。"
   },
   "Committed only": {
     "key": "ui_6e42abce3d4f",
@@ -2419,30 +2004,30 @@
     "en": "Conflicts",
     "zh-CN": "冲突"
   },
-  "Connect a job source": {
-    "key": "ui_87ef61623222",
-    "en": "Connect a job source",
-    "zh-CN": "连接职位来源"
-  },
   "Connect Gmail": {
     "key": "ui_aec1100fb18b",
     "en": "Connect Gmail",
     "zh-CN": "连接 Gmail"
   },
-  "Connect mailboxes for application tracking, and choose where to receive workspace updates.": {
-    "key": "ui_87f543e23a55",
-    "en": "Connect mailboxes for application tracking, and choose where to receive workspace updates.",
-    "zh-CN": "连接用于跟踪申请的邮箱，并选择接收工作区动态的邮箱。"
+  "Connect a job source": {
+    "key": "ui_87ef61623222",
+    "en": "Connect a job source",
+    "zh-CN": "连接职位来源"
+  },
+  "Connect an AI provider, then pick a model for each price tier.": {
+    "key": "ui_14a79c694f12",
+    "en": "Connect an AI provider, then pick a model for each price tier.",
+    "zh-CN": "先连接 AI 服务商，再为每个价位选一个模型。"
+  },
+  "Connect an inbox to track applications. Choose the address for your update emails.": {
+    "key": "ui_30cf8ccfe661",
+    "en": "Connect an inbox to track applications. Choose the address for your update emails.",
+    "zh-CN": "连接邮箱来跟踪申请。你也可以选择用哪个地址收更新邮件。"
   },
   "Connect model providers": {
     "key": "ui_62ad7274de08",
     "en": "Connect model providers",
     "zh-CN": "连接模型服务商"
-  },
-  "Connect your AI providers, then choose the models used by each tier.": {
-    "key": "ui_915dba66780c",
-    "en": "Connect your AI providers, then choose the models used by each tier.",
-    "zh-CN": "连接 AI 服务商，然后选择各层级使用的模型。"
   },
   "Connection type": {
     "key": "ui_a2cfeb2898b2",
@@ -2499,15 +2084,15 @@
     "en": "Conversation only. Add references in the context panel.",
     "zh-CN": "仅使用对话内容。可在参考资料面板中添加资料。"
   },
+  "Copied application prompts and settings exports include these answers. Save only what you want to share with your application assistant.": {
+    "key": "ui_8a8b42a65d0b",
+    "en": "Copied application prompts and settings exports include these answers. Save only what you want to share with your application assistant.",
+    "zh-CN": "复制申请提示词和导出设置时，都会带上这些答案。只保存你愿意和申请助手分享的信息。"
+  },
   "Copy": {
     "key": "ui_e21f935f11d7",
     "en": "Copy",
     "zh-CN": "复制"
-  },
-  "Copy {{v0}}": {
-    "key": "ui_3f3ebff426db",
-    "en": "Copy {{v0}}",
-    "zh-CN": "复制{{v0}}"
   },
   "Copy application prompt": {
     "key": "ui_7f98c985ee1a",
@@ -2539,6 +2124,11 @@
     "en": "Copy this token now",
     "zh-CN": "立即复制此令牌"
   },
+  "Copy {{v0}}": {
+    "key": "ui_3f3ebff426db",
+    "en": "Copy {{v0}}",
+    "zh-CN": "复制{{v0}}"
+  },
   "Corroborated": {
     "key": "ui_ac2b4981e655",
     "en": "Corroborated",
@@ -2564,6 +2154,11 @@
     "en": "Could not check Gmail. Try again; your connection may still be active.",
     "zh-CN": "暂时无法确认 Gmail 的连接状态，请重试。现有连接可能仍然有效。"
   },
+  "Could not check this source": {
+    "key": "ui_1fcd45e7ab8c",
+    "en": "Could not check this source",
+    "zh-CN": "无法检查这个职位来源"
+  },
   "Could not delete the selected items.": {
     "key": "ui_e59e18662b7b",
     "en": "Could not delete the selected items.",
@@ -2584,6 +2179,11 @@
     "en": "Could not end the session",
     "zh-CN": "无法结束该会话"
   },
+  "Could not load Gmail client settings.": {
+    "key": "ui_cbfcf6c882ff",
+    "en": "Could not load Gmail client settings.",
+    "zh-CN": "无法加载 Gmail 客户端设置。"
+  },
   "Could not load application prompt. Please try again.": {
     "key": "ui_2c5ddd01ef74",
     "en": "Could not load application prompt. Please try again.",
@@ -2593,11 +2193,6 @@
     "key": "ui_a0eaafb5e9a2",
     "en": "Could not load branches. Check repository access and try again.",
     "zh-CN": "无法加载分支。请检查仓库访问权限后重试。"
-  },
-  "Could not load Gmail client settings.": {
-    "key": "ui_cbfcf6c882ff",
-    "en": "Could not load Gmail client settings.",
-    "zh-CN": "无法加载 Gmail 客户端设置。"
   },
   "Could not load interview options": {
     "key": "ui_cdccdc9b4eb1",
@@ -2659,11 +2254,6 @@
     "en": "Could not stop the response. Please try again.",
     "zh-CN": "无法停止回复，请重试。"
   },
-  "Could not verify this source": {
-    "key": "ui_078d847d432f",
-    "en": "Could not verify this source",
-    "zh-CN": "无法验证此来源"
-  },
   "Could not verify your session": {
     "key": "ui_1f67fe48ccf7",
     "en": "Could not verify your session",
@@ -2673,11 +2263,6 @@
     "key": "ui_252990d0a774",
     "en": "Couldn't cancel run: {{v0}}",
     "zh-CN": "无法取消任务：{{v0}}"
-  },
-  "Couldn’t connect Gmail. The sign-in didn’t complete. Please try again.": {
-    "key": "ui_0767d878d184",
-    "en": "Couldn’t connect Gmail. The sign-in didn’t complete. Please try again.",
-    "zh-CN": "无法连接 Gmail。登录未完成，请重试。"
   },
   "Couldn't load saved advice.": {
     "key": "ui_f4f7259a32b2",
@@ -2693,6 +2278,11 @@
     "key": "ui_4bc274ab73cb",
     "en": "Couldn't start taxonomy",
     "zh-CN": "无法启动技能分类"
+  },
+  "Couldn’t connect Gmail. The sign-in didn’t complete. Please try again.": {
+    "key": "ui_0767d878d184",
+    "en": "Couldn’t connect Gmail. The sign-in didn’t complete. Please try again.",
+    "zh-CN": "无法连接 Gmail。登录未完成，请重试。"
   },
   "Country": {
     "key": "ui_701d021d08c5",
@@ -2723,11 +2313,6 @@
     "key": "ui_daec6c566ea3",
     "en": "Counts compare the profile immediately before and after this session.",
     "zh-CN": "这些数字反映本次会话前后个人资料的变化。"
-  },
-  "cover letter": {
-    "key": "ui_ec8b778e04b2",
-    "en": "cover letter",
-    "zh-CN": "求职信"
   },
   "Cover letter": {
     "key": "ui_d9adba2207cb",
@@ -2764,15 +2349,15 @@
     "en": "Cover-letter generation",
     "zh-CN": "求职信生成"
   },
-  "Cover-letter generation complete: {{v0}} created.": {
-    "key": "ui_ed558637169a",
-    "en": "Cover-letter generation complete: {{v0}} created.",
-    "zh-CN": "求职信生成完成：已创建 {{v0}}。"
-  },
   "Cover-letter generation complete.": {
     "key": "ui_8768bb64c406",
     "en": "Cover-letter generation complete.",
     "zh-CN": "求职信生成完成。"
+  },
+  "Cover-letter generation complete: {{v0}} created.": {
+    "key": "ui_ed558637169a",
+    "en": "Cover-letter generation complete: {{v0}} created.",
+    "zh-CN": "求职信生成完成：已创建 {{v0}}。"
   },
   "Cover-letter revision": {
     "key": "ui_9a4f2785a99c",
@@ -2783,11 +2368,6 @@
     "key": "ui_f862b76483c2",
     "en": "Cover-letter revision in progress",
     "zh-CN": "求职信修改进行中"
-  },
-  "covered": {
-    "key": "ui_2d3c822d9399",
-    "en": "covered",
-    "zh-CN": "已覆盖"
   },
   "Covered": {
     "key": "ui_da69bf500ed8",
@@ -2803,6 +2383,16 @@
     "key": "ui_f9f5074fc20c",
     "en": "Crawl limits",
     "zh-CN": "抓取限制"
+  },
+  "Create Career Lab session": {
+    "key": "ui_c9269e646b9e",
+    "en": "Create Career Lab session",
+    "zh-CN": "创建职业实验室会话"
+  },
+  "Create Scout session": {
+    "key": "ui_3f22eebf7468",
+    "en": "Create Scout session",
+    "zh-CN": "创建职位探索助手会话"
   },
   "Create a new resume version.": {
     "key": "ui_96484eb188e2",
@@ -2829,11 +2419,6 @@
     "en": "Create another invite",
     "zh-CN": "创建另一个邀请"
   },
-  "Create Career Lab session": {
-    "key": "ui_c9269e646b9e",
-    "en": "Create Career Lab session",
-    "zh-CN": "创建职业实验室会话"
-  },
   "Create future rate version": {
     "key": "ui_745aeb7258fe",
     "en": "Create future rate version",
@@ -2848,11 +2433,6 @@
     "key": "ui_9f395b8f6e6b",
     "en": "Create invite",
     "zh-CN": "创建邀请"
-  },
-  "Create Scout session": {
-    "key": "ui_3f22eebf7468",
-    "en": "Create Scout session",
-    "zh-CN": "创建职位探索助手会话"
   },
   "Create tier": {
     "key": "ui_34f92c52a6f6",
@@ -2878,11 +2458,6 @@
     "key": "ui_2a6b24ad2872",
     "en": "Credits",
     "zh-CN": "余额"
-  },
-  "CSV/JSON columns: title, company, url, location, jd_text, posted_at. A .txt file accepts one posting URL per line and runs in the background.": {
-    "key": "ui_3b516030535a",
-    "en": "CSV/JSON columns: title, company, url, location, jd_text, posted_at. A .txt file accepts one posting URL per line and runs in the background.",
-    "zh-CN": "CSV/JSON 支持以下字段：title、company、url、location、jd_text、posted_at。使用 .txt 文件时，每行填写一个职位链接，系统会在后台导入。"
   },
   "Currency": {
     "key": "ui_3ac1a9ec4fa7",
@@ -2924,15 +2499,15 @@
     "en": "Custom",
     "zh-CN": "自定义"
   },
-  "Custom events are excluded from stage flow and cycle time.": {
-    "key": "ui_c7a05c3bcef7",
-    "en": "Custom events are excluded from stage flow and cycle time.",
-    "zh-CN": "自定义事件不计入阶段流转和周期统计。"
-  },
   "Custom Gmail OAuth client (optional)": {
     "key": "ui_3c8600808ce4",
     "en": "Custom Gmail OAuth client (optional)",
     "zh-CN": "自定义 Gmail OAuth 客户端（可选）"
+  },
+  "Custom events are excluded from stage flow and cycle time.": {
+    "key": "ui_c7a05c3bcef7",
+    "en": "Custom events are excluded from stage flow and cycle time.",
+    "zh-CN": "自定义事件不计入阶段流转和周期统计。"
   },
   "Custom resume templates": {
     "key": "ui_7d0254ca2a00",
@@ -2994,6 +2569,11 @@
     "en": "Date is required for this stage.",
     "zh-CN": "此阶段必须填写日期。"
   },
+  "Days to keep archived jobs": {
+    "key": "ui_3cf3d072a8d6",
+    "en": "Days to keep archived jobs",
+    "zh-CN": "归档职位保留天数"
+  },
   "Deep": {
     "key": "ui_c54e3625467b",
     "en": "Deep",
@@ -3034,26 +2614,6 @@
     "en": "Delete",
     "zh-CN": "删除"
   },
-  "Delete {{v0}}": {
-    "key": "ui_cd822e072981",
-    "en": "Delete {{v0}}",
-    "zh-CN": "删除{{v0}}"
-  },
-  "Delete {{v0}} template": {
-    "key": "ui_62581a45a0b8",
-    "en": "Delete {{v0}} template",
-    "zh-CN": "删除 {{v0}} 模板"
-  },
-  "Delete {{v0}}?": {
-    "key": "ui_a19801bb38d7",
-    "en": "Delete {{v0}}?",
-    "zh-CN": "删除{{v0}}？"
-  },
-  "Delete archived after (days)": {
-    "key": "ui_487d265f1157",
-    "en": "Delete archived after (days)",
-    "zh-CN": "归档后自动删除（天数）"
-  },
   "Delete category {{v0}}": {
     "key": "ui_8c974afbded3",
     "en": "Delete category {{v0}}",
@@ -3093,6 +2653,21 @@
     "key": "ui_7104ced7a37b",
     "en": "Delete this timeline event?",
     "zh-CN": "删除此时间线事件？"
+  },
+  "Delete {{v0}}": {
+    "key": "ui_cd822e072981",
+    "en": "Delete {{v0}}",
+    "zh-CN": "删除{{v0}}"
+  },
+  "Delete {{v0}} template": {
+    "key": "ui_62581a45a0b8",
+    "en": "Delete {{v0}} template",
+    "zh-CN": "删除 {{v0}} 模板"
+  },
+  "Delete {{v0}}?": {
+    "key": "ui_a19801bb38d7",
+    "en": "Delete {{v0}}?",
+    "zh-CN": "删除{{v0}}？"
   },
   "Deleted {{v0}} cover letter{{v1}}": {
     "key": "ui_dd413afdab54",
@@ -3174,11 +2749,6 @@
     "en": "Discard",
     "zh-CN": "放弃"
   },
-  "Discard {{v0}}": {
-    "key": "ui_3f33abd96855",
-    "en": "Discard {{v0}}",
-    "zh-CN": "排除 {{v0}}"
-  },
   "Discard and leave": {
     "key": "ui_07e5b9156de3",
     "en": "Discard and leave",
@@ -3199,6 +2769,11 @@
     "en": "Discard unsaved changes?",
     "zh-CN": "放弃未保存的更改？"
   },
+  "Discard {{v0}}": {
+    "key": "ui_3f33abd96855",
+    "en": "Discard {{v0}}",
+    "zh-CN": "排除 {{v0}}"
+  },
   "Discarded non-skills": {
     "key": "ui_54ba420121a0",
     "en": "Discarded non-skills",
@@ -3214,11 +2789,6 @@
     "en": "Discover",
     "zh-CN": "发现"
   },
-  "discovered ·": {
-    "key": "ui_424f57e9f061",
-    "en": "discovered ·",
-    "zh-CN": "已发现 ·"
-  },
   "Discovery": {
     "key": "ui_80fc40213320",
     "en": "Discovery",
@@ -3228,16 +2798,6 @@
     "key": "ui_74ab3466d715",
     "en": "Discovery & service access",
     "zh-CN": "职位发现与服务访问"
-  },
-  "Discovery goal": {
-    "key": "ui_6920b3df3868",
-    "en": "Discovery goal",
-    "zh-CN": "职位探索目标"
-  },
-  "Discovery request": {
-    "key": "ui_63da0015d66b",
-    "en": "Discovery request",
-    "zh-CN": "职位探索请求"
   },
   "Discovery Scout": {
     "key": "ui_78c1c39ea0b4",
@@ -3254,15 +2814,25 @@
     "en": "Discovery Scout sessions",
     "zh-CN": "职位探索助手会话"
   },
-  "Dismiss {{v0}}": {
-    "key": "ui_277f0be349a7",
-    "en": "Dismiss {{v0}}",
-    "zh-CN": "忽略 {{v0}}"
+  "Discovery goal": {
+    "key": "ui_6920b3df3868",
+    "en": "Discovery goal",
+    "zh-CN": "职位探索目标"
+  },
+  "Discovery request": {
+    "key": "ui_63da0015d66b",
+    "en": "Discovery request",
+    "zh-CN": "职位探索请求"
   },
   "Dismiss revision error": {
     "key": "ui_4c2525f732f2",
     "en": "Dismiss revision error",
     "zh-CN": "关闭修订错误提示"
+  },
+  "Dismiss {{v0}}": {
+    "key": "ui_277f0be349a7",
+    "en": "Dismiss {{v0}}",
+    "zh-CN": "忽略 {{v0}}"
   },
   "Dismissed": {
     "key": "ui_9d74727714db",
@@ -3344,25 +2914,25 @@
     "en": "Download",
     "zh-CN": "下载"
   },
-  "Download {{v0}}": {
-    "key": "ui_ac3a0cac247d",
-    "en": "Download {{v0}}",
-    "zh-CN": "下载 {{v0}}"
-  },
   "Download failed": {
     "key": "ui_eae34ccbc443",
     "en": "Download failed",
     "zh-CN": "下载失败"
+  },
+  "Download {{v0}}": {
+    "key": "ui_ac3a0cac247d",
+    "en": "Download {{v0}}",
+    "zh-CN": "下载 {{v0}}"
   },
   "Draft": {
     "key": "ui_ebf12ef47cf5",
     "en": "Draft",
     "zh-CN": "草稿"
   },
-  "Draft application answers, outreach, or negotiation notes for this role.": {
-    "key": "ui_935891a3746f",
-    "en": "Draft application answers, outreach, or negotiation notes for this role.",
-    "zh-CN": "为此职位起草申请答案、联系邮件或薪酬谈判笔记。"
+  "Draft answers for this job, write a message, or plan what to say when you negotiate.": {
+    "key": "ui_8c1015e5f33c",
+    "en": "Draft answers for this job, write a message, or plan what to say when you negotiate.",
+    "zh-CN": "为这个职位起草申请答案、写一封联系邮件，或准备谈判时要说的话。"
   },
   "Draft content": {
     "key": "ui_d411fa831ea2",
@@ -3373,11 +2943,6 @@
     "key": "ui_ee53bb6c66d2",
     "en": "Draft email",
     "zh-CN": "起草邮件"
-  },
-  "Draft one from your profile facts and this job description. You can revise it afterwards.": {
-    "key": "ui_136825892562",
-    "en": "Draft one from your profile facts and this job description. You can revise it afterwards.",
-    "zh-CN": "根据你的真实经历和这份职位描述生成草稿，之后可以继续修改。"
   },
   "Draft only. This feature never sends messages. Verify every person's current role before use.": {
     "key": "ui_28eec1893a07",
@@ -3399,25 +2964,20 @@
     "en": "Drafting now",
     "zh-CN": "正在起草"
   },
-  "Drop a document here. Accepted formats: PDF, DOCX, TXT, or Markdown. Maximum size: 15 MB.": {
-    "key": "ui_79bfb5e08052",
-    "en": "Drop a document here. Accepted formats: PDF, DOCX, TXT, or Markdown. Maximum size: 15 MB.",
-    "zh-CN": "将文档拖放到此处。支持 PDF、DOCX、TXT 或 Markdown。最大 15 MB。"
-  },
   "Drop PDF, Word, Markdown, or text files here.": {
     "key": "ui_8f7578dd0d38",
     "en": "Drop PDF, Word, Markdown, or text files here.",
     "zh-CN": "将 PDF、Word、Markdown 或文本文件拖到这里。"
   },
+  "Drop a document here. Accepted formats: PDF, DOCX, TXT, or Markdown. Maximum size: 15 MB.": {
+    "key": "ui_79bfb5e08052",
+    "en": "Drop a document here. Accepted formats: PDF, DOCX, TXT, or Markdown. Maximum size: 15 MB.",
+    "zh-CN": "将文档拖放到此处。支持 PDF、DOCX、TXT 或 Markdown。最大 15 MB。"
+  },
   "Dropped claims": {
     "key": "ui_a12ffea3766d",
     "en": "Dropped claims",
     "zh-CN": "被剔除的表述"
-  },
-  "duplicates ·": {
-    "key": "ui_353d65ed5ec1",
-    "en": "duplicates ·",
-    "zh-CN": "重复 ·"
   },
   "Durable credits": {
     "key": "ui_c20037a412c5",
@@ -3428,51 +2988,6 @@
     "key": "ui_279a3e5e0fcb",
     "en": "Duration (minutes)",
     "zh-CN": "时长（分钟）"
-  },
-  "e.g. 15.00": {
-    "key": "ui_d42ebe692b9d",
-    "en": "e.g. 15.00",
-    "zh-CN": "例如 15.00"
-  },
-  "e.g. 25.00": {
-    "key": "ui_65c84bb0c298",
-    "en": "e.g. 25.00",
-    "zh-CN": "例如 25.00"
-  },
-  "e.g. 3 years, confirmed 2026-10-23": {
-    "key": "ui_d436e8456c3f",
-    "en": "e.g. 3 years, confirmed 2026-10-23",
-    "zh-CN": "例如：3 年，确认于 2026-10-23"
-  },
-  "e.g. 3.00": {
-    "key": "ui_dbfb507595d8",
-    "en": "e.g. 3.00",
-    "zh-CN": "例如 3.00"
-  },
-  "e.g. Full Stack — preferred and strongest domain": {
-    "key": "ui_62c6304e5400",
-    "en": "e.g. Full Stack — preferred and strongest domain",
-    "zh-CN": "例如：全栈——最偏好且最擅长的领域"
-  },
-  "e.g. I generally enjoy spending 80% of my time coding": {
-    "key": "ui_4b9ca7981c9a",
-    "en": "e.g. I generally enjoy spending 80% of my time coding",
-    "zh-CN": "例如：通常希望将 80% 的工作时间用于编程"
-  },
-  "e.g. No; terminated for cause; layoff, restructuring or downsizing": {
-    "key": "ui_25a128ff1f23",
-    "en": "e.g. No; terminated for cause; layoff, restructuring or downsizing",
-    "zh-CN": "例如：无；因故被解雇；因裁员、重组或缩编离职"
-  },
-  "e.g. Team": {
-    "key": "ui_5a7033f4eee6",
-    "en": "e.g. Team",
-    "zh-CN": "例如：Team"
-  },
-  "e.g. USD 120,000–140,000 base per year; negotiable": {
-    "key": "ui_3f7dac42bf21",
-    "en": "e.g. USD 120,000–140,000 base per year; negotiable",
-    "zh-CN": "例如：基本年薪 120,000–140,000 美元，可协商"
   },
   "Each entry should cover different types of contribution, such as scope, impact, or technique.": {
     "key": "ui_edbf2a4d21d0",
@@ -3499,11 +3014,6 @@
     "en": "Edit",
     "zh-CN": "编辑"
   },
-  "Edit {{v0}}": {
-    "key": "ui_f1be7e63b84c",
-    "en": "Edit {{v0}}",
-    "zh-CN": "编辑 {{v0}}"
-  },
   "Edit application profile": {
     "key": "ui_eca7f4158ec5",
     "en": "Edit application profile",
@@ -3528,6 +3038,11 @@
     "key": "ui_54303c034fe2",
     "en": "Edit or relearn",
     "zh-CN": "编辑或重新学习"
+  },
+  "Edit {{v0}}": {
+    "key": "ui_f1be7e63b84c",
+    "en": "Edit {{v0}}",
+    "zh-CN": "编辑 {{v0}}"
   },
   "Education details not in your resume": {
     "key": "ui_8ba7badbabc8",
@@ -3624,15 +3139,15 @@
     "en": "Employer relationships",
     "zh-CN": "与雇主员工的关系"
   },
-  "Employer-specific answers": {
-    "key": "ui_ad6523f6d5e4",
-    "en": "Employer-specific answers",
-    "zh-CN": "针对特定雇主的回答"
-  },
   "Employer, role/requisition, exact answer, and confirmation date; include rolling application windows or role-specific start dates": {
     "key": "ui_d396866c2529",
     "en": "Employer, role/requisition, exact answer, and confirmation date; include rolling application windows or role-specific start dates",
     "zh-CN": "填写雇主、职位／招聘编号、确切回答和确认日期，以及滚动申请时间范围或该职位的入职日期"
+  },
+  "Employer-specific answers": {
+    "key": "ui_ad6523f6d5e4",
+    "en": "Employer-specific answers",
+    "zh-CN": "针对特定雇主的回答"
   },
   "Employment history": {
     "key": "ui_2a07354779a5",
@@ -3649,15 +3164,15 @@
     "en": "Enable",
     "zh-CN": "启用"
   },
-  "Enable {{v0}}": {
-    "key": "ui_e24182f2c94c",
-    "en": "Enable {{v0}}",
-    "zh-CN": "启用 {{v0}}"
-  },
   "Enable only when the provider charges them.": {
     "key": "ui_0b510b0951e5",
     "en": "Enable only when the provider charges them.",
     "zh-CN": "仅在服务商收取这些费用时启用。"
+  },
+  "Enable {{v0}}": {
+    "key": "ui_e24182f2c94c",
+    "en": "Enable {{v0}}",
+    "zh-CN": "启用 {{v0}}"
   },
   "End interview": {
     "key": "ui_5d68c2e0701d",
@@ -3673,11 +3188,6 @@
     "key": "ui_f4573735f755",
     "en": "End the interview now?",
     "zh-CN": "现在结束面试？"
-  },
-  "End the loop when a round scores below the best so far. This preserves the remaining rounds.": {
-    "key": "ui_e9eb10ad6ed6",
-    "en": "End the loop when a round scores below the best so far. This preserves the remaining rounds.",
-    "zh-CN": "某轮得分低于之前的最高分时，停止继续修改，保留剩余轮次。"
   },
   "End this Career Lab session?": {
     "key": "ui_5065790ee52a",
@@ -3699,15 +3209,15 @@
     "en": "English application prompt",
     "zh-CN": "英文申请提示词"
   },
-  "Enter a complete http(s) URL.": {
-    "key": "ui_bfb2fb3e5468",
-    "en": "Enter a complete http(s) URL.",
-    "zh-CN": "请输入完整的 http(s) 网址。"
-  },
   "Enter a complete HTTP(S) URL.": {
     "key": "ui_7f3b503a7fdd",
     "en": "Enter a complete HTTP(S) URL.",
     "zh-CN": "请输入完整的 HTTP(S) 网址。"
+  },
+  "Enter a complete http(s) URL.": {
+    "key": "ui_bfb2fb3e5468",
+    "en": "Enter a complete http(s) URL.",
+    "zh-CN": "请输入完整的 http(s) 网址。"
   },
   "Enter a non-negative annual salary.": {
     "key": "ui_1ab750fda426",
@@ -3733,11 +3243,6 @@
     "key": "ui_456f31eda2cf",
     "en": "Enter the code sent to {{v0}}. This signs out every other device.",
     "zh-CN": "请输入发送至 {{v0}} 的验证码。其他设备上的登录会立即失效。"
-  },
-  "Enter the public origin only. Provider-specific API paths are added by the server.": {
-    "key": "ui_e52e1c854ee3",
-    "en": "Enter the public origin only. Provider-specific API paths are added by the server.",
-    "zh-CN": "只需填写公开的基础地址（协议和域名，可含端口）。服务商的 API 路径由服务器补全。"
   },
   "Enter the six-digit code. It expires in 15 minutes.": {
     "key": "ui_c64c26f09a06",
@@ -3894,11 +3399,6 @@
     "en": "Experience used and why",
     "zh-CN": "选用了哪些经历，为什么"
   },
-  "experiences,": {
-    "key": "ui_da264f4f26a1",
-    "en": "experiences,",
-    "zh-CN": "经历，"
-  },
   "Experimental: rank requirements and freeze the work and project evidence used by the writer.": {
     "key": "ui_f84e26f2a815",
     "en": "Experimental: rank requirements and freeze the work and project evidence used by the writer.",
@@ -3959,11 +3459,6 @@
     "en": "Export settings",
     "zh-CN": "导出设置"
   },
-  "Export your settings, preview an import, or reset an individual section.": {
-    "key": "ui_130c5eed0316",
-    "en": "Export your settings, preview an import, or reset an individual section.",
-    "zh-CN": "导出设置、预览导入内容，或重置单个分区。"
-  },
   "Export-control citizenship / dual citizenship": {
     "key": "ui_df3b19be957f",
     "en": "Export-control citizenship / dual citizenship",
@@ -4008,11 +3503,6 @@
     "key": "ui_6eece8a7f21e",
     "en": "Fact-lock passed",
     "zh-CN": "简历真实性校验已通过"
-  },
-  "failed": {
-    "key": "ui_5d28a90f4498",
-    "en": "failed",
-    "zh-CN": "失败"
   },
   "Failed": {
     "key": "ui_031a8f0f659d",
@@ -4109,11 +3599,6 @@
     "en": "Filtered",
     "zh-CN": "已筛选"
   },
-  "filtered ·": {
-    "key": "ui_4ce9dd0701c5",
-    "en": "filtered ·",
-    "zh-CN": "已筛选 ·"
-  },
   "Filtered jobs": {
     "key": "ui_51e0d4456793",
     "en": "Filtered jobs",
@@ -4128,11 +3613,6 @@
     "key": "ui_9baea05d3880",
     "en": "Filtered out during discovery",
     "zh-CN": "发现阶段已过滤"
-  },
-  "Filtered out:": {
-    "key": "ui_761484966d8b",
-    "en": "Filtered out:",
-    "zh-CN": "已过滤："
   },
   "Find a job": {
     "key": "ui_3030757b94f1",
@@ -4159,11 +3639,6 @@
     "en": "Finish this coaching session?",
     "zh-CN": "结束本次辅导会话？"
   },
-  "fit": {
-    "key": "ui_da4270e3735a",
-    "en": "fit",
-    "zh-CN": "匹配度"
-  },
   "Fit": {
     "key": "ui_9f872ed43d00",
     "en": "Fit",
@@ -4183,16 +3658,6 @@
     "key": "ui_c6a9442a89c8",
     "en": "Fit resume to one page",
     "zh-CN": "将简历压缩为一页"
-  },
-  "fit score {{v0}}": {
-    "key": "ui_a1e82d12b06a",
-    "en": "fit score {{v0}}",
-    "zh-CN": "匹配分数 {{v0}}"
-  },
-  "fit score {{v0}} of 100": {
-    "key": "ui_7feb811a7306",
-    "en": "fit score {{v0}} of 100",
-    "zh-CN": "匹配分数 {{v0}}/100"
   },
   "Fit threshold": {
     "key": "ui_5e0e41110cc7",
@@ -4214,11 +3679,6 @@
     "en": "Follow-up",
     "zh-CN": "跟进"
   },
-  "for {{v0}}": {
-    "key": "ui_a83984e7fc09",
-    "en": "for {{v0}}",
-    "zh-CN": "适用于 {{v0}}"
-  },
   "For example: draft an answer to their “why this team” question.": {
     "key": "ui_6494a4ee86f2",
     "en": "For example: draft an answer to their “why this team” question.",
@@ -4233,16 +3693,6 @@
     "key": "ui_c266f5436e9f",
     "en": "Friends / relatives employed by each employer",
     "zh-CN": "在各雇主任职的朋友／亲属"
-  },
-  "from cover letter #": {
-    "key": "ui_97851b1dd425",
-    "en": "from cover letter #",
-    "zh-CN": "来自求职信 #"
-  },
-  "fulfilled": {
-    "key": "ui_6030ced8c6f5",
-    "en": "fulfilled",
-    "zh-CN": "已完成"
   },
   "Fulfilled": {
     "key": "ui_b7c6220ada3d",
@@ -4279,19 +3729,9 @@
     "en": "Future emails with an authenticated employer, an exact requisition, and a clear rejection can move a Submitted application to Rejected. Each change appears on the application timeline.",
     "zh-CN": "开启后，来自已验证雇主的邮件若包含准确的招聘职位编号并明确拒绝，系统可将已提交的申请更新为已拒绝。每次更新都会记录在申请时间线中。"
   },
-  "gap": {
-    "key": "ui_54d5dbf0124e",
-    "en": "gap",
-    "zh-CN": "差距"
-  },
   "Gap": {
     "key": "ui_cb129306bc6f",
     "en": "Gap",
-    "zh-CN": "差距"
-  },
-  "gaps": {
-    "key": "ui_11fb0b5a56e5",
-    "en": "gaps",
     "zh-CN": "差距"
   },
   "Gaps only": {
@@ -4308,6 +3748,11 @@
     "key": "ui_41ed52921661",
     "en": "Gateway",
     "zh-CN": "网关"
+  },
+  "Gateway base URL": {
+    "key": "ui_aa83b40813b8",
+    "en": "Gateway base URL",
+    "zh-CN": "网关基础地址"
   },
   "Gateway key": {
     "key": "ui_c5b9795e79d5",
@@ -4419,6 +3864,11 @@
     "en": "Germany (.de)",
     "zh-CN": "德国（.de）"
   },
+  "Get new jobs or show jobs you archived.": {
+    "key": "ui_8d91ed5095bd",
+    "en": "Get new jobs or show jobs you archived.",
+    "zh-CN": "获取新职位，或查看归档的职位。"
+  },
   "Get your debrief": {
     "key": "ui_48dc28d89077",
     "en": "Get your debrief",
@@ -4479,6 +3929,11 @@
     "en": "Global (.com)",
     "zh-CN": "全球（.com）"
   },
+  "Gmail OAuth client (optional)": {
+    "key": "ui_bba01c12929e",
+    "en": "Gmail OAuth client (optional)",
+    "zh-CN": "Gmail OAuth 客户端（可选）"
+  },
   "Gmail connected.": {
     "key": "ui_3374e971bc06",
     "en": "Gmail connected.",
@@ -4498,11 +3953,6 @@
     "key": "ui_ba2413ae4ba2",
     "en": "Gmail disconnected",
     "zh-CN": "Gmail 已断开连接"
-  },
-  "Gmail OAuth client (optional)": {
-    "key": "ui_bba01c12929e",
-    "en": "Gmail OAuth client (optional)",
-    "zh-CN": "Gmail OAuth 客户端（可选）"
   },
   "Gmail sign-in link expired or was invalid. Please try connecting again.": {
     "key": "ui_e46172dcd9e0",
@@ -4524,21 +3974,6 @@
     "en": "Google",
     "zh-CN": "Google"
   },
-  "Google hasn’t verified that email address, so it can’t be linked to an account.": {
-    "key": "ui_eb31f405a68c",
-    "en": "Google hasn’t verified that email address, so it can’t be linked to an account.",
-    "zh-CN": "Google 尚未验证这个邮箱地址，暂时无法将其关联到账户。"
-  },
-  "Google is linked to this account.": {
-    "key": "ui_fc045d9f1aa6",
-    "en": "Google is linked to this account.",
-    "zh-CN": "Google 已关联到此账户。"
-  },
-  "Google is not linked.": {
-    "key": "ui_a4cbf9fbf14c",
-    "en": "Google is not linked.",
-    "zh-CN": "Google 未关联。"
-  },
   "Google Meet": {
     "key": "ui_78aeb390abbc",
     "en": "Google Meet",
@@ -4553,6 +3988,21 @@
     "key": "ui_e75784ba010c",
     "en": "Google OAuth client secret",
     "zh-CN": "Google OAuth 客户端密钥"
+  },
+  "Google hasn’t verified that email address, so it can’t be linked to an account.": {
+    "key": "ui_eb31f405a68c",
+    "en": "Google hasn’t verified that email address, so it can’t be linked to an account.",
+    "zh-CN": "Google 尚未验证这个邮箱地址，暂时无法将其关联到账户。"
+  },
+  "Google is linked to this account.": {
+    "key": "ui_fc045d9f1aa6",
+    "en": "Google is linked to this account.",
+    "zh-CN": "Google 已关联到此账户。"
+  },
+  "Google is not linked.": {
+    "key": "ui_a4cbf9fbf14c",
+    "en": "Google is not linked.",
+    "zh-CN": "Google 未关联。"
   },
   "Google sign-in didn’t complete. Please try again.": {
     "key": "ui_ed1d8d5fed6e",
@@ -4604,6 +4054,11 @@
     "en": "Greenhouse",
     "zh-CN": "Greenhouse"
   },
+  "Group the reviews that count toward the score to save time and money. Turn this off to run those reviews one at a time.": {
+    "key": "ui_24d98df91735",
+    "en": "Group the reviews that count toward the score to save time and money. Turn this off to run those reviews one at a time.",
+    "zh-CN": "把参与打分的评审合在一起，可以省时间和费用。关闭后，这些评审会分别运行。"
+  },
   "Guidance saved": {
     "key": "ui_ca200e69f8bf",
     "en": "Guidance saved",
@@ -4654,15 +4109,15 @@
     "en": "Hiring manager",
     "zh-CN": "招聘经理"
   },
-  "Historical filings found": {
-    "key": "ui_adfda1b4b134",
-    "en": "Historical filings found",
-    "zh-CN": "找到历史申报记录"
-  },
   "Historical H-1B sponsorship": {
     "key": "ui_3068da0a25aa",
     "en": "Historical H-1B sponsorship",
     "zh-CN": "历史 H-1B 担保情况"
+  },
+  "Historical filings found": {
+    "key": "ui_adfda1b4b134",
+    "en": "Historical filings found",
+    "zh-CN": "找到历史申报记录"
   },
   "How much space each selected role or project can use.": {
     "key": "ui_49fc6abde097",
@@ -4699,15 +4154,15 @@
     "en": "I need visa sponsorship",
     "zh-CN": "我需要签证担保"
   },
-  "ideas to help you shape your response": {
-    "key": "ui_b01553fa9f56",
-    "en": "ideas to help you shape your response",
-    "zh-CN": "帮助你组织回答思路的建议"
+  "If a draft fails only because of its citation IDs, let the app try again. Set this to 0 to count those tries toward the usual round limit.": {
+    "key": "ui_aedb7f548907",
+    "en": "If a draft fails only because of its citation IDs, let the app try again. Set this to 0 to count those tries toward the usual round limit.",
+    "zh-CN": "如果草稿只因事实引用编号有误而失败，可以多试几次。设为 0 时，这些尝试也算在常规轮数里。"
   },
-  "If a gated reviewer fails, the round fails regardless of its score. Gate reviewers do not contribute a score, so their weight and score bands are disabled.": {
-    "key": "ui_8d3c21997cf2",
-    "en": "If a gated reviewer fails, the round fails regardless of its score. Gate reviewers do not contribute a score, so their weight and score bands are disabled.",
-    "zh-CN": "硬性门槛评审未通过时，无论本轮得分如何，本轮都不通过。门槛评审不参与评分，因此无法设置权重和评分区间。"
+  "If you use your own API key, this page shows an estimate. It uses none of your app allowance.": {
+    "key": "ui_79881b0ba3d1",
+    "en": "If you use your own API key, this page shows an estimate. It uses none of your app allowance.",
+    "zh-CN": "使用自己的 API 密钥时，这里会显示费用估算。费用不会从应用额度里扣。"
   },
   "Ignoring": {
     "key": "ui_9965bfa43082",
@@ -4759,11 +4214,6 @@
     "en": "Import text from a public HTTP or HTTPS page as profile evidence.",
     "zh-CN": "从公开的 HTTP 或 HTTPS 网页导入文字，作为个人资料的经历依据。"
   },
-  "imported": {
-    "key": "ui_5f54227b74fb",
-    "en": "imported",
-    "zh-CN": "已导入"
-  },
   "Imported": {
     "key": "ui_321f179c80ba",
     "en": "Imported",
@@ -4778,11 +4228,6 @@
     "key": "ui_c3eb9e6f2b69",
     "en": "Improvements",
     "zh-CN": "改进项"
-  },
-  "in progress": {
-    "key": "ui_2b6b853c9e59",
-    "en": "in progress",
-    "zh-CN": "进行中"
   },
   "In progress": {
     "key": "ui_c1f88e9d6c41",
@@ -4833,16 +4278,6 @@
     "key": "ui_249e61c3c762",
     "en": "Inputs changed",
     "zh-CN": "参考资料已变更"
-  },
-  "inspected": {
-    "key": "ui_5cfc694a09a2",
-    "en": "inspected",
-    "zh-CN": "已检查"
-  },
-  "inspected ·": {
-    "key": "ui_5d8fddca6c59",
-    "en": "inspected ·",
-    "zh-CN": "已检查 ·"
   },
   "Inspecting public page…": {
     "key": "ui_efb59caf6e53",
@@ -4944,25 +4379,10 @@
     "en": "JazzHR",
     "zh-CN": "JazzHR"
   },
-  "job": {
-    "key": "ui_5e8c9902207a",
-    "en": "job",
-    "zh-CN": "职位"
-  },
   "Job": {
     "key": "ui_ad617a0fdd57",
     "en": "Job",
     "zh-CN": "职位"
-  },
-  "Job {{v0}}": {
-    "key": "ui_396e1362f74e",
-    "en": "Job {{v0}}",
-    "zh-CN": "职位 {{v0}}"
-  },
-  "job #{{v0}}": {
-    "key": "ui_7cb226de2105",
-    "en": "job #{{v0}}",
-    "zh-CN": "职位 #{{v0}}"
   },
   "Job #{{v0}}": {
     "key": "ui_ccd484da352c",
@@ -4998,11 +4418,6 @@
     "key": "ui_096db5f10bf7",
     "en": "Job details",
     "zh-CN": "职位详情"
-  },
-  "job details per pull": {
-    "key": "ui_c0c3ee94ef63",
-    "en": "job details per pull",
-    "zh-CN": "每次抓取的职位详情数"
   },
   "Job discovery actions": {
     "key": "ui_10150bb71389",
@@ -5064,10 +4479,10 @@
     "en": "Job title",
     "zh-CN": "职位名称"
   },
-  "jobs": {
-    "key": "ui_5d9a17cb70b9",
-    "en": "jobs",
-    "zh-CN": "职位"
+  "Job {{v0}}": {
+    "key": "ui_396e1362f74e",
+    "en": "Job {{v0}}",
+    "zh-CN": "职位 {{v0}}"
   },
   "Jobs": {
     "key": "ui_2f17a0f8d518",
@@ -5084,20 +4499,20 @@
     "en": "Jobs could not be loaded.",
     "zh-CN": "职位加载失败。"
   },
-  "jobs match these filters.": {
-    "key": "ui_db97cca297fc",
-    "en": "jobs match these filters.",
-    "zh-CN": "个职位符合这些筛选条件。"
+  "Jobs posted more than this many days ago. If the date is missing, count from when the job was added.": {
+    "key": "ui_9b8a92724352",
+    "en": "Jobs posted more than this many days ago. If the date is missing, count from when the job was added.",
+    "zh-CN": "发布已超过设定天数的职位。没有发布日期时，从添加职位的那天算起。"
   },
-  "Jobs the discovery filter already rejected": {
-    "key": "ui_a6987a1dd9f9",
-    "en": "Jobs the discovery filter already rejected",
-    "zh-CN": "职位搜索时已被筛除的职位"
+  "Jobs that did not pass your search filters": {
+    "key": "ui_f989ab28d5a8",
+    "en": "Jobs that did not pass your search filters",
+    "zh-CN": "未通过搜索筛选的职位"
   },
-  "jobs…": {
-    "key": "ui_bd1252799e0d",
-    "en": "jobs…",
-    "zh-CN": "职位…"
+  "Jobs with a match score below your limit": {
+    "key": "ui_fc371aa70f87",
+    "en": "Jobs with a match score below your limit",
+    "zh-CN": "匹配分数低于设定值的职位"
   },
   "Joined": {
     "key": "ui_69318b0c6a92",
@@ -5118,11 +4533,6 @@
     "key": "ui_a032fda94d86",
     "en": "Karat",
     "zh-CN": "Karat"
-  },
-  "Keep {{v0}}": {
-    "key": "ui_beb29ea5afd0",
-    "en": "Keep {{v0}}",
-    "zh-CN": "保持 {{v0}}"
   },
   "Keep a concise summary and relevant optional sections. Turn this off to allow one page or two nearly full pages. For bundled layouts, body text and spacing adjust automatically; body text stays between 10 and 12pt. Revise the content if it still cannot fit cleanly.": {
     "key": "ui_65b0ae1dfcee",
@@ -5164,25 +4574,20 @@
     "en": "Keep working",
     "zh-CN": "继续工作"
   },
-  "Keep your job list focused with archive rules and a separate retention policy.": {
-    "key": "ui_e74b1970d45f",
-    "en": "Keep your job list focused with archive rules and a separate retention policy.",
-    "zh-CN": "通过归档规则和单独的保留策略整理职位列表。"
-  },
   "Keep your primary email above. Use an alternate only with explicit permission and when its employer, requisition, and country limits match the application.": {
     "key": "ui_2cfbd61fa436",
     "en": "Keep your primary email above. Use an alternate only with explicit permission and when its employer, requisition, and country limits match the application.",
     "zh-CN": "上方保留主邮箱。只有明确允许，且雇主、招聘编号和适用国家与当前申请相符时，才可使用备用邮箱。"
   },
+  "Keep {{v0}}": {
+    "key": "ui_beb29ea5afd0",
+    "en": "Keep {{v0}}",
+    "zh-CN": "保持 {{v0}}"
+  },
   "Keys are write-only; saved credentials display only their final four characters.": {
     "key": "ui_c6278470b731",
     "en": "Keys are write-only; saved credentials display only their final four characters.",
     "zh-CN": "密钥保存后只显示末四位，无法查看完整内容。"
-  },
-  "Keys save individually. Saved keys show only their last four characters.": {
-    "key": "ui_d30b83d6fff9",
-    "en": "Keys save individually. Saved keys show only their last four characters.",
-    "zh-CN": "每个密钥单独保存。已保存的密钥仅显示末四位字符。"
   },
   "Keys updated": {
     "key": "ui_d9b593f88f17",
@@ -5254,10 +4659,10 @@
     "en": "Leave blank to preserve the current override.",
     "zh-CN": "留空则保留当前自定义设置。"
   },
-  "Leave these fields empty to use the platform Gmail connection. Add your own Google OAuth client only if you need a custom connection.": {
-    "key": "ui_e30d4e5b3698",
-    "en": "Leave these fields empty to use the platform Gmail connection. Add your own Google OAuth client only if you need a custom connection.",
-    "zh-CN": "留空即可使用平台的 Gmail 连接。仅在需要自定义连接时填写自己的 Google OAuth 客户端。"
+  "Leave these fields blank to use the app's Gmail connection. Fill them in if you need to use your own Google OAuth client.": {
+    "key": "ui_31fdb229ab0e",
+    "en": "Leave these fields blank to use the app's Gmail connection. Fill them in if you need to use your own Google OAuth client.",
+    "zh-CN": "留空就会使用应用自带的 Gmail 连接。需要使用自己的 Google OAuth 客户端时，再填写这些字段。"
   },
   "Leave unknown answers blank. For voluntary questions, enter your exact answer or “Prefer not to disclose”. Blank answers are never inferred.": {
     "key": "ui_3e02e86dbe32",
@@ -5314,6 +4719,11 @@
     "en": "Limited space was reserved for stronger matches.",
     "zh-CN": "有限篇幅优先留给了更符合职位要求的经历。"
   },
+  "LinkedIn URL": {
+    "key": "ui_8f1ce6b75bb1",
+    "en": "LinkedIn URL",
+    "zh-CN": "LinkedIn 链接"
+  },
   "LinkedIn email": {
     "key": "ui_676d8cd8128b",
     "en": "LinkedIn email",
@@ -5328,11 +4738,6 @@
     "key": "ui_73d683cb1d31",
     "en": "LinkedIn password",
     "zh-CN": "LinkedIn 密码"
-  },
-  "LinkedIn URL": {
-    "key": "ui_8f1ce6b75bb1",
-    "en": "LinkedIn URL",
-    "zh-CN": "LinkedIn 链接"
   },
   "List": {
     "key": "ui_6f202f54a7b2",
@@ -5384,6 +4789,11 @@
     "en": "Loading",
     "zh-CN": "加载中"
   },
+  "Loading Gmail client settings": {
+    "key": "ui_c5301de99f2d",
+    "en": "Loading Gmail client settings",
+    "zh-CN": "正在加载 Gmail 客户端设置"
+  },
   "Loading approved jobs": {
     "key": "ui_402ea9f88cd3",
     "en": "Loading approved jobs",
@@ -5403,11 +4813,6 @@
     "key": "ui_37df0b854374",
     "en": "Loading gap-closing advice",
     "zh-CN": "正在加载学习建议"
-  },
-  "Loading Gmail client settings": {
-    "key": "ui_c5301de99f2d",
-    "en": "Loading Gmail client settings",
-    "zh-CN": "正在加载 Gmail 客户端设置"
   },
   "Loading hiring contacts…": {
     "key": "ui_d9c5f41f97ac",
@@ -5524,11 +4929,6 @@
     "en": "Location & work preferences",
     "zh-CN": "地点与工作方式"
   },
-  "location n/a": {
-    "key": "ui_21f33c1a08d5",
-    "en": "location n/a",
-    "zh-CN": "未提供地点"
-  },
   "Location or link": {
     "key": "ui_59336fd08a86",
     "en": "Location or link",
@@ -5539,10 +4939,10 @@
     "en": "Locations",
     "zh-CN": "地点"
   },
-  "Make {{v0}} primary": {
-    "key": "ui_ea3af0396711",
-    "en": "Make {{v0}} primary",
-    "zh-CN": "将 {{v0}} 设为主要来源"
+  "Make a resume for this job first, then start a mock interview.": {
+    "key": "ui_cd5a83428520",
+    "en": "Make a resume for this job first, then start a mock interview.",
+    "zh-CN": "先为这个职位定制简历，再开始模拟面试。"
   },
   "Make admin": {
     "key": "ui_34d9bc4dab71",
@@ -5553,6 +4953,11 @@
     "key": "ui_570411a0688a",
     "en": "Make member",
     "zh-CN": "设为成员"
+  },
+  "Make {{v0}} primary": {
+    "key": "ui_ea3af0396711",
+    "en": "Make {{v0}} primary",
+    "zh-CN": "将 {{v0}} 设为主要来源"
   },
   "Manage": {
     "key": "ui_5a23444828db",
@@ -5574,11 +4979,6 @@
     "en": "Manage non-financial workspace limits here. Manage cost allowances in Cost quotas.",
     "zh-CN": "设置工作区的职位数、并发数等限制。费用额度请在“费用配额”中管理。"
   },
-  "Manage recurring job sources. Source changes save immediately; pull jobs when you are ready.": {
-    "key": "ui_15ea545d09ea",
-    "en": "Manage recurring job sources. Source changes save immediately; pull jobs when you are ready.",
-    "zh-CN": "管理定期采集的职位来源。来源更改会立即保存；准备好后即可拉取职位。"
-  },
   "Map": {
     "key": "ui_be176b0015c4",
     "en": "Map",
@@ -5589,20 +4989,10 @@
     "en": "Map zoom controls",
     "zh-CN": "图谱缩放控件"
   },
-  "Markdown file whose rules are handed to the writer.": {
-    "key": "ui_9aeb95a72cdc",
-    "en": "Markdown file whose rules are handed to the writer.",
-    "zh-CN": "写作助手会遵循这份 Markdown 文件中的规则。"
-  },
   "Match / Gap": {
     "key": "ui_1671b46d0401",
     "en": "Match / Gap",
     "zh-CN": "匹配 / 差距"
-  },
-  "matching roles. The source will be checked again when saved.": {
-    "key": "ui_c2c7f4bc03dc",
-    "en": "matching roles. The source will be checked again when saved.",
-    "zh-CN": "个匹配职位。保存时会再次检查该来源。"
   },
   "Max bullets per project": {
     "key": "ui_e5a25ce377e5",
@@ -5644,11 +5034,6 @@
     "en": "Maximum",
     "zh-CN": "最高值"
   },
-  "Maximum number of writing and review rounds. The best version is kept.": {
-    "key": "ui_44e46588aba0",
-    "en": "Maximum number of writing and review rounds. The best version is kept.",
-    "zh-CN": "最多进行多少轮写作和评审，最后保留效果最好的一版。"
-  },
   "Maximum postings to fetch per connector for this run. Leave blank for no limit.": {
     "key": "ui_86dbfcb38052",
     "en": "Maximum postings to fetch per connector for this run. Leave blank for no limit.",
@@ -5679,11 +5064,6 @@
     "en": "Member",
     "zh-CN": "成员"
   },
-  "member accounts": {
-    "key": "ui_9301b42a333e",
-    "en": "member accounts",
-    "zh-CN": "成员账户"
-  },
   "Member balance operation": {
     "key": "ui_aecc79fb43e3",
     "en": "Member balance operation",
@@ -5713,11 +5093,6 @@
     "key": "ui_d15fbfc1c7ff",
     "en": "Member update failed",
     "zh-CN": "成员信息更新失败"
-  },
-  "members": {
-    "key": "ui_17373ca1c763",
-    "en": "members",
-    "zh-CN": "成员"
   },
   "Members": {
     "key": "ui_1044a4c056d0",
@@ -5859,11 +5234,6 @@
     "en": "Modality",
     "zh-CN": "形式"
   },
-  "mode for {{v0}}": {
-    "key": "ui_5ee069e882dc",
-    "en": "mode for {{v0}}",
-    "zh-CN": "{{v0}} 的模式"
-  },
   "Model": {
     "key": "ui_5e2c614c23f0",
     "en": "Model",
@@ -5889,30 +5259,10 @@
     "en": "Model versions are grouped together, with the newest first. Saved versions cannot be changed. Sorting a column orders models by their latest version.",
     "zh-CN": "同一模型的版本集中显示，保存后不可修改，最新版本排在前面。按任意列排序时，会根据各模型最新版本的数据排列模型组。"
   },
-  "model-id": {
-    "key": "ui_25a4c317149d",
-    "en": "model-id",
-    "zh-CN": "模型 ID"
-  },
   "Month spend": {
     "key": "ui_883088f5b191",
     "en": "Month spend",
     "zh-CN": "本月支出"
-  },
-  "more": {
-    "key": "ui_187897ce0afc",
-    "en": "more",
-    "zh-CN": "更多"
-  },
-  "more domains": {
-    "key": "ui_ef7bc3387d6b",
-    "en": "more domains",
-    "zh-CN": "更多领域"
-  },
-  "more skills": {
-    "key": "ui_eea62a98bd6d",
-    "en": "more skills",
-    "zh-CN": "更多技能"
   },
   "Most recent results": {
     "key": "ui_13e9143bb54f",
@@ -5933,11 +5283,6 @@
     "key": "ui_d8424cb0faab",
     "en": "Move this domain beneath another category.",
     "zh-CN": "将此领域移动到另一分类下。"
-  },
-  "Move your customizations between installs. A bundle includes only the settings below. It never includes your jobs, profile, or API keys.": {
-    "key": "ui_41d4a0976eeb",
-    "en": "Move your customizations between installs. A bundle includes only the settings below. It never includes your jobs, profile, or API keys.",
-    "zh-CN": "将自定义设置迁移到其他安装环境。设置包只包含下列设置，不含职位、个人资料或 API 密钥。"
   },
   "Moving this job forward overrides its discovery filter or rejection, so it can be scored the next time you run discovery or re-score the shortlist.": {
     "key": "ui_8fa494e5213a",
@@ -5989,11 +5334,6 @@
     "en": "Navigation outcome:",
     "zh-CN": "导航结果："
   },
-  "need review ·": {
-    "key": "ui_420ab49c3cfb",
-    "en": "need review ·",
-    "zh-CN": "需审核 ·"
-  },
   "Needs review": {
     "key": "ui_07297fa94a99",
     "en": "Needs review",
@@ -6019,15 +5359,20 @@
     "en": "New",
     "zh-CN": "新建"
   },
-  "New account registration is currently closed. Contact your administrator for access.": {
-    "key": "ui_5cf9dbdef813",
-    "en": "New account registration is currently closed. Contact your administrator for access.",
-    "zh-CN": "新账户注册目前已关闭，请联系管理员获取访问权限。"
-  },
   "New Career Lab session": {
     "key": "ui_2ee3549b81f3",
     "en": "New Career Lab session",
     "zh-CN": "新建职业实验室会话"
+  },
+  "New Scout session": {
+    "key": "ui_eb7e483ee520",
+    "en": "New Scout session",
+    "zh-CN": "新建职位探索助手会话"
+  },
+  "New account registration is currently closed. Contact your administrator for access.": {
+    "key": "ui_5cf9dbdef813",
+    "en": "New account registration is currently closed. Contact your administrator for access.",
+    "zh-CN": "新账户注册目前已关闭，请联系管理员获取访问权限。"
   },
   "New coaching session": {
     "key": "ui_c3f95314c044",
@@ -6044,20 +5389,10 @@
     "en": "New domain…",
     "zh-CN": "新建领域…"
   },
-  "new facts backed by evidence": {
-    "key": "ui_8d11ee4c313b",
-    "en": "new facts backed by evidence",
-    "zh-CN": "新增的经历依据"
-  },
   "New interview": {
     "key": "ui_d7e4f9762500",
     "en": "New interview",
     "zh-CN": "新建面试"
-  },
-  "new jobs to sort": {
-    "key": "ui_8b9eef1e0d36",
-    "en": "new jobs to sort",
-    "zh-CN": "待整理的新职位"
   },
   "New mock interview": {
     "key": "ui_ff7d12e172e3",
@@ -6068,11 +5403,6 @@
     "key": "ui_3dd9df4441fb",
     "en": "New password",
     "zh-CN": "新密码"
-  },
-  "New Scout session": {
-    "key": "ui_eb7e483ee520",
-    "en": "New Scout session",
-    "zh-CN": "新建职位探索助手会话"
   },
   "New session": {
     "key": "ui_cffdba22adf2",
@@ -6144,6 +5474,21 @@
     "en": "No",
     "zh-CN": "否"
   },
+  "No PDF": {
+    "key": "ui_b0fc9c1c1a36",
+    "en": "No PDF",
+    "zh-CN": "无 PDF"
+  },
+  "No PDF is available. Generate one for this version before uploading.": {
+    "key": "ui_0c6ea0c43c00",
+    "en": "No PDF is available. Generate one for this version before uploading.",
+    "zh-CN": "当前没有 PDF。上传前请先为此版本生成 PDF。"
+  },
+  "No PDF is available. Prepare or provide this cover letter before uploading.": {
+    "key": "ui_9fb0979059dd",
+    "en": "No PDF is available. Prepare or provide this cover letter before uploading.",
+    "zh-CN": "当前没有 PDF。上传前请先准备或提供这封求职信。"
+  },
   "No access tokens": {
     "key": "ui_942623e4dabb",
     "en": "No access tokens",
@@ -6158,11 +5503,6 @@
     "key": "ui_0c80602de058",
     "en": "No active applications with dated events yet.",
     "zh-CN": "进行中的申请还没有带日期的事件记录。"
-  },
-  "No aggregators configured.": {
-    "key": "ui_e47a1ee9abef",
-    "en": "No aggregators configured.",
-    "zh-CN": "尚未配置聚合平台。"
   },
   "No allowance tiers yet": {
     "key": "ui_63f38dfcfc47",
@@ -6214,15 +5554,20 @@
     "en": "No events yet.",
     "zh-CN": "暂无事件。"
   },
-  "no fit score": {
-    "key": "ui_7f69a65ffef2",
-    "en": "no fit score",
-    "zh-CN": "无匹配分数"
-  },
   "No historical filings matched": {
     "key": "ui_3eefeaa000d6",
     "en": "No historical filings matched",
     "zh-CN": "未找到匹配的历史申报记录"
+  },
+  "No job boards added yet.": {
+    "key": "ui_bbbb314413c9",
+    "en": "No job boards added yet.",
+    "zh-CN": "还没有添加招聘网站。"
+  },
+  "No job listing services set up yet.": {
+    "key": "ui_e908effea94f",
+    "en": "No job listing services set up yet.",
+    "zh-CN": "还没有设置职位汇总服务。"
   },
   "No job selected": {
     "key": "ui_ab46f41be179",
@@ -6254,11 +5599,6 @@
     "en": "No learning advice yet",
     "zh-CN": "暂无学习建议"
   },
-  "no limit": {
-    "key": "ui_b53557b24e11",
-    "en": "no limit",
-    "zh-CN": "无限制"
-  },
   "No matching entries. Use All skill entries to review other unwanted items.": {
     "key": "ui_21d1cfa353a3",
     "en": "No matching entries. Use All skill entries to review other unwanted items.",
@@ -6284,21 +5624,6 @@
     "en": "No named contact was confirmed from public sources.",
     "zh-CN": "未能通过公开来源核实具体联系人的身份。"
   },
-  "No PDF": {
-    "key": "ui_b0fc9c1c1a36",
-    "en": "No PDF",
-    "zh-CN": "无 PDF"
-  },
-  "No PDF is available. Generate one for this version before uploading.": {
-    "key": "ui_0c6ea0c43c00",
-    "en": "No PDF is available. Generate one for this version before uploading.",
-    "zh-CN": "当前没有 PDF。上传前请先为此版本生成 PDF。"
-  },
-  "No PDF is available. Prepare or provide this cover letter before uploading.": {
-    "key": "ui_9fb0979059dd",
-    "en": "No PDF is available. Prepare or provide this cover letter before uploading.",
-    "zh-CN": "当前没有 PDF。上传前请先准备或提供这封求职信。"
-  },
   "No private enrichment, login-gated scraping, or automatic outreach.": {
     "key": "ui_bf5017903100",
     "en": "No private enrichment, login-gated scraping, or automatic outreach.",
@@ -6318,11 +5643,6 @@
     "key": "ui_7d935076f337",
     "en": "No rate cards found.",
     "zh-CN": "未找到费率表。"
-  },
-  "No recurring boards yet.": {
-    "key": "ui_00264150be00",
-    "en": "No recurring boards yet.",
-    "zh-CN": "还没有可定期获取职位的招聘来源。"
   },
   "No repositories found for this username.": {
     "key": "ui_b8ca2ad5b92d",
@@ -6394,11 +5714,6 @@
     "en": "No skills match these filters",
     "zh-CN": "没有技能符合这些筛选条件"
   },
-  "no sponsor": {
-    "key": "ui_49a33760e91c",
-    "en": "no sponsor",
-    "zh-CN": "无担保方"
-  },
   "No tailored resume yet": {
     "key": "ui_37ca536f424b",
     "en": "No tailored resume yet",
@@ -6464,11 +5779,6 @@
     "en": "Not reported",
     "zh-CN": "未提供"
   },
-  "not scored": {
-    "key": "ui_8c76ce5e65e7",
-    "en": "not scored",
-    "zh-CN": "不计分"
-  },
   "Not set": {
     "key": "ui_4895f73177ab",
     "en": "Not set",
@@ -6519,11 +5829,6 @@
     "en": "Notes ready",
     "zh-CN": "笔记已准备好"
   },
-  "nothing": {
-    "key": "ui_1785cfc3bc6a",
-    "en": "nothing",
-    "zh-CN": "无"
-  },
   "Nothing is added until you approve it.": {
     "key": "ui_af43d939c4e5",
     "en": "Nothing is added until you approve it.",
@@ -6548,11 +5853,6 @@
     "key": "ui_906008ed5845",
     "en": "Observed content",
     "zh-CN": "页面中的内容"
-  },
-  "of": {
-    "key": "ui_28391d3bc64e",
-    "en": "of",
-    "zh-CN": "共"
   },
   "Off-peak": {
     "key": "ui_9015aef84257",
@@ -6614,16 +5914,6 @@
     "en": "Open",
     "zh-CN": "打开"
   },
-  "open ·": {
-    "key": "ui_0f9f0d27c413",
-    "en": "open ·",
-    "zh-CN": "打开 ·"
-  },
-  "Open {{v0}} details": {
-    "key": "ui_3a9f886bb80a",
-    "en": "Open {{v0}} details",
-    "zh-CN": "打开 {{v0}} 详情"
-  },
   "Open board": {
     "key": "ui_673ae8242de1",
     "en": "Open board",
@@ -6684,6 +5974,11 @@
     "en": "Open source record",
     "zh-CN": "打开来源记录"
   },
+  "Open {{v0}} details": {
+    "key": "ui_3a9f886bb80a",
+    "en": "Open {{v0}} details",
+    "zh-CN": "打开 {{v0}} 详情"
+  },
   "OpenAI API key": {
     "key": "ui_51aa8bdcedfd",
     "en": "OpenAI API key",
@@ -6698,6 +5993,11 @@
     "key": "ui_a647d32b2852",
     "en": "Opt out",
     "zh-CN": "选择不加入"
+  },
+  "Optional default origin. Each provider card below can override this with its own Sub2API base URL.": {
+    "key": "ui_20e443508161",
+    "en": "Optional default origin. Each provider card below can override this with its own Sub2API base URL.",
+    "zh-CN": "可选的默认网关地址。下方每个服务商卡片都可以单独覆盖为其自己的 Sub2API 基础地址。"
   },
   "Optional guidance for this rehearsal only.": {
     "key": "ui_39f7d5143e23",
@@ -6714,10 +6014,10 @@
     "en": "Optional instructions (e.g. mention the take-home score)",
     "zh-CN": "可选说明（例如提及笔试评分）"
   },
-  "or register with email": {
-    "key": "ui_c8c7c5cd25a5",
-    "en": "or register with email",
-    "zh-CN": "或使用邮箱注册"
+  "Optional provider-specific Sub2API origin. Leave blank to inherit the default gateway URL.": {
+    "key": "ui_5a3337efb4dd",
+    "en": "Optional provider-specific Sub2API origin. Leave blank to inherit the default gateway URL.",
+    "zh-CN": "可选的服务商专属 Sub2API 地址。留空则继承默认网关地址。"
   },
   "Organization slug": {
     "key": "ui_590cc4562fdb",
@@ -6774,20 +6074,25 @@
     "en": "Override status",
     "zh-CN": "手动更改状态"
   },
-  "Overrides the platform Gmail sign-in client for your workspace only. Must be a Web application OAuth client, not a Desktop app client.": {
-    "key": "ui_9fb37df562ca",
-    "en": "Overrides the platform Gmail sign-in client for your workspace only. Must be a Web application OAuth client, not a Desktop app client.",
-    "zh-CN": "为当前工作区单独设置 Gmail 登录客户端，替代平台默认配置。必须使用 Web 应用类型的 OAuth 客户端，桌面应用类型不适用。"
-  },
   "Ownership conflict": {
     "key": "ui_026ab89860b4",
     "en": "Ownership conflict",
     "zh-CN": "归属冲突"
   },
-  "ownership is not proven": {
-    "key": "ui_993a5154c31a",
-    "en": "ownership is not proven",
-    "zh-CN": "尚未核实归属"
+  "PDF is ready": {
+    "key": "ui_bfa368f0f3fb",
+    "en": "PDF is ready",
+    "zh-CN": "PDF 已生成"
+  },
+  "PDF ready": {
+    "key": "ui_4faf57abacc3",
+    "en": "PDF ready",
+    "zh-CN": "PDF 已就绪"
+  },
+  "PDFs to create": {
+    "key": "ui_b11233551925",
+    "en": "PDFs to create",
+    "zh-CN": "待生成的 PDF"
   },
   "Page added": {
     "key": "ui_01e6af2b8c90",
@@ -6819,21 +6124,6 @@
     "en": "Pay period",
     "zh-CN": "计薪周期"
   },
-  "PDF is ready": {
-    "key": "ui_bfa368f0f3fb",
-    "en": "PDF is ready",
-    "zh-CN": "PDF 已生成"
-  },
-  "PDF ready": {
-    "key": "ui_4faf57abacc3",
-    "en": "PDF ready",
-    "zh-CN": "PDF 已就绪"
-  },
-  "PDFs to create": {
-    "key": "ui_b11233551925",
-    "en": "PDFs to create",
-    "zh-CN": "待生成的 PDF"
-  },
   "Peak": {
     "key": "ui_a57feec7a920",
     "en": "Peak",
@@ -6843,11 +6133,6 @@
     "key": "ui_bf87d9ce1a4b",
     "en": "Peak rates are active until {{v0}} UTC.",
     "zh-CN": "当前为高峰计费时段，持续至 {{v0}} UTC。"
-  },
-  "pending": {
-    "key": "ui_62a2fed3d6e0",
-    "en": "pending",
-    "zh-CN": "待处理"
   },
   "Pending": {
     "key": "ui_331551b0de41",
@@ -6888,6 +6173,11 @@
     "key": "ui_a14c5b50c192",
     "en": "Phrasings in job descriptions",
     "zh-CN": "职位描述中的措辞"
+  },
+  "Pick a model for each tier, then save all your model choices below.": {
+    "key": "ui_ae8fed24cfe6",
+    "en": "Pick a model for each tier, then save all your model choices below.",
+    "zh-CN": "为每个档位选一个模型，再在下方一次保存。"
   },
   "Pipeline": {
     "key": "ui_37e1c775f452",
@@ -6933,11 +6223,6 @@
     "key": "ui_b36295f8a031",
     "en": "Platform name",
     "zh-CN": "平台名称"
-  },
-  "Platform-key cost draws from your recurring allowance, then durable credits.": {
-    "key": "ui_a9ca0787b6b5",
-    "en": "Platform-key cost draws from your recurring allowance, then durable credits.",
-    "zh-CN": "使用平台密钥时，先扣除周期额度，用完后再扣充值余额。"
   },
   "Platform-wide cost for the current UTC billing month.": {
     "key": "ui_4e65846a3b7a",
@@ -6999,16 +6284,6 @@
     "en": "Posted date",
     "zh-CN": "发布日期"
   },
-  "Postings older than the stale window": {
-    "key": "ui_d8347c2dd21c",
-    "en": "Postings older than the stale window",
-    "zh-CN": "发布时长超过设定天数的职位"
-  },
-  "Practice questions for a role with a tailored resume, then review a scored debrief.": {
-    "key": "ui_6c9d7bce729e",
-    "en": "Practice questions for a role with a tailored resume, then review a scored debrief.",
-    "zh-CN": "选择已有定制简历的职位进行面试练习，结束后查看评分和复盘。"
-  },
   "Preferred name": {
     "key": "ui_be5edee54016",
     "en": "Preferred name",
@@ -7023,11 +6298,6 @@
     "key": "ui_6126831f894f",
     "en": "Premium tier model",
     "zh-CN": "高级型模型"
-  },
-  "Prepare and submit an application": {
-    "key": "ui_36964dc4e340",
-    "en": "Prepare and submit an application",
-    "zh-CN": "准备并投递职位申请"
   },
   "Prepare questions for the recruiter": {
     "key": "ui_ef45061369c2",
@@ -7134,6 +6404,26 @@
     "en": "Profile",
     "zh-CN": "个人资料"
   },
+  "Profile Coach": {
+    "key": "ui_b471e831c7e6",
+    "en": "Profile Coach",
+    "zh-CN": "个人资料助手"
+  },
+  "Profile Coach data could not be loaded.": {
+    "key": "ui_04b2a127adc1",
+    "en": "Profile Coach data could not be loaded.",
+    "zh-CN": "个人资料助手数据加载失败。"
+  },
+  "Profile Coach error": {
+    "key": "ui_e24bc3852072",
+    "en": "Profile Coach error",
+    "zh-CN": "个人资料助手出错"
+  },
+  "Profile Coach sessions": {
+    "key": "ui_2a9185031239",
+    "en": "Profile Coach sessions",
+    "zh-CN": "个人资料助手会话"
+  },
   "Profile build": {
     "key": "ui_cd94d5b41326",
     "en": "Profile build",
@@ -7163,26 +6453,6 @@
     "key": "ui_e3de055128d7",
     "en": "Profile built:",
     "zh-CN": "个人资料已生成："
-  },
-  "Profile Coach": {
-    "key": "ui_b471e831c7e6",
-    "en": "Profile Coach",
-    "zh-CN": "个人资料助手"
-  },
-  "Profile Coach data could not be loaded.": {
-    "key": "ui_04b2a127adc1",
-    "en": "Profile Coach data could not be loaded.",
-    "zh-CN": "个人资料助手数据加载失败。"
-  },
-  "Profile Coach error": {
-    "key": "ui_e24bc3852072",
-    "en": "Profile Coach error",
-    "zh-CN": "个人资料助手出错"
-  },
-  "Profile Coach sessions": {
-    "key": "ui_2a9185031239",
-    "en": "Profile Coach sessions",
-    "zh-CN": "个人资料助手会话"
   },
   "Profile evidence": {
     "key": "ui_840e60f98339",
@@ -7218,16 +6488,6 @@
     "key": "ui_268e7621c54f",
     "en": "Project idea",
     "zh-CN": "项目构想"
-  },
-  "projects": {
-    "key": "ui_2577c0f557b2",
-    "en": "projects",
-    "zh-CN": "项目"
-  },
-  "projects extracted.": {
-    "key": "ui_081e9e633af6",
-    "en": "projects extracted.",
-    "zh-CN": "个项目已提取。"
   },
   "Pronouns": {
     "key": "ui_28104b8f1375",
@@ -7274,11 +6534,6 @@
     "en": "Provider routing",
     "zh-CN": "服务商路由"
   },
-  "providers currently route through it.": {
-    "key": "ui_2e26da748d8a",
-    "en": "providers currently route through it.",
-    "zh-CN": "个服务商目前通过它发起请求。"
-  },
   "Provisional category placement; the specific domain still needs confirmation.": {
     "key": "ui_5e2b422ce990",
     "en": "Provisional category placement; the specific domain still needs confirmation.",
@@ -7294,15 +6549,15 @@
     "en": "Pruning",
     "zh-CN": "职位清理"
   },
-  "Public source": {
-    "key": "ui_9f1d7040552b",
-    "en": "Public source",
-    "zh-CN": "公开来源"
-  },
   "Public URL": {
     "key": "ui_f7b60b043d01",
     "en": "Public URL",
     "zh-CN": "公开链接"
+  },
+  "Public source": {
+    "key": "ui_9f1d7040552b",
+    "en": "Public source",
+    "zh-CN": "公开来源"
   },
   "Published": {
     "key": "ui_2ef42ec21d93",
@@ -7313,11 +6568,6 @@
     "key": "ui_b66d044181a0",
     "en": "Pull",
     "zh-CN": "获取"
-  },
-  "Pull {{v0}}": {
-    "key": "ui_17fd74f0c126",
-    "en": "Pull {{v0}}",
-    "zh-CN": "获取 {{v0}}"
   },
   "Pull all": {
     "key": "ui_8020f5878af1",
@@ -7334,25 +6584,20 @@
     "en": "Pull jobs",
     "zh-CN": "获取职位"
   },
-  "Pull jobs or show archived jobs.": {
-    "key": "ui_7cb50af68ca3",
-    "en": "Pull jobs or show archived jobs.",
-    "zh-CN": "先获取职位，或切换为显示已归档职位。"
-  },
   "Pull outcome:": {
     "key": "ui_e2a42d7746ad",
     "en": "Pull outcome:",
     "zh-CN": "获取结果："
   },
-  "Pull your first jobs": {
-    "key": "ui_3b439680e52e",
-    "en": "Pull your first jobs",
-    "zh-CN": "获取你的第一批职位"
-  },
   "Pull your first jobs to start reviewing new postings.": {
     "key": "ui_c9e0041898fc",
     "en": "Pull your first jobs to start reviewing new postings.",
     "zh-CN": "先获取一批最新职位，再开始筛选。"
+  },
+  "Pull {{v0}}": {
+    "key": "ui_17fd74f0c126",
+    "en": "Pull {{v0}}",
+    "zh-CN": "获取 {{v0}}"
   },
   "Pulled jobs, applications, tailored resumes, cover letters, rendered files, and run history.": {
     "key": "ui_9b64db70252f",
@@ -7368,11 +6613,6 @@
     "key": "ui_eba9e2c82b45",
     "en": "Questionnaire",
     "zh-CN": "问卷"
-  },
-  "questions": {
-    "key": "ui_17d5efa695de",
-    "en": "questions",
-    "zh-CN": "问题"
   },
   "Questions": {
     "key": "ui_9a72221a2747",
@@ -7448,6 +6688,11 @@
     "key": "ui_46b6af31603d",
     "en": "Quota policy",
     "zh-CN": "配额政策"
+  },
+  "RESET": {
+    "key": "ui_7ef2fad58d1f",
+    "en": "RESET",
+    "zh-CN": "RESET"
   },
   "Race / ethnicity": {
     "key": "ui_b5d01b51ce2e",
@@ -7839,11 +7084,6 @@
     "en": "Rejected during discovery",
     "zh-CN": "在发现阶段被拒绝"
   },
-  "Rejected:": {
-    "key": "ui_c616cab04a64",
-    "en": "Rejected:",
-    "zh-CN": "已拒绝："
-  },
   "Rejection reason": {
     "key": "ui_e57499264f49",
     "en": "Rejection reason",
@@ -7909,11 +7149,6 @@
     "en": "Remove",
     "zh-CN": "移除"
   },
-  "Remove {{v0}}": {
-    "key": "ui_86790c6d4f11",
-    "en": "Remove {{v0}}",
-    "zh-CN": "移除 {{v0}}"
-  },
   "Remove alternate email": {
     "key": "ui_a75e4dd861d7",
     "en": "Remove alternate email",
@@ -7954,6 +7189,16 @@
     "en": "Remove this source?",
     "zh-CN": "移除此来源？"
   },
+  "Remove {{v0}}": {
+    "key": "ui_86790c6d4f11",
+    "en": "Remove {{v0}}",
+    "zh-CN": "移除 {{v0}}"
+  },
+  "Removed GitHub sources stay excluded from future syncs.": {
+    "key": "ui_564a96cacfd3",
+    "en": "Removed GitHub sources stay excluded from future syncs.",
+    "zh-CN": "已移除的 GitHub 来源不会在后续同步时重新导入。"
+  },
   "Removed {{v0}}": {
     "key": "ui_5fc81c23e85c",
     "en": "Removed {{v0}}",
@@ -7963,11 +7208,6 @@
     "key": "ui_a39b1622c013",
     "en": "Removed {{v0}} source(s)",
     "zh-CN": "已移除 {{v0}} 个来源"
-  },
-  "Removed GitHub sources stay excluded from future syncs.": {
-    "key": "ui_564a96cacfd3",
-    "en": "Removed GitHub sources stay excluded from future syncs.",
-    "zh-CN": "已移除的 GitHub 来源不会在后续同步时重新导入。"
   },
   "Rename": {
     "key": "ui_3064d79a295c",
@@ -7994,30 +7234,20 @@
     "en": "Rendered",
     "zh-CN": "已生成"
   },
-  "Rendered PDFs are stored in your workspace and downloaded from each job's page.": {
-    "key": "ui_da136a5c5902",
-    "en": "Rendered PDFs are stored in your workspace and downloaded from each job's page.",
-    "zh-CN": "已生成的 PDF 存储在你的工作区中，可从各职位页面下载。"
-  },
-  "rendered resumes": {
-    "key": "ui_ef125b858a40",
-    "en": "rendered resumes",
-    "zh-CN": "已生成的简历"
-  },
   "Rendering": {
     "key": "ui_e2fe353986e6",
     "en": "Rendering",
     "zh-CN": "简历输出"
   },
-  "Rendering options": {
-    "key": "ui_866428237528",
-    "en": "Rendering options",
-    "zh-CN": "简历输出选项"
-  },
   "Rendering PDF…": {
     "key": "ui_418282cccceb",
     "en": "Rendering PDF…",
     "zh-CN": "正在生成 PDF…"
+  },
+  "Rendering options": {
+    "key": "ui_866428237528",
+    "en": "Rendering options",
+    "zh-CN": "简历输出选项"
   },
   "Reopen a named filter set for this board.": {
     "key": "ui_ed1bc8612148",
@@ -8039,25 +7269,25 @@
     "en": "Replace",
     "zh-CN": "替换"
   },
-  "Replace {{v0}}": {
-    "key": "ui_a4dbc38eb0ea",
-    "en": "Replace {{v0}}",
-    "zh-CN": "替换 {{v0}}"
+  "Replace PDF": {
+    "key": "ui_7e239f794b1a",
+    "en": "Replace PDF",
+    "zh-CN": "替换 PDF"
   },
   "Replace data": {
     "key": "ui_ce1773ec5b12",
     "en": "Replace data",
     "zh-CN": "替换数据"
   },
-  "Replace PDF": {
-    "key": "ui_7e239f794b1a",
-    "en": "Replace PDF",
-    "zh-CN": "替换 PDF"
-  },
   "Replace this file to restore its evidence, or remove the source.": {
     "key": "ui_87f14d2078f3",
     "en": "Replace this file to restore its evidence, or remove the source.",
     "zh-CN": "请替换文件以恢复证据，或移除此来源。"
+  },
+  "Replace {{v0}}": {
+    "key": "ui_a4dbc38eb0ea",
+    "en": "Replace {{v0}}",
+    "zh-CN": "替换 {{v0}}"
   },
   "Replacement failed": {
     "key": "ui_883e5715641e",
@@ -8099,11 +7329,6 @@
     "en": "Request failed",
     "zh-CN": "请求失败"
   },
-  "Requests are paced to respect the website. This may take several minutes.": {
-    "key": "ui_059f28b405dc",
-    "en": "Requests are paced to respect the website. This may take several minutes.",
-    "zh-CN": "系统会控制请求频率，避免给网站造成负担。这可能需要几分钟。"
-  },
   "Requires rate coverage": {
     "key": "ui_fbbae92fd4c8",
     "en": "Requires rate coverage",
@@ -8113,11 +7338,6 @@
     "key": "ui_7149c273ff0b",
     "en": "Requisition / role ID",
     "zh-CN": "招聘／职位编号"
-  },
-  "research": {
-    "key": "ui_66f62d1807d3",
-    "en": "research",
-    "zh-CN": "调研"
   },
   "Research": {
     "key": "ui_979d6300fd98",
@@ -8198,11 +7418,6 @@
     "key": "ui_daee7606b339",
     "en": "Reset",
     "zh-CN": "重置"
-  },
-  "RESET": {
-    "key": "ui_7ef2fad58d1f",
-    "en": "RESET",
-    "zh-CN": "RESET"
   },
   "Reset code": {
     "key": "ui_1df15fd319a1",
@@ -8289,11 +7504,6 @@
     "en": "Resolved",
     "zh-CN": "已解决"
   },
-  "responded with": {
-    "key": "ui_a52914fbf823",
-    "en": "responded with",
-    "zh-CN": "返回了"
-  },
   "Responding": {
     "key": "ui_98047c1e6a79",
     "en": "Responding",
@@ -8308,11 +7518,6 @@
     "key": "ui_14e8631727a5",
     "en": "Response stopped. You can retry your message.",
     "zh-CN": "回复已停止。你可以重新发送这条消息。"
-  },
-  "restore": {
-    "key": "ui_f329e3a317ee",
-    "en": "restore",
-    "zh-CN": "恢复"
   },
   "Restore": {
     "key": "ui_a76e13b98392",
@@ -8389,16 +7594,6 @@
     "en": "Resume style",
     "zh-CN": "简历样式"
   },
-  "Résumé Tailor Harness": {
-    "key": "ui_a9535a6d3f05",
-    "en": "Résumé Tailor Harness",
-    "zh-CN": "Résumé Tailor Harness"
-  },
-  "Résumé Tailor Harness · First-run setup": {
-    "key": "ui_39486d338cd3",
-    "en": "Résumé Tailor Harness · First-run setup",
-    "zh-CN": "Résumé Tailor Harness · 首次运行设置"
-  },
   "Resume template": {
     "key": "ui_f366f92022f3",
     "en": "Resume template",
@@ -8424,11 +7619,6 @@
     "en": "Resumes",
     "zh-CN": "简历"
   },
-  "resumes needing checks": {
-    "key": "ui_d01f4f853159",
-    "en": "resumes needing checks",
-    "zh-CN": "需要核验的简历"
-  },
   "Retrieved": {
     "key": "ui_4790277aa10c",
     "en": "Retrieved",
@@ -8438,11 +7628,6 @@
     "key": "ui_942087cc2d41",
     "en": "Retry",
     "zh-CN": "重试"
-  },
-  "Retry {{v0}}": {
-    "key": "ui_37e45add3b99",
-    "en": "Retry {{v0}}",
-    "zh-CN": "重试 {{v0}}"
   },
   "Retry branches": {
     "key": "ui_58b855588654",
@@ -8463,6 +7648,11 @@
     "key": "ui_e55fde7c9f4d",
     "en": "Retry transcription",
     "zh-CN": "重试语音转文字"
+  },
+  "Retry {{v0}}": {
+    "key": "ui_37e45add3b99",
+    "en": "Retry {{v0}}",
+    "zh-CN": "重试 {{v0}}"
   },
   "Return to tier allowance": {
     "key": "ui_0f113e7db3c1",
@@ -8659,11 +7849,6 @@
     "en": "Roster",
     "zh-CN": "评审配置"
   },
-  "roster haven't been saved. Switching rosters will discard them.": {
-    "key": "ui_695a4a32c412",
-    "en": "roster haven't been saved. Switching rosters will discard them.",
-    "zh-CN": "评审配置的修改尚未保存，切换配置会丢失这些修改。"
-  },
   "Round number": {
     "key": "ui_aeb35e33c3d7",
     "en": "Round number",
@@ -8704,10 +7889,10 @@
     "en": "Run a manual check to fetch historical employer evidence.",
     "zh-CN": "手动检查，获取该雇主的历史申报记录。"
   },
-  "Run discovery to score jobs and show promising matches here.": {
-    "key": "ui_337ab6eda827",
-    "en": "Run discovery to score jobs and show promising matches here.",
-    "zh-CN": "运行职位发现并为职位评分，值得考虑的职位会列在这里。"
+  "Run discovery to score your jobs. The closest matches will show up here.": {
+    "key": "ui_ff1a1dcbf0d0",
+    "en": "Run discovery to score your jobs. The closest matches will show up here.",
+    "zh-CN": "运行职位发现后，应用会给职位打分。比较匹配的职位会出现在这里。"
   },
   "Run research to build a cited company brief.": {
     "key": "ui_a162d837970e",
@@ -8733,6 +7918,21 @@
     "key": "ui_b735ff99e525",
     "en": "Runway",
     "zh-CN": "剩余额度"
+  },
+  "Résumé Tailor Harness": {
+    "key": "ui_a9535a6d3f05",
+    "en": "Résumé Tailor Harness",
+    "zh-CN": "Résumé Tailor Harness"
+  },
+  "Résumé Tailor Harness · First-run setup": {
+    "key": "ui_39486d338cd3",
+    "en": "Résumé Tailor Harness · First-run setup",
+    "zh-CN": "Résumé Tailor Harness · 首次运行设置"
+  },
+  "STAR notes": {
+    "key": "ui_6ed95dbbea5f",
+    "en": "STAR notes",
+    "zh-CN": "STAR 笔记"
   },
   "Salary": {
     "key": "ui_888b94f3307d",
@@ -8769,10 +7969,20 @@
     "en": "Save & continue",
     "zh-CN": "保存并继续"
   },
+  "Save a copy of your settings, see what an import will change, or reset one section.": {
+    "key": "ui_800d65b9141a",
+    "en": "Save a copy of your settings, see what an import will change, or reset one section.",
+    "zh-CN": "你可以备份设置、预览导入的内容，或重置某一项设置。"
+  },
   "Save and validate rules": {
     "key": "ui_f71ba5aa9bcd",
     "en": "Save and validate rules",
     "zh-CN": "保存并验证规则"
+  },
+  "Save answers you can use again on job applications. Open each section as needed. Leave unknown answers blank.": {
+    "key": "ui_12afe8309ca6",
+    "en": "Save answers you can use again on job applications. Open each section as needed. Leave unknown answers blank.",
+    "zh-CN": "把求职申请里常用的答案存起来。需要哪部分就打开哪部分。不确定的答案可以留空。"
   },
   "Save changes": {
     "key": "ui_dd0ae7a5cbcf",
@@ -8788,6 +7998,11 @@
     "key": "ui_a91af2a1efd1",
     "en": "Save defaults",
     "zh-CN": "保存默认值"
+  },
+  "Save each key on its own. After saving, you'll only see its last four characters.": {
+    "key": "ui_98607095e558",
+    "en": "Save each key on its own. After saving, you'll only see its last four characters.",
+    "zh-CN": "每个密钥要单独保存。保存后，只会显示最后四个字符。"
   },
   "Save event": {
     "key": "ui_2ea84a3cf7ab",
@@ -8814,11 +8029,6 @@
     "en": "Save note",
     "zh-CN": "保存备注"
   },
-  "Save reusable application answers. Open a section when you need it; blank answers remain unknown.": {
-    "key": "ui_c5774a246052",
-    "en": "Save reusable application answers. Open a section when you need it; blank answers remain unknown.",
-    "zh-CN": "保存可重复使用的申请答案。需要时展开相应分区；留空的答案仍表示未知。"
-  },
   "Save the exact wording and where each answer applies, including degree dropdown choices and role-specific answers. Leave the requisition blank to cover all roles at that employer. Keep your actual degree unchanged. Existing employer notes are below.": {
     "key": "ui_c50859590876",
     "en": "Save the exact wording and where each answer applies, including degree dropdown choices and role-specific answers. Leave the requisition blank to cover all roles at that employer. Keep your actual degree unchanged. Existing employer notes are below.",
@@ -8834,10 +8044,10 @@
     "en": "Save to Gmail drafts",
     "zh-CN": "保存到 Gmail 草稿"
   },
-  "Save your GitHub changes before syncing or building. Your selected branches are not applied until saved.": {
-    "key": "ui_d54a5fff68fd",
-    "en": "Save your GitHub changes before syncing or building. Your selected branches are not applied until saved.",
-    "zh-CN": "请先保存 GitHub 设置，再进行同步或构建。所选分支保存后才会生效。"
+  "Save your GitHub changes first. Sync and Build use your saved branches.": {
+    "key": "ui_f6f86c79f601",
+    "en": "Save your GitHub changes first. Sync and Build use your saved branches.",
+    "zh-CN": "请先保存 GitHub 设置。同步和构建个人资料时会使用已保存的分支。"
   },
   "Save your GitHub username to load repositories and their branches.": {
     "key": "ui_16a36ac1aaa9",
@@ -8924,11 +8134,6 @@
     "en": "Scored {{v0}}/5",
     "zh-CN": "评分 {{v0}}/5"
   },
-  "Scored jobs below the fit threshold": {
-    "key": "ui_1830a515de3d",
-    "en": "Scored jobs below the fit threshold",
-    "zh-CN": "得分低于匹配阈值的职位"
-  },
   "Scout could not reply": {
     "key": "ui_709f1cd51e02",
     "en": "Scout could not reply",
@@ -8979,15 +8184,15 @@
     "en": "Search entries…",
     "zh-CN": "搜索条目…"
   },
-  "Search member…": {
-    "key": "ui_d0d731b11c02",
-    "en": "Search member…",
-    "zh-CN": "搜索成员…"
-  },
   "Search members": {
     "key": "ui_6497fc6f8400",
     "en": "Search members",
     "zh-CN": "搜索成员"
+  },
+  "Search member…": {
+    "key": "ui_d0d731b11c02",
+    "en": "Search member…",
+    "zh-CN": "搜索成员…"
   },
   "Search settings": {
     "key": "ui_255b076dd828",
@@ -9014,30 +8219,10 @@
     "en": "Search: {{v0}}",
     "zh-CN": "搜索：{{v0}}"
   },
-  "section(s) this version does not recognize.": {
-    "key": "ui_7141d2111dd1",
-    "en": "section(s) this version does not recognize.",
-    "zh-CN": "此版本无法识别的部分。"
-  },
   "Security and access": {
     "key": "ui_5cb5a1e6cab9",
     "en": "Security and access",
     "zh-CN": "安全与访问"
-  },
-  "Select {{v0}}": {
-    "key": "ui_58661820dfdc",
-    "en": "Select {{v0}}",
-    "zh-CN": "选择 {{v0}}"
-  },
-  "Select {{v0}} {{v1}}": {
-    "key": "ui_50892b4ef2f5",
-    "en": "Select {{v0}} {{v1}}",
-    "zh-CN": "选择 {{v0}} {{v1}}"
-  },
-  "Select {{v0}} domain": {
-    "key": "ui_b0539a995882",
-    "en": "Select {{v0}} domain",
-    "zh-CN": "选择 {{v0}} 领域"
   },
   "Select a target before previewing the operation": {
     "key": "ui_2b41b9956f32",
@@ -9074,11 +8259,6 @@
     "en": "Select every job posted more than {{v0}} days ago",
     "zh-CN": "选择所有发布超过 {{v0}} 天的职位"
   },
-  "Select job {{v0}}": {
-    "key": "ui_1cc948346034",
-    "en": "Select job {{v0}}",
-    "zh-CN": "选择职位 {{v0}}"
-  },
   "Select jobs by posted age": {
     "key": "ui_b7ed89dfc47a",
     "en": "Select jobs by posted age",
@@ -9104,10 +8284,20 @@
     "en": "Select visible",
     "zh-CN": "选择当前显示的条目"
   },
-  "selected": {
-    "key": "ui_d7cbbb688b2e",
-    "en": "selected",
-    "zh-CN": "已选择"
+  "Select {{v0}}": {
+    "key": "ui_58661820dfdc",
+    "en": "Select {{v0}}",
+    "zh-CN": "选择 {{v0}}"
+  },
+  "Select {{v0}} domain": {
+    "key": "ui_b0539a995882",
+    "en": "Select {{v0}} domain",
+    "zh-CN": "选择 {{v0}} 领域"
+  },
+  "Select {{v0}} {{v1}}": {
+    "key": "ui_50892b4ef2f5",
+    "en": "Select {{v0}} {{v1}}",
+    "zh-CN": "选择 {{v0}} {{v1}}"
   },
   "Selected draft": {
     "key": "ui_1435409f5b1d",
@@ -9239,6 +8429,11 @@
     "en": "Set a search and enable at least one source so the agent knows where to look.",
     "zh-CN": "设置搜索条件，并启用至少一个职位来源，助手才能开始查找。"
   },
+  "Set how many times the app can write and check the draft. It keeps the best version.": {
+    "key": "ui_95be21e42118",
+    "en": "Set how many times the app can write and check the draft. It keeps the best version.",
+    "zh-CN": "设置应用最多可以写和检查几轮草稿。应用会保留最好的版本。"
+  },
   "Set stage": {
     "key": "ui_2018484fe2a5",
     "en": "Set stage",
@@ -9248,11 +8443,6 @@
     "key": "ui_4457cb180676",
     "en": "Set status",
     "zh-CN": "设置状态"
-  },
-  "Set the writing rules used when tailoring your resume. Use Markdown for headings and lists.": {
-    "key": "ui_fb551a6f1282",
-    "en": "Set the writing rules used when tailoring your resume. Use Markdown for headings and lists.",
-    "zh-CN": "设置定制简历时使用的写作规则。可以用 Markdown 编写标题和列表。"
   },
   "Set up your mock interview": {
     "key": "ui_6d6cf8e7d0ea",
@@ -9364,20 +8554,10 @@
     "en": "Shortlist",
     "zh-CN": "候选清单"
   },
-  "Shortlist & approve": {
-    "key": "ui_6b1cc8ebd7c2",
-    "en": "Shortlist & approve",
-    "zh-CN": "加入候选并批准"
-  },
   "Shortlist or approve jobs to populate the demand graph.": {
     "key": "ui_fbe416eccd95",
     "en": "Shortlist or approve jobs to populate the demand graph.",
     "zh-CN": "将职位加入候选清单或批准后，即可查看技能需求图。"
-  },
-  "shortlisted picks": {
-    "key": "ui_f1dd8be56a8f",
-    "en": "shortlisted picks",
-    "zh-CN": "候选职位"
   },
   "Show": {
     "key": "ui_0df6f1cad36c",
@@ -9408,11 +8588,6 @@
     "key": "ui_cbbc2e57d93c",
     "en": "Showing {{v0}} connected skills.",
     "zh-CN": "显示 {{v0}} 项关联技能。"
-  },
-  "shown · administrators are quota-exempt": {
-    "key": "ui_36e0b21ddd97",
-    "en": "shown · administrators are quota-exempt",
-    "zh-CN": "已显示 · 管理员不受配额限制"
   },
   "Sidebar": {
     "key": "ui_f7efa7bc1fc5",
@@ -9569,20 +8744,10 @@
     "en": "Skills requested",
     "zh-CN": "职位要求的技能"
   },
-  "skills with added evidence": {
-    "key": "ui_b21aefc79c94",
-    "en": "skills with added evidence",
-    "zh-CN": "新增经历依据的技能数"
-  },
   "Skip for now": {
     "key": "ui_b58eb52c8810",
     "en": "Skip for now",
     "zh-CN": "暂时跳过"
-  },
-  "skipped": {
-    "key": "ui_389595a44dc9",
-    "en": "skipped",
-    "zh-CN": "已跳过"
   },
   "Skipped": {
     "key": "ui_12698ce1ea5c",
@@ -9659,11 +8824,6 @@
     "en": "Source snapshot",
     "zh-CN": "来源快照"
   },
-  "sources": {
-    "key": "ui_878a52fc5ff6",
-    "en": "sources",
-    "zh-CN": "条来源"
-  },
   "Sources": {
     "key": "ui_caf85b0888d7",
     "en": "Sources",
@@ -9683,11 +8843,6 @@
     "key": "ui_85f3d558db12",
     "en": "Spend",
     "zh-CN": "支出"
-  },
-  "sponsors": {
-    "key": "ui_4e7b834ef986",
-    "en": "sponsors",
-    "zh-CN": "担保方"
   },
   "Sponsorship": {
     "key": "ui_aeef30c567b6",
@@ -9754,15 +8909,10 @@
     "en": "Standard research balances coverage and cost across all supported research areas.",
     "zh-CN": "标准调研会覆盖所有支持的调研维度，同时兼顾费用。"
   },
-  "STAR notes": {
-    "key": "ui_6ed95dbbea5f",
-    "en": "STAR notes",
-    "zh-CN": "STAR 笔记"
-  },
-  "Start a Career Lab thread": {
-    "key": "ui_4e61bfe8908a",
-    "en": "Start a Career Lab thread",
-    "zh-CN": "开始职业实验室对话"
+  "Start a Career Lab chat": {
+    "key": "ui_bcefa2666822",
+    "en": "Start a Career Lab chat",
+    "zh-CN": "开始职业实验室聊天"
   },
   "Start a focused rehearsal": {
     "key": "ui_e43e83a2e095",
@@ -9783,11 +8933,6 @@
     "key": "ui_c86ae1e9afa4",
     "en": "Start another session",
     "zh-CN": "开始新的会话"
-  },
-  "Start by adding a job or running a pull.": {
-    "key": "ui_787c7ded8eda",
-    "en": "Start by adding a job or running a pull.",
-    "zh-CN": "先添加一个职位，或获取一批职位。"
   },
   "Start coaching session": {
     "key": "ui_05b1792df4f1",
@@ -9839,10 +8984,10 @@
     "en": "Start with a provider and model the app has billed for. Past records cannot be changed.",
     "zh-CN": "先选择应用曾计费的服务商和模型。历史记录不可更改。"
   },
-  "Start with one focused request. After the session begins, you can add only the career context that should shape the next draft.": {
-    "key": "ui_a6581d0932f6",
-    "en": "Start with one focused request. After the session begins, you can add only the career context that should shape the next draft.",
-    "zh-CN": "先提出一个具体需求。开始对话后，只需补充下一版草稿需要参考的职业背景。"
+  "Start with one question. Once the chat starts, add any details the next draft needs.": {
+    "key": "ui_665509a52016",
+    "en": "Start with one question. Once the chat starts, add any details the next draft needs.",
+    "zh-CN": "先问一个问题。聊天开始后，再补上下一份草稿需要的信息。"
   },
   "Start with your resume": {
     "key": "ui_7a2a1f959f4a",
@@ -9898,6 +9043,11 @@
     "key": "ui_3d591e826d54",
     "en": "Stop recording",
     "zh-CN": "停止录音"
+  },
+  "Stop writing new drafts when the latest score drops below the best score. This saves the rounds still available.": {
+    "key": "ui_d813faa74550",
+    "en": "Stop writing new drafts when the latest score drops below the best score. This saves the rounds still available.",
+    "zh-CN": "如果最新草稿的得分低于最高分，就停止修改，省下剩余轮次。"
   },
   "Stopping the response": {
     "key": "ui_a8dd04130b2b",
@@ -9959,11 +9109,6 @@
     "en": "Supports",
     "zh-CN": "支持"
   },
-  "Sync again to finish updating your project sources.": {
-    "key": "ui_e688cc3720a9",
-    "en": "Sync again to finish updating your project sources.",
-    "zh-CN": "请再次同步，以完成项目来源更新。"
-  },
   "Sync GitHub": {
     "key": "ui_262f3f166016",
     "en": "Sync GitHub",
@@ -9973,6 +9118,11 @@
     "key": "ui_ae5078b2eeaa",
     "en": "Sync Gmail",
     "zh-CN": "同步 Gmail"
+  },
+  "Sync again to finish updating your project sources.": {
+    "key": "ui_e688cc3720a9",
+    "en": "Sync again to finish updating your project sources.",
+    "zh-CN": "请再次同步，以完成项目来源更新。"
   },
   "Syncing…": {
     "key": "ui_8a046cc90ab0",
@@ -9989,25 +9139,20 @@
     "en": "System design",
     "zh-CN": "系统设计"
   },
+  "TEAM": {
+    "key": "ui_f404d4ef5343",
+    "en": "TEAM",
+    "zh-CN": "团队"
+  },
   "Table": {
     "key": "ui_16d1c9050a0b",
     "en": "Table",
     "zh-CN": "表格"
   },
-  "Tailor {{v0}} job{{v1}}": {
-    "key": "ui_3ed945c71569",
-    "en": "Tailor {{v0}} job{{v1}}",
-    "zh-CN": "为 {{v0}} 个职位定制简历"
-  },
   "Tailor a resume": {
     "key": "ui_2d21d601b721",
     "en": "Tailor a resume",
     "zh-CN": "定制简历"
-  },
-  "Tailor a resume first to run a mock interview.": {
-    "key": "ui_78c56eb9fb96",
-    "en": "Tailor a resume first to run a mock interview.",
-    "zh-CN": "请先定制简历，再开始模拟面试。"
   },
   "Tailor approved…": {
     "key": "ui_37b781c677fb",
@@ -10018,6 +9163,11 @@
     "key": "ui_9b34b1a84b20",
     "en": "Tailor resumes",
     "zh-CN": "定制简历"
+  },
+  "Tailor {{v0}} job{{v1}}": {
+    "key": "ui_3ed945c71569",
+    "en": "Tailor {{v0}} job{{v1}}",
+    "zh-CN": "为 {{v0}} 个职位定制简历"
   },
   "Tailor, review, and render your resume, then prepare your application and record it after submission is confirmed.": {
     "key": "ui_89099bc3bced",
@@ -10034,6 +9184,11 @@
     "en": "Tailoring",
     "zh-CN": "定制"
   },
+  "Tailoring complete. Open a job's Versions tab to render PDF.": {
+    "key": "ui_d26bdf43d608",
+    "en": "Tailoring complete. Open a job's Versions tab to render PDF.",
+    "zh-CN": "定制完成。进入职位的“版本”页即可生成 PDF。"
+  },
   "Tailoring complete: {{v0}} tailored, {{v1}} created. Open a job's Versions tab to render PDF.": {
     "key": "ui_e23f18aae6de",
     "en": "Tailoring complete: {{v0}} tailored, {{v1}} created. Open a job's Versions tab to render PDF.",
@@ -10044,20 +9199,10 @@
     "en": "Tailoring complete: {{v0}} tailored. Open a job's Versions tab to render PDF.",
     "zh-CN": "定制完成：已处理 {{v0}}。进入职位的“版本”页即可生成 PDF。"
   },
-  "Tailoring complete. Open a job's Versions tab to render PDF.": {
-    "key": "ui_d26bdf43d608",
-    "en": "Tailoring complete. Open a job's Versions tab to render PDF.",
-    "zh-CN": "定制完成。进入职位的“版本”页即可生成 PDF。"
-  },
   "Takes effect on your next profile build.": {
     "key": "ui_177a435d316e",
     "en": "Takes effect on your next profile build.",
     "zh-CN": "下次生成个人资料时生效。"
-  },
-  "target": {
-    "key": "ui_34a04005bcaf",
-    "en": "target",
-    "zh-CN": "目标"
   },
   "Target": {
     "key": "ui_978354db0c00",
@@ -10129,11 +9274,6 @@
     "en": "Taxonomy maintenance undo",
     "zh-CN": "撤销技能分类维护"
   },
-  "TEAM": {
-    "key": "ui_f404d4ef5343",
-    "en": "TEAM",
-    "zh-CN": "团队"
-  },
   "Team match": {
     "key": "ui_4f76cec7a715",
     "en": "Team match",
@@ -10158,6 +9298,16 @@
     "key": "ui_78256d57e226",
     "en": "Technical round",
     "zh-CN": "技术面试"
+  },
+  "Tell the app how to write your resume. Use Markdown to add headings and lists.": {
+    "key": "ui_94085ad623b5",
+    "en": "Tell the app how to write your resume. Use Markdown to add headings and lists.",
+    "zh-CN": "告诉应用你希望简历怎么写。可以用 Markdown 添加标题和列表。"
+  },
+  "Tell the app which jobs you want and how you'd like to work. It uses these choices to find and filter jobs.": {
+    "key": "ui_91084db84d44",
+    "en": "Tell the app which jobs you want and how you'd like to work. It uses these choices to find and filter jobs.",
+    "zh-CN": "告诉应用你想找什么职位、希望怎么工作。它会按这些条件找职位并筛选结果。"
   },
   "Template deleted": {
     "key": "ui_8fa9d4a8b827",
@@ -10209,11 +9359,6 @@
     "en": "That Google account is already linked to a different account. Sign in with your password instead.",
     "zh-CN": "该 Google 账户已关联到另一个账户，请改用密码登录。"
   },
-  "that Google address": {
-    "key": "ui_af2964571932",
-    "en": "that Google address",
-    "zh-CN": "该 Google 邮箱地址"
-  },
   "That Google sign-in link expired. Please try again.": {
     "key": "ui_f862bea1d4bf",
     "en": "That Google sign-in link expired. Please try again.",
@@ -10229,10 +9374,40 @@
     "en": "That style is no longer available. Choose another.",
     "zh-CN": "此样式已不可用，请选择其他样式。"
   },
+  "The H-1B history contains filings associated with this company.": {
+    "key": "ui_09454ce4524e",
+    "en": "The H-1B history contains filings associated with this company.",
+    "zh-CN": "历史 H-1B 数据中找到了与该公司相关的申报记录。"
+  },
+  "The H-1B source did not return usable evidence for this check.": {
+    "key": "ui_a71c0c451f4b",
+    "en": "The H-1B source did not return usable evidence for this check.",
+    "zh-CN": "H-1B 数据来源未能为此次检查返回可用证据。"
+  },
+  "The Scout could not finish that step": {
+    "key": "ui_a29f2dd19b16",
+    "en": "The Scout could not finish that step",
+    "zh-CN": "职位探索助手未能完成这一步"
+  },
   "The account segment used on apply.workable.com.": {
     "key": "ui_30453a9719d4",
     "en": "The account segment used on apply.workable.com.",
     "zh-CN": "apply.workable.com 网址中的账户标识。"
+  },
+  "The app can stop a review early when the draft reaches this total score.": {
+    "key": "ui_84306de98260",
+    "en": "The app can stop a review early when the draft reaches this total score.",
+    "zh-CN": "草稿达到这个总分后，应用可以提前结束评审。"
+  },
+  "The app couldn't make the audio. You can read the question below.": {
+    "key": "ui_3a5020420dcf",
+    "en": "The app couldn't make the audio. You can read the question below.",
+    "zh-CN": "应用没能生成语音。你可以在下方阅读题目。"
+  },
+  "The app waits between requests to avoid overloading the site. This can take a few minutes.": {
+    "key": "ui_1c6cc8ed4acf",
+    "en": "The app waits between requests to avoid overloading the site. This can take a few minutes.",
+    "zh-CN": "应用会在两次请求之间等一会儿，避免给网站太大压力。可能需要几分钟。"
   },
   "The application status will not move backward automatically.": {
     "key": "ui_09ad07af3992",
@@ -10264,15 +9439,15 @@
     "en": "The coach is reviewing your evidence…",
     "zh-CN": "个人资料助手正在查看你的经历…"
   },
-  "The coach reviews your current facts, asks one focused question at a time, and drafts only claims grounded in your answers.": {
-    "key": "ui_3c2d92b9da06",
-    "en": "The coach reviews your current facts, asks one focused question at a time, and drafts only claims grounded in your answers.",
-    "zh-CN": "个人资料助手会先查看已有经历，每次问一个具体问题，只整理有你的回答作为依据的内容。"
+  "The coach reads your profile and asks one question at a time. It uses your answers to draft notes for you to check.": {
+    "key": "ui_b2273290a427",
+    "en": "The coach reads your profile and asks one question at a time. It uses your answers to draft notes for you to check.",
+    "zh-CN": "助手会先看你的个人资料，再一次问一个问题。它根据你的回答起草笔记，由你检查。"
   },
-  "The coach will prepare a recap and close the thread.": {
-    "key": "ui_0c5f9d813888",
-    "en": "The coach will prepare a recap and close the thread.",
-    "zh-CN": "个人资料助手会整理本次对话摘要，然后结束对话。"
+  "The coach will summarize the chat and end it.": {
+    "key": "ui_24b7fe4592db",
+    "en": "The coach will summarize the chat and end it.",
+    "zh-CN": "助手会总结这次聊天，然后结束对话。"
   },
   "The company identifier used by SmartRecruiters.": {
     "key": "ui_f55b70c7cb78",
@@ -10289,11 +9464,6 @@
     "en": "The conversation and its proposal history will be permanently removed. This cannot be undone.",
     "zh-CN": "对话及其建议记录将被永久删除，无法撤销。"
   },
-  "The conversation transcript and recap will be permanently removed. Saved notes are kept in your profile.": {
-    "key": "ui_ae98c9ad9f94",
-    "en": "The conversation transcript and recap will be permanently removed. Saved notes are kept in your profile.",
-    "zh-CN": "对话记录和摘要将被永久删除，已保存的笔记会保留在个人资料中。"
-  },
   "The default weights are calibrated. Change them only when you have a clear reason.": {
     "key": "ui_21aaf548a03e",
     "en": "The default weights are calibrated. Change them only when you have a clear reason.",
@@ -10309,30 +9479,15 @@
     "en": "The final segment in a Greenhouse board URL.",
     "zh-CN": "Greenhouse 招聘列表网址中的最后一段。"
   },
-  "The H-1B history contains filings associated with this company.": {
-    "key": "ui_09454ce4524e",
-    "en": "The H-1B history contains filings associated with this company.",
-    "zh-CN": "历史 H-1B 数据中找到了与该公司相关的申报记录。"
-  },
-  "The H-1B source did not return usable evidence for this check.": {
-    "key": "ui_a71c0c451f4b",
-    "en": "The H-1B source did not return usable evidence for this check.",
-    "zh-CN": "H-1B 数据来源未能为此次检查返回可用证据。"
-  },
-  "The interview is complete. Get your scored debrief.": {
-    "key": "ui_4853019dcee7",
-    "en": "The interview is complete. Get your scored debrief.",
-    "zh-CN": "面试已结束，可以查看评分和复盘。"
+  "The interview will end. You'll get scores for the answers you've given so far.": {
+    "key": "ui_60b364483631",
+    "en": "The interview will end. You'll get scores for the answers you've given so far.",
+    "zh-CN": "面试会结束。你会收到已回答题目的评分。"
   },
   "The interviewer is thinking…": {
     "key": "ui_8b8f86c2c7c2",
     "en": "The interviewer is thinking…",
     "zh-CN": "面试官正在思考…"
-  },
-  "The interviewer will stop, and your coach will score the answers you have given so far.": {
-    "key": "ui_b86bc4c9afb3",
-    "en": "The interviewer will stop, and your coach will score the answers you have given so far.",
-    "zh-CN": "面试官将停止提问，系统会对你目前的回答评分。"
   },
   "The job, selected documents, company dossier, or interview notes changed after this brief was generated. The saved brief remains unchanged until you regenerate it.": {
     "key": "ui_dece8f385404",
@@ -10384,11 +9539,6 @@
     "en": "The saved file and its extracted evidence will be removed. Rebuild your profile afterward to update its facts.",
     "zh-CN": "将移除已保存的文件及其提取的证据。之后请重新构建个人档案，以更新事实。"
   },
-  "The Scout could not finish that step": {
-    "key": "ui_a29f2dd19b16",
-    "en": "The Scout could not finish that step",
-    "zh-CN": "职位探索助手未能完成这一步"
-  },
   "The short ID is permanent. Use A–Z, 0–9 and underscores, starting with a letter.": {
     "key": "ui_93ef2bc64e54",
     "en": "The short ID is permanent. Use A–Z, 0–9 and underscores, starting with a letter.",
@@ -10429,10 +9579,10 @@
     "en": "The transcript and debrief will be permanently removed. This cannot be undone.",
     "zh-CN": "面试记录和复盘将被永久删除，无法撤销。"
   },
-  "The transcript stays available, but no automatically generated recap will be added.": {
-    "key": "ui_0091ed7376e9",
-    "en": "The transcript stays available, but no automatically generated recap will be added.",
-    "zh-CN": "对话记录会保留，但不会添加自动生成的摘要。"
+  "The writer follows the rules in this Markdown file.": {
+    "key": "ui_ad3a2a471bb4",
+    "en": "The writer follows the rules in this Markdown file.",
+    "zh-CN": "写作时会参考这个 Markdown 文件里的规则。"
   },
   "There is not enough forward stage history to show this chart. Repeated and out-of-order entries remain in the timeline without affecting it.": {
     "key": "ui_b82c525e0625",
@@ -10449,15 +9599,10 @@
     "en": "There is not enough history yet. Log a few stages to see where applications go.",
     "zh-CN": "历史记录不足。记录几个阶段后即可查看申请的进展。"
   },
-  "These credentials connect job sources and supporting services. Each key saves individually.": {
-    "key": "ui_2675020a1ac3",
-    "en": "These credentials connect job sources and supporting services. Each key saves individually.",
-    "zh-CN": "这些凭据用于连接职位来源和辅助服务。每个密钥单独保存。"
-  },
-  "These details are included when you copy an application prompt and in settings exports. Only save information you want to share with your application assistant.": {
-    "key": "ui_44a91e42a510",
-    "en": "These details are included when you copy an application prompt and in settings exports. Only save information you want to share with your application assistant.",
-    "zh-CN": "复制申请提示词或导出设置时，也会包含这里填写的内容。请只保存你愿意提供给申请助手的信息。"
+  "There's already a chat for this job. Pick it below to continue.": {
+    "key": "ui_57ac8b6177b3",
+    "en": "There's already a chat for this job. Pick it below to continue.",
+    "zh-CN": "这个职位已经有一次聊天。可以从下方列表继续。"
   },
   "These entries are excluded from skill demand and regrouping. Restore any valid entries.": {
     "key": "ui_adad6c71d8dd",
@@ -10474,10 +9619,10 @@
     "en": "These references apply to the next message. Outputs remain drafts.",
     "zh-CN": "这些参考资料将用于下一条消息，生成的内容仍为草稿。"
   },
-  "This {{v0}} and its rendered PDF will be removed. This cannot be undone.": {
-    "key": "ui_568fd8e87aaf",
-    "en": "This {{v0}} and its rendered PDF will be removed. This cannot be undone.",
-    "zh-CN": "这份{{v0}}及其生成的 PDF 都将被删除，无法撤销。"
+  "This GitHub source will stay excluded from future syncs until you restore it.": {
+    "key": "ui_96330501df26",
+    "en": "This GitHub source will stay excluded from future syncs until you restore it.",
+    "zh-CN": "恢复之前，此 GitHub 来源不会在后续同步时重新导入。"
   },
   "This account is disabled. Contact your administrator.": {
     "key": "ui_9a7cac2fd155",
@@ -10504,20 +9649,15 @@
     "en": "This cannot be undone.",
     "zh-CN": "此操作无法撤销。"
   },
-  "This controls permanent deletion after archiving. Deleted jobs cannot be restored.": {
-    "key": "ui_be2bdb8f24b5",
-    "en": "This controls permanent deletion after archiving. Deleted jobs cannot be restored.",
-    "zh-CN": "此项控制归档后何时永久删除职位。删除后无法恢复。"
+  "This chat has ended. Start a new chat to ask another question.": {
+    "key": "ui_0b5e03266d74",
+    "en": "This chat has ended. Start a new chat to ask another question.",
+    "zh-CN": "这次聊天已结束。想问别的问题，可以开始新的聊天。"
   },
   "This conversation has ended. Pending proposals remain available to review.": {
     "key": "ui_dd22a36379fc",
     "en": "This conversation has ended. Pending proposals remain available to review.",
     "zh-CN": "对话已结束，仍可审核待处理的建议。"
-  },
-  "this cover letter": {
-    "key": "ui_8d97e6d0f8b5",
-    "en": "this cover letter",
-    "zh-CN": "这封求职信"
   },
   "This cover letter failed fact-check. Choose another cover letter or clear your selection before applying.": {
     "key": "ui_ac42ddba0354",
@@ -10529,20 +9669,10 @@
     "en": "This cover letter must pass fact-check before you can select it for an application.",
     "zh-CN": "求职信通过事实核验后，才可选用于申请。"
   },
-  "This deletes every custom template you uploaded; the bundled templates remain.": {
-    "key": "ui_966507961c84",
-    "en": "This deletes every custom template you uploaded; the bundled templates remain.",
-    "zh-CN": "这将删除你上传的所有自定义模板；内置模板保持不变。"
-  },
-  "This draft session has ended. Start a new session when you are ready to explore another question.": {
-    "key": "ui_78a0783986f1",
-    "en": "This draft session has ended. Start a new session when you are ready to explore another question.",
-    "zh-CN": "此草稿会话已结束。准备好探索新问题后，可以开始新的会话。"
-  },
-  "This GitHub source will stay excluded from future syncs until you restore it.": {
-    "key": "ui_96330501df26",
-    "en": "This GitHub source will stay excluded from future syncs until you restore it.",
-    "zh-CN": "恢复之前，此 GitHub 来源不会在后续同步时重新导入。"
+  "This deletes all templates you uploaded. The app keeps its built-in templates.": {
+    "key": "ui_290c784adf36",
+    "en": "This deletes all templates you uploaded. The app keeps its built-in templates.",
+    "zh-CN": "这会删除你上传的所有模板。应用自带的模板会保留。"
   },
   "This interview is still in progress. Deleting it ends the interview without a debrief. This cannot be undone.": {
     "key": "ui_6978e3eb4c28",
@@ -10573,6 +9703,11 @@
     "key": "ui_3267e9e77592",
     "en": "This key will be cleared when you save.",
     "zh-CN": "保存时将清除此密钥。"
+  },
+  "This permanently deletes the chat and its recap. Notes you saved stay in your profile.": {
+    "key": "ui_e48360544062",
+    "en": "This permanently deletes the chat and its recap. Notes you saved stay in your profile.",
+    "zh-CN": "聊天记录和总结会永久删除。已保存的笔记仍会留在个人资料里。"
   },
   "This permanently removes the saved conversation. This cannot be undone.": {
     "key": "ui_d1a4474fb86a",
@@ -10619,11 +9754,6 @@
     "en": "This resume must pass fact-lock before you can select it for an application.",
     "zh-CN": "简历通过真实性校验后，才可选用于申请。"
   },
-  "this revision": {
-    "key": "ui_008827a1a610",
-    "en": "this revision",
-    "zh-CN": "此次修订"
-  },
   "This revision also includes {{v0}} fact{{v1}} you added after the original evidence plan.": {
     "key": "ui_929c3b8512a2",
     "en": "This revision also includes {{v0}} fact{{v1}} you added after the original evidence plan.",
@@ -10648,6 +9778,11 @@
     "key": "ui_4107a7eaf027",
     "en": "This version is no longer available.",
     "zh-CN": "此版本已不可用。"
+  },
+  "This {{v0}} and its rendered PDF will be removed. This cannot be undone.": {
+    "key": "ui_568fd8e87aaf",
+    "en": "This {{v0}} and its rendered PDF will be removed. This cannot be undone.",
+    "zh-CN": "这份{{v0}}及其生成的 PDF 都将被删除，无法撤销。"
   },
   "Tier": {
     "key": "ui_cb9e8664edea",
@@ -10734,11 +9869,6 @@
     "en": "Title, company, skill…",
     "zh-CN": "职位、公司、技能…"
   },
-  "to defaults?": {
-    "key": "ui_cdb0faa33c94",
-    "en": "to defaults?",
-    "zh-CN": "恢复为默认值？"
-  },
   "To sync this branch, add the repository to \"Always include repositories\" and remove any exclusions for it.": {
     "key": "ui_741ef99122b4",
     "en": "To sync this branch, add the repository to \"Always include repositories\" and remove any exclusions for it.",
@@ -10748,11 +9878,6 @@
     "key": "ui_2b5fc5c94f64",
     "en": "To:",
     "zh-CN": "收件人："
-  },
-  "today": {
-    "key": "ui_e0f4f767ac88",
-    "en": "today",
-    "zh-CN": "今天"
   },
   "Toggle Sidebar": {
     "key": "ui_1d4c17db52f7",
@@ -10854,10 +9979,10 @@
     "en": "Tune skill groups",
     "zh-CN": "调整技能分组"
   },
-  "Turn a career question into a useful draft": {
-    "key": "ui_6b0718a3f5dc",
-    "en": "Turn a career question into a useful draft",
-    "zh-CN": "围绕求职问题，写出可用的草稿"
+  "Turn on Gate when a check must pass. If it fails, the draft can't pass. That reviewer gives no score, so weight and score bands are off.": {
+    "key": "ui_44015154993c",
+    "en": "Turn on Gate when a check must pass. If it fails, the draft can't pass. That reviewer gives no score, so weight and score bands are off.",
+    "zh-CN": "如果某项检查必须通过，就打开“硬性门槛”。只要这项检查失败，草稿就不能通过。这个评审员不打分，因此不能设置权重或评分区间。"
   },
   "Type": {
     "key": "ui_baaddf70fb5d",
@@ -10888,6 +10013,11 @@
     "key": "ui_f11bd4ad461e",
     "en": "U.S. worker category",
     "zh-CN": "美国劳工身份类别"
+  },
+  "UTC calendar month": {
+    "key": "ui_1d9ba1d12ed8",
+    "en": "UTC calendar month",
+    "zh-CN": "UTC 日历月"
   },
   "Unable to load this job’s conversation.": {
     "key": "ui_a926029087bd",
@@ -10944,11 +10074,6 @@
     "en": "Unknown company",
     "zh-CN": "未知公司"
   },
-  "unknown error": {
-    "key": "ui_3e4443e52275",
-    "en": "unknown error",
-    "zh-CN": "未知错误"
-  },
   "Unlimited": {
     "key": "ui_11dde17d6c3e",
     "en": "Unlimited",
@@ -10989,15 +10114,15 @@
     "en": "Untitled Career Lab",
     "zh-CN": "未命名职业实验室"
   },
-  "Untitled role": {
-    "key": "ui_d0d68d8b30e7",
-    "en": "Untitled role",
-    "zh-CN": "未命名职位"
-  },
   "Untitled Scout session": {
     "key": "ui_0feff5b5f961",
     "en": "Untitled Scout session",
     "zh-CN": "未命名职位探索助手会话"
+  },
+  "Untitled role": {
+    "key": "ui_d0d68d8b30e7",
+    "en": "Untitled role",
+    "zh-CN": "未命名职位"
   },
   "Untitled thread": {
     "key": "ui_f0236e79a51a",
@@ -11039,20 +10164,15 @@
     "en": "Updating your password immediately signs out other sessions.",
     "zh-CN": "更新密码后，其他登录会话将立即失效。"
   },
-  "upgraded ·": {
-    "key": "ui_4d1f7932bc9f",
-    "en": "upgraded ·",
-    "zh-CN": "已升级 ·"
+  "Upload Typst template": {
+    "key": "ui_4aa19173b3e4",
+    "en": "Upload Typst template",
+    "zh-CN": "上传 Typst 模板"
   },
   "Upload failed": {
     "key": "ui_6efc5d27f30b",
     "en": "Upload failed",
     "zh-CN": "上传失败"
-  },
-  "Upload Typst template": {
-    "key": "ui_4aa19173b3e4",
-    "en": "Upload Typst template",
-    "zh-CN": "上传 Typst 模板"
   },
   "Uploaded": {
     "key": "ui_3cc3767e7032",
@@ -11068,11 +10188,6 @@
     "key": "ui_5ce44dd77dae",
     "en": "Uploading…",
     "zh-CN": "正在上传…"
-  },
-  "Use {{v0}} template": {
-    "key": "ui_e114b45f22d2",
-    "en": "Use {{v0}} template",
-    "zh-CN": "使用{{v0}}模板"
   },
   "Use a concise label that describes the grouped skills.": {
     "key": "ui_57fb41becaed",
@@ -11093,6 +10208,11 @@
     "key": "ui_35696d42b5c9",
     "en": "Use a public portfolio, case study, or project URL.",
     "zh-CN": "使用公开的作品集、案例研究或项目网址。"
+  },
+  "Use a separate Web application OAuth client configured for an AI-powered agent.": {
+    "key": "ui_0291b1bd3b70",
+    "en": "Use a separate Web application OAuth client configured for an AI-powered agent.",
+    "zh-CN": "请使用单独的 Web 应用 OAuth 客户端，并将其配置为供 AI 智能体使用。"
   },
   "Use explicit answers only. Include the exact country list for citizenship questions and the country and lookback period for government employment. Leave unknown answers blank.": {
     "key": "ui_3e476b577ec9",
@@ -11134,20 +10254,35 @@
     "en": "Use the workspace default or choose a style for this PDF.",
     "zh-CN": "可使用工作区的默认样式，也可为此 PDF 选择其他样式。"
   },
+  "Use these keys to connect job sites and other services. Save each key on its own.": {
+    "key": "ui_50ce0d1a8f34",
+    "en": "Use these keys to connect job sites and other services. Save each key on its own.",
+    "zh-CN": "用这些密钥连接招聘网站和其他服务。每个密钥要单独保存。"
+  },
   "Use these when no named person is verified or when a general recruiting channel is more appropriate.": {
     "key": "ui_df3eecdc5f71",
     "en": "Use these when no named person is verified or when a general recruiting channel is more appropriate.",
     "zh-CN": "还没核实具体联系人，或更适合通过通用招聘渠道联系时，可以使用这些草稿。"
+  },
+  "Use this file to move the settings below to another installation. Jobs, your profile, and API keys stay out of the file.": {
+    "key": "ui_2184de531e79",
+    "en": "Use this file to move the settings below to another installation. Jobs, your profile, and API keys stay out of the file.",
+    "zh-CN": "用这个文件把下方的设置搬到另一套应用里。文件里没有职位、个人资料或 API 密钥。"
   },
   "Use this for one member or all members. Manage member plans and overrides in the member drawer below.": {
     "key": "ui_763379b6a734",
     "en": "Use this for one member or all members. Manage member plans and overrides in the member drawer below.",
     "zh-CN": "可对单个成员或全部成员操作。套餐和自定义额度请在下方的成员详情中设置。"
   },
-  "useChart must be used within a <ChartContainer />": {
-    "key": "ui_9019f6891762",
-    "en": "useChart must be used within a <ChartContainer />",
-    "zh-CN": "useChart 必须在 <ChartContainer /> 内使用"
+  "Use your profile and the job description to write a cover letter. You can edit the draft later.": {
+    "key": "ui_9253d318f588",
+    "en": "Use your profile and the job description to write a cover letter. You can edit the draft later.",
+    "zh-CN": "根据个人资料和职位描述起草求职信。之后还可以修改草稿。"
+  },
+  "Use {{v0}} template": {
+    "key": "ui_e114b45f22d2",
+    "en": "Use {{v0}} template",
+    "zh-CN": "使用{{v0}}模板"
   },
   "Used by default when tailoring a resume.": {
     "key": "ui_bb83a14e2ae1",
@@ -11168,16 +10303,6 @@
     "key": "ui_b512d97e7cbf",
     "en": "User",
     "zh-CN": "用户"
-  },
-  "useSidebar must be used within a SidebarProvider.": {
-    "key": "ui_f82deca85ccc",
-    "en": "useSidebar must be used within a SidebarProvider.",
-    "zh-CN": "useSidebar 必须在 SidebarProvider 内使用。"
-  },
-  "UTC calendar month": {
-    "key": "ui_1d9ba1d12ed8",
-    "en": "UTC calendar month",
-    "zh-CN": "UTC 日历月"
   },
   "Valid until (optional)": {
     "key": "ui_a04b090e55d0",
@@ -11229,20 +10354,10 @@
     "en": "Verifying…",
     "zh-CN": "验证中…"
   },
-  "version": {
-    "key": "ui_5ca4f3850ccc",
-    "en": "version",
-    "zh-CN": "版本"
-  },
   "Version": {
     "key": "ui_dd167905de0d",
     "en": "Version",
     "zh-CN": "版本"
-  },
-  "versions · newest first": {
-    "key": "ui_dfe141d8a694",
-    "en": "versions · newest first",
-    "zh-CN": "版本 · 最新优先"
   },
   "Veteran status": {
     "key": "ui_d91865df6d75",
@@ -11299,11 +10414,6 @@
     "en": "Warnings",
     "zh-CN": "注意事项"
   },
-  "wd5": {
-    "key": "ui_f91fb61bb57d",
-    "en": "wd5",
-    "zh-CN": "wd5"
-  },
   "We will detect the provider and make a live request before saving.": {
     "key": "ui_47cb75ebe8a7",
     "en": "We will detect the provider and make a live request before saving.",
@@ -11333,11 +10443,6 @@
     "key": "ui_81d27ef6d503",
     "en": "Weight",
     "zh-CN": "权重"
-  },
-  "Weighted panel score a round must reach to stop early.": {
-    "key": "ui_c1e6ab303f30",
-    "en": "Weighted panel score a round must reach to stop early.",
-    "zh-CN": "本轮简历的加权评审分数达到此值后，即可提前结束修改。"
   },
   "What changed": {
     "key": "ui_1bcbf1dcad4f",
@@ -11383,6 +10488,16 @@
     "key": "ui_64f906e1258d",
     "en": "What worked and what to change next time",
     "zh-CN": "哪些做法有效，下次怎样改进"
+  },
+  "What would you like help with?": {
+    "key": "ui_419a40d6bc31",
+    "en": "What would you like help with?",
+    "zh-CN": "你想从哪件事开始？"
+  },
+  "When you use the app's API key, it spends your plan allowance first, then your top-up credits.": {
+    "key": "ui_0adf43ef717a",
+    "en": "When you use the app's API key, it spends your plan allowance first, then your top-up credits.",
+    "zh-CN": "使用平台的 API 密钥时，会先扣套餐额度，再扣充值余额。"
   },
   "Where to sharpen": {
     "key": "ui_b44c05ecd1ea",
@@ -11438,11 +10553,6 @@
     "key": "ui_4db7507e036a",
     "en": "Why this tier is changing",
     "zh-CN": "更改档位的原因"
-  },
-  "with the shipped default. Your current values will be lost. Export a settings bundle first if you may need them later.": {
-    "key": "ui_22603c7a6e7d",
-    "en": "with the shipped default. Your current values will be lost. Export a settings bundle first if you may need them later.",
-    "zh-CN": "恢复为默认设置，当前设置将被覆盖。如需保留，请先导出设置包。"
   },
   "Withdrawal": {
     "key": "ui_d2987dcd1e4e",
@@ -11529,15 +10639,15 @@
     "en": "Workspace members",
     "zh-CN": "工作区成员"
   },
-  "Write {{v0}} cover letter{{v1}}": {
-    "key": "ui_514b2a98ae15",
-    "en": "Write {{v0}} cover letter{{v1}}",
-    "zh-CN": "撰写 {{v0}} 封求职信"
-  },
   "Write cover letters": {
     "key": "ui_9b09d39d21fd",
     "en": "Write cover letters",
     "zh-CN": "撰写求职信"
+  },
+  "Write {{v0}} cover letter{{v1}}": {
+    "key": "ui_514b2a98ae15",
+    "en": "Write {{v0}} cover letter{{v1}}",
+    "zh-CN": "撰写 {{v0}} 封求职信"
   },
   "Years of experience, max": {
     "key": "ui_69e772a24fc3",
@@ -11559,20 +10669,20 @@
     "en": "Yes",
     "zh-CN": "是"
   },
-  "yet. Enter your invite code if required, then continue with Google. You won’t need a password or an emailed verification code.": {
-    "key": "ui_6daa614b2f66",
-    "en": "yet. Enter your invite code if required, then continue with Google. You won’t need a password or an emailed verification code.",
-    "zh-CN": "还没有账户。如需邀请码，请先输入，然后继续使用 Google 登录。你不需要密码，也不需要通过邮件发送的验证码。"
+  "You already started an interview for this job. Pick it below to continue.": {
+    "key": "ui_713e5729a498",
+    "en": "You already started an interview for this job. Pick it below to continue.",
+    "zh-CN": "你已经开始练习这个职位的面试。可以从下方列表继续。"
   },
-  "You can restore archived jobs. Jobs with progress are not archived.": {
-    "key": "ui_b7f0670eeb10",
-    "en": "You can restore archived jobs. Jobs with progress are not archived.",
-    "zh-CN": "归档后的职位可以恢复。已有进展的职位不会被归档。"
+  "You can bring back archived jobs. Jobs you've worked on are kept out of automatic archiving.": {
+    "key": "ui_fb5c6abaa5b4",
+    "en": "You can bring back archived jobs. Jobs you've worked on are kept out of automatic archiving.",
+    "zh-CN": "归档的职位可以恢复。已有进展的职位会保留，不会自动归档。"
   },
-  "you have": {
-    "key": "ui_376cd5c8cbeb",
-    "en": "you have",
-    "zh-CN": "你有"
+  "You can still read this chat. Career Lab will skip the recap.": {
+    "key": "ui_0edd5debca6e",
+    "en": "You can still read this chat. Career Lab will skip the recap.",
+    "zh-CN": "你仍然可以查看聊天记录。职业实验室会跳过总结。"
   },
   "You have unsaved changes": {
     "key": "ui_a4b17bc7db59",
@@ -11619,6 +10729,11 @@
     "en": "Your guidance for",
     "zh-CN": "你对以下内容的指导"
   },
+  "Your interview is done. See your scores and feedback.": {
+    "key": "ui_fa58e1ce5477",
+    "en": "Your interview is done. See your scores and feedback.",
+    "zh-CN": "面试结束了。查看评分和反馈。"
+  },
   "Your opening request sets this session’s focus.": {
     "key": "ui_b43b397053b0",
     "en": "Your opening request sets this session’s focus.",
@@ -11639,6 +10754,11 @@
     "en": "Your template must read sys.inputs.data (resume JSON) and sys.inputs.zoom.",
     "zh-CN": "你的模板必须读取 sys.inputs.data（简历 JSON）和 sys.inputs.zoom。"
   },
+  "Your workspace keeps the PDFs you make. Open a job to download them.": {
+    "key": "ui_db75633d3022",
+    "en": "Your workspace keeps the PDFs you make. Open a job to download them.",
+    "zh-CN": "生成的 PDF 会保存在工作区。打开职位详情就能下载。"
+  },
   "Zoom in": {
     "key": "ui_0e47f09a748f",
     "en": "Zoom in",
@@ -11648,5 +10768,860 @@
     "key": "ui_bc7b631a689b",
     "en": "Zoom out",
     "zh-CN": "缩小"
+  },
+  "accounts": {
+    "key": "ui_bc62a3c14fec",
+    "en": "accounts",
+    "zh-CN": "账户"
+  },
+  "acme": {
+    "key": "ui_822b33ad87c1",
+    "en": "acme",
+    "zh-CN": "acme"
+  },
+  "active": {
+    "key": "ui_96879611650f",
+    "en": "active",
+    "zh-CN": "活跃"
+  },
+  "added": {
+    "key": "ui_279b8a60f444",
+    "en": "added",
+    "zh-CN": "已添加"
+  },
+  "added ·": {
+    "key": "ui_dbb38442b83e",
+    "en": "added ·",
+    "zh-CN": "已添加 ·"
+  },
+  "anchor for {{v0}}": {
+    "key": "ui_9e482a67c0f4",
+    "en": "anchor for {{v0}}",
+    "zh-CN": "{{v0}} 关联的经历"
+  },
+  "approved and ready": {
+    "key": "ui_80308fac6555",
+    "en": "approved and ready",
+    "zh-CN": "已批准，可开始定制"
+  },
+  "archive": {
+    "key": "ui_0eb3e36bfb24",
+    "en": "archive",
+    "zh-CN": "归档"
+  },
+  "at": {
+    "key": "ui_b1d6b91b67c2",
+    "en": "at",
+    "zh-CN": "于"
+  },
+  "becomes an alias of the selected skill.": {
+    "key": "ui_b5afbf01d9ec",
+    "en": "becomes an alias of the selected skill.",
+    "zh-CN": "将成为所选技能的别名。"
+  },
+  "bullets with added metrics": {
+    "key": "ui_05847ed0020e",
+    "en": "bullets with added metrics",
+    "zh-CN": "新增量化数据的要点数"
+  },
+  "characters · Markdown": {
+    "key": "ui_37a236a77354",
+    "en": "characters · Markdown",
+    "zh-CN": "字符 · Markdown"
+  },
+  "cover letter": {
+    "key": "ui_ec8b778e04b2",
+    "en": "cover letter",
+    "zh-CN": "求职信"
+  },
+  "covered": {
+    "key": "ui_2d3c822d9399",
+    "en": "covered",
+    "zh-CN": "已覆盖"
+  },
+  "discovered ·": {
+    "key": "ui_424f57e9f061",
+    "en": "discovered ·",
+    "zh-CN": "已发现 ·"
+  },
+  "duplicates ·": {
+    "key": "ui_353d65ed5ec1",
+    "en": "duplicates ·",
+    "zh-CN": "重复 ·"
+  },
+  "e.g. 15.00": {
+    "key": "ui_d42ebe692b9d",
+    "en": "e.g. 15.00",
+    "zh-CN": "例如 15.00"
+  },
+  "e.g. 25.00": {
+    "key": "ui_65c84bb0c298",
+    "en": "e.g. 25.00",
+    "zh-CN": "例如 25.00"
+  },
+  "e.g. 3 years, confirmed 2026-10-23": {
+    "key": "ui_d436e8456c3f",
+    "en": "e.g. 3 years, confirmed 2026-10-23",
+    "zh-CN": "例如：3 年，确认于 2026-10-23"
+  },
+  "e.g. 3.00": {
+    "key": "ui_dbfb507595d8",
+    "en": "e.g. 3.00",
+    "zh-CN": "例如 3.00"
+  },
+  "e.g. Full Stack — preferred and strongest domain": {
+    "key": "ui_62c6304e5400",
+    "en": "e.g. Full Stack — preferred and strongest domain",
+    "zh-CN": "例如：全栈——最偏好且最擅长的领域"
+  },
+  "e.g. I generally enjoy spending 80% of my time coding": {
+    "key": "ui_4b9ca7981c9a",
+    "en": "e.g. I generally enjoy spending 80% of my time coding",
+    "zh-CN": "例如：通常希望将 80% 的工作时间用于编程"
+  },
+  "e.g. No; terminated for cause; layoff, restructuring or downsizing": {
+    "key": "ui_25a128ff1f23",
+    "en": "e.g. No; terminated for cause; layoff, restructuring or downsizing",
+    "zh-CN": "例如：无；因故被解雇；因裁员、重组或缩编离职"
+  },
+  "e.g. Team": {
+    "key": "ui_5a7033f4eee6",
+    "en": "e.g. Team",
+    "zh-CN": "例如：Team"
+  },
+  "e.g. USD 120,000–140,000 base per year; negotiable": {
+    "key": "ui_3f7dac42bf21",
+    "en": "e.g. USD 120,000–140,000 base per year; negotiable",
+    "zh-CN": "例如：基本年薪 120,000–140,000 美元，可协商"
+  },
+  "experiences,": {
+    "key": "ui_da264f4f26a1",
+    "en": "experiences,",
+    "zh-CN": "经历，"
+  },
+  "failed": {
+    "key": "ui_5d28a90f4498",
+    "en": "failed",
+    "zh-CN": "失败"
+  },
+  "filtered ·": {
+    "key": "ui_4ce9dd0701c5",
+    "en": "filtered ·",
+    "zh-CN": "已筛选 ·"
+  },
+  "fit": {
+    "key": "ui_da4270e3735a",
+    "en": "fit",
+    "zh-CN": "匹配度"
+  },
+  "fit score {{v0}}": {
+    "key": "ui_a1e82d12b06a",
+    "en": "fit score {{v0}}",
+    "zh-CN": "匹配分数 {{v0}}"
+  },
+  "fit score {{v0}} of 100": {
+    "key": "ui_7feb811a7306",
+    "en": "fit score {{v0}} of 100",
+    "zh-CN": "匹配分数 {{v0}}/100"
+  },
+  "for {{v0}}": {
+    "key": "ui_a83984e7fc09",
+    "en": "for {{v0}}",
+    "zh-CN": "适用于 {{v0}}"
+  },
+  "from cover letter #": {
+    "key": "ui_97851b1dd425",
+    "en": "from cover letter #",
+    "zh-CN": "来自求职信 #"
+  },
+  "fulfilled": {
+    "key": "ui_6030ced8c6f5",
+    "en": "fulfilled",
+    "zh-CN": "已完成"
+  },
+  "gap": {
+    "key": "ui_54d5dbf0124e",
+    "en": "gap",
+    "zh-CN": "差距"
+  },
+  "gaps": {
+    "key": "ui_11fb0b5a56e5",
+    "en": "gaps",
+    "zh-CN": "差距"
+  },
+  "ideas to help you shape your response": {
+    "key": "ui_b01553fa9f56",
+    "en": "ideas to help you shape your response",
+    "zh-CN": "帮助你组织回答思路的建议"
+  },
+  "imported": {
+    "key": "ui_5f54227b74fb",
+    "en": "imported",
+    "zh-CN": "已导入"
+  },
+  "in progress": {
+    "key": "ui_2b6b853c9e59",
+    "en": "in progress",
+    "zh-CN": "进行中"
+  },
+  "inspected": {
+    "key": "ui_5cfc694a09a2",
+    "en": "inspected",
+    "zh-CN": "已检查"
+  },
+  "inspected ·": {
+    "key": "ui_5d8fddca6c59",
+    "en": "inspected ·",
+    "zh-CN": "已检查 ·"
+  },
+  "job": {
+    "key": "ui_5e8c9902207a",
+    "en": "job",
+    "zh-CN": "职位"
+  },
+  "job #{{v0}}": {
+    "key": "ui_7cb226de2105",
+    "en": "job #{{v0}}",
+    "zh-CN": "职位 #{{v0}}"
+  },
+  "job details per pull": {
+    "key": "ui_c0c3ee94ef63",
+    "en": "job details per pull",
+    "zh-CN": "每次抓取的职位详情数"
+  },
+  "jobs": {
+    "key": "ui_5d9a17cb70b9",
+    "en": "jobs",
+    "zh-CN": "职位"
+  },
+  "jobs match these filters.": {
+    "key": "ui_db97cca297fc",
+    "en": "jobs match these filters.",
+    "zh-CN": "个职位符合这些筛选条件。"
+  },
+  "jobs…": {
+    "key": "ui_bd1252799e0d",
+    "en": "jobs…",
+    "zh-CN": "职位…"
+  },
+  "location n/a": {
+    "key": "ui_21f33c1a08d5",
+    "en": "location n/a",
+    "zh-CN": "未提供地点"
+  },
+  "matching roles. The source will be checked again when saved.": {
+    "key": "ui_c2c7f4bc03dc",
+    "en": "matching roles. The source will be checked again when saved.",
+    "zh-CN": "个匹配职位。保存时会再次检查该来源。"
+  },
+  "member accounts": {
+    "key": "ui_9301b42a333e",
+    "en": "member accounts",
+    "zh-CN": "成员账户"
+  },
+  "members": {
+    "key": "ui_17373ca1c763",
+    "en": "members",
+    "zh-CN": "成员"
+  },
+  "mode for {{v0}}": {
+    "key": "ui_5ee069e882dc",
+    "en": "mode for {{v0}}",
+    "zh-CN": "{{v0}} 的模式"
+  },
+  "model-id": {
+    "key": "ui_25a4c317149d",
+    "en": "model-id",
+    "zh-CN": "模型 ID"
+  },
+  "more": {
+    "key": "ui_187897ce0afc",
+    "en": "more",
+    "zh-CN": "更多"
+  },
+  "more domains": {
+    "key": "ui_ef7bc3387d6b",
+    "en": "more domains",
+    "zh-CN": "更多领域"
+  },
+  "more skills": {
+    "key": "ui_eea62a98bd6d",
+    "en": "more skills",
+    "zh-CN": "更多技能"
+  },
+  "need review ·": {
+    "key": "ui_420ab49c3cfb",
+    "en": "need review ·",
+    "zh-CN": "需审核 ·"
+  },
+  "new facts backed by evidence": {
+    "key": "ui_8d11ee4c313b",
+    "en": "new facts backed by evidence",
+    "zh-CN": "新增的经历依据"
+  },
+  "new jobs to sort": {
+    "key": "ui_8b9eef1e0d36",
+    "en": "new jobs to sort",
+    "zh-CN": "待整理的新职位"
+  },
+  "no fit score": {
+    "key": "ui_7f69a65ffef2",
+    "en": "no fit score",
+    "zh-CN": "无匹配分数"
+  },
+  "no limit": {
+    "key": "ui_b53557b24e11",
+    "en": "no limit",
+    "zh-CN": "无限制"
+  },
+  "no sponsor": {
+    "key": "ui_49a33760e91c",
+    "en": "no sponsor",
+    "zh-CN": "无担保方"
+  },
+  "not scored": {
+    "key": "ui_8c76ce5e65e7",
+    "en": "not scored",
+    "zh-CN": "不计分"
+  },
+  "nothing": {
+    "key": "ui_1785cfc3bc6a",
+    "en": "nothing",
+    "zh-CN": "无"
+  },
+  "of": {
+    "key": "ui_28391d3bc64e",
+    "en": "of",
+    "zh-CN": "共"
+  },
+  "open ·": {
+    "key": "ui_0f9f0d27c413",
+    "en": "open ·",
+    "zh-CN": "打开 ·"
+  },
+  "or register with email": {
+    "key": "ui_c8c7c5cd25a5",
+    "en": "or register with email",
+    "zh-CN": "或使用邮箱注册"
+  },
+  "ownership is not proven": {
+    "key": "ui_993a5154c31a",
+    "en": "ownership is not proven",
+    "zh-CN": "尚未核实归属"
+  },
+  "pending": {
+    "key": "ui_62a2fed3d6e0",
+    "en": "pending",
+    "zh-CN": "待处理"
+  },
+  "projects": {
+    "key": "ui_2577c0f557b2",
+    "en": "projects",
+    "zh-CN": "项目"
+  },
+  "projects extracted.": {
+    "key": "ui_081e9e633af6",
+    "en": "projects extracted.",
+    "zh-CN": "个项目已提取。"
+  },
+  "providers currently route through it.": {
+    "key": "ui_2e26da748d8a",
+    "en": "providers currently route through it.",
+    "zh-CN": "个服务商目前通过它发起请求。"
+  },
+  "questions": {
+    "key": "ui_17d5efa695de",
+    "en": "questions",
+    "zh-CN": "问题"
+  },
+  "rendered resumes": {
+    "key": "ui_ef125b858a40",
+    "en": "rendered resumes",
+    "zh-CN": "已生成的简历"
+  },
+  "research": {
+    "key": "ui_66f62d1807d3",
+    "en": "research",
+    "zh-CN": "调研"
+  },
+  "responded with": {
+    "key": "ui_a52914fbf823",
+    "en": "responded with",
+    "zh-CN": "返回了"
+  },
+  "restore": {
+    "key": "ui_f329e3a317ee",
+    "en": "restore",
+    "zh-CN": "恢复"
+  },
+  "resumes needing checks": {
+    "key": "ui_d01f4f853159",
+    "en": "resumes needing checks",
+    "zh-CN": "需要核验的简历"
+  },
+  "roster haven't been saved. Switching rosters will discard them.": {
+    "key": "ui_695a4a32c412",
+    "en": "roster haven't been saved. Switching rosters will discard them.",
+    "zh-CN": "评审配置的修改尚未保存，切换配置会丢失这些修改。"
+  },
+  "section(s) this version does not recognize.": {
+    "key": "ui_7141d2111dd1",
+    "en": "section(s) this version does not recognize.",
+    "zh-CN": "此版本无法识别的部分。"
+  },
+  "selected": {
+    "key": "ui_d7cbbb688b2e",
+    "en": "selected",
+    "zh-CN": "已选择"
+  },
+  "shortlisted picks": {
+    "key": "ui_f1dd8be56a8f",
+    "en": "shortlisted picks",
+    "zh-CN": "候选职位"
+  },
+  "shown · administrators are quota-exempt": {
+    "key": "ui_36e0b21ddd97",
+    "en": "shown · administrators are quota-exempt",
+    "zh-CN": "已显示 · 管理员不受配额限制"
+  },
+  "skills with added evidence": {
+    "key": "ui_b21aefc79c94",
+    "en": "skills with added evidence",
+    "zh-CN": "新增经历依据的技能数"
+  },
+  "skipped": {
+    "key": "ui_389595a44dc9",
+    "en": "skipped",
+    "zh-CN": "已跳过"
+  },
+  "sources": {
+    "key": "ui_878a52fc5ff6",
+    "en": "sources",
+    "zh-CN": "条来源"
+  },
+  "sponsors": {
+    "key": "ui_4e7b834ef986",
+    "en": "sponsors",
+    "zh-CN": "担保方"
+  },
+  "target": {
+    "key": "ui_34a04005bcaf",
+    "en": "target",
+    "zh-CN": "目标"
+  },
+  "that Google address": {
+    "key": "ui_af2964571932",
+    "en": "that Google address",
+    "zh-CN": "该 Google 邮箱地址"
+  },
+  "this cover letter": {
+    "key": "ui_8d97e6d0f8b5",
+    "en": "this cover letter",
+    "zh-CN": "这封求职信"
+  },
+  "this revision": {
+    "key": "ui_008827a1a610",
+    "en": "this revision",
+    "zh-CN": "此次修订"
+  },
+  "to defaults?": {
+    "key": "ui_cdb0faa33c94",
+    "en": "to defaults?",
+    "zh-CN": "恢复为默认值？"
+  },
+  "today": {
+    "key": "ui_e0f4f767ac88",
+    "en": "today",
+    "zh-CN": "今天"
+  },
+  "unknown error": {
+    "key": "ui_3e4443e52275",
+    "en": "unknown error",
+    "zh-CN": "未知错误"
+  },
+  "upgraded ·": {
+    "key": "ui_4d1f7932bc9f",
+    "en": "upgraded ·",
+    "zh-CN": "已升级 ·"
+  },
+  "useChart must be used within a <ChartContainer />": {
+    "key": "ui_9019f6891762",
+    "en": "useChart must be used within a <ChartContainer />",
+    "zh-CN": "useChart 必须在 <ChartContainer /> 内使用"
+  },
+  "useSidebar must be used within a SidebarProvider.": {
+    "key": "ui_f82deca85ccc",
+    "en": "useSidebar must be used within a SidebarProvider.",
+    "zh-CN": "useSidebar 必须在 SidebarProvider 内使用。"
+  },
+  "version": {
+    "key": "ui_5ca4f3850ccc",
+    "en": "version",
+    "zh-CN": "版本"
+  },
+  "versions · newest first": {
+    "key": "ui_dfe141d8a694",
+    "en": "versions · newest first",
+    "zh-CN": "版本 · 最新优先"
+  },
+  "wd5": {
+    "key": "ui_f91fb61bb57d",
+    "en": "wd5",
+    "zh-CN": "wd5"
+  },
+  "with the shipped default. Your current values will be lost. Export a settings bundle first if you may need them later.": {
+    "key": "ui_22603c7a6e7d",
+    "en": "with the shipped default. Your current values will be lost. Export a settings bundle first if you may need them later.",
+    "zh-CN": "恢复为默认设置，当前设置将被覆盖。如需保留，请先导出设置包。"
+  },
+  "yet. Enter your invite code if required, then continue with Google. You won’t need a password or an emailed verification code.": {
+    "key": "ui_6daa614b2f66",
+    "en": "yet. Enter your invite code if required, then continue with Google. You won’t need a password or an emailed verification code.",
+    "zh-CN": "还没有账户。如需邀请码，请先输入，然后继续使用 Google 登录。你不需要密码，也不需要通过邮件发送的验证码。"
+  },
+  "you have": {
+    "key": "ui_376cd5c8cbeb",
+    "en": "you have",
+    "zh-CN": "你有"
+  },
+  "{{v0}}": {
+    "key": "ui_bc3d13e87c79",
+    "en": "{{v0}}",
+    "zh-CN": "{{v0}}"
+  },
+  "{{v0}} / {{v1}}": {
+    "key": "ui_64614d6bd5d9",
+    "en": "{{v0}} / {{v1}}",
+    "zh-CN": "{{v0}} / {{v1}}"
+  },
+  "{{v0}} Refreshing updates every job at this company.": {
+    "key": "ui_9b2cf7267887",
+    "en": "{{v0}} Refreshing updates every job at this company.",
+    "zh-CN": "{{v0}} 刷新后会更新该公司的所有职位。"
+  },
+  "{{v0}} account{{v1}} frozen for review": {
+    "key": "ui_0df05b1dd1bf",
+    "en": "{{v0}} account{{v1}} frozen for review",
+    "zh-CN": "{{v0}} 个账户已冻结，等待审核"
+  },
+  "{{v0}} added, {{v1}} failed": {
+    "key": "ui_3fb997e8b0fb",
+    "en": "{{v0}} added, {{v1}} failed",
+    "zh-CN": "已添加 {{v0}} 个，失败 {{v1}} 个"
+  },
+  "{{v0}} added, {{v1}} failed: {{v2}}": {
+    "key": "ui_f90ba609cd94",
+    "en": "{{v0}} added, {{v1}} failed: {{v2}}",
+    "zh-CN": "已添加 {{v0}} 个，{{v1}} 个失败：{{v2}}"
+  },
+  "{{v0}} categories · {{v1}} skills": {
+    "key": "ui_ca9bf68748d3",
+    "en": "{{v0}} categories · {{v1}} skills",
+    "zh-CN": "{{v0}} 个分类 · {{v1}} 项技能"
+  },
+  "{{v0}} completed": {
+    "key": "ui_e197af64d79a",
+    "en": "{{v0}} completed",
+    "zh-CN": "{{v0}} 已完成"
+  },
+  "{{v0}} copied": {
+    "key": "ui_42116c7be636",
+    "en": "{{v0}} copied",
+    "zh-CN": "已复制{{v0}}"
+  },
+  "{{v0}} discarded non-skills": {
+    "key": "ui_382289930ede",
+    "en": "{{v0}} discarded non-skills",
+    "zh-CN": "{{v0}} 个已排除的非技能条目"
+  },
+  "{{v0}} domains · {{v1}} skills": {
+    "key": "ui_2921e26327f1",
+    "en": "{{v0}} domains · {{v1}} skills",
+    "zh-CN": "{{v0}} 个领域 · {{v1}} 项技能"
+  },
+  "{{v0}} entries · {{v1}} selected (up to 500)": {
+    "key": "ui_f90c19117c4e",
+    "en": "{{v0}} entries · {{v1}} selected (up to 500)",
+    "zh-CN": "共 {{v0}} 个条目 · 已选 {{v1}} 个（最多 500 个）"
+  },
+  "{{v0}} failed": {
+    "key": "ui_6a33b950dd7e",
+    "en": "{{v0}} failed",
+    "zh-CN": "{{v0}} 个失败"
+  },
+  "{{v0}} file(s) added": {
+    "key": "ui_58a8adca71b8",
+    "en": "{{v0}} file(s) added",
+    "zh-CN": "已添加 {{v0}} 个文件"
+  },
+  "{{v0}} for H-1B sponsorship": {
+    "key": "ui_4661825a7052",
+    "en": "{{v0}} for H-1B sponsorship",
+    "zh-CN": "{{v0}} H-1B 担保记录"
+  },
+  "{{v0}} gate": {
+    "key": "ui_a6e4d3850192",
+    "en": "{{v0}} gate",
+    "zh-CN": "{{v0}} 硬性门槛"
+  },
+  "{{v0}} item{{v1}}": {
+    "key": "ui_abf0397fa52d",
+    "en": "{{v0}} item{{v1}}",
+    "zh-CN": "{{v0}} 项"
+  },
+  "{{v0}} member{{v1}} on this tier · {{v2}} spent this period": {
+    "key": "ui_f8b66a138b1d",
+    "en": "{{v0}} member{{v1}} on this tier · {{v2}} spent this period",
+    "zh-CN": "此档位有 {{v0}} 名成员 · 本周期已使用 {{v2}}"
+  },
+  "{{v0}} new value": {
+    "key": "ui_3d2e9a939e1b",
+    "en": "{{v0}} new value",
+    "zh-CN": "{{v0}}的新值"
+  },
+  "{{v0}} offer references": {
+    "key": "ui_b53ff1df975c",
+    "en": "{{v0}} offer references",
+    "zh-CN": "{{v0}} 项录用通知参考"
+  },
+  "{{v0}} overage ·": {
+    "key": "ui_fc26d6215cbf",
+    "en": "{{v0}} overage ·",
+    "zh-CN": "超额 {{v0}} ·"
+  },
+  "{{v0}} reset to defaults": {
+    "key": "ui_256b937d6a6d",
+    "en": "{{v0}} reset to defaults",
+    "zh-CN": "{{v0}} 已重置为默认值"
+  },
+  "{{v0}} roster": {
+    "key": "ui_6af3e27d430c",
+    "en": "{{v0}} roster",
+    "zh-CN": "{{v0}}评审配置"
+  },
+  "{{v0}} runs finished while you were away{{v1}}.": {
+    "key": "ui_c5b433fff579",
+    "en": "{{v0}} runs finished while you were away{{v1}}.",
+    "zh-CN": "你离开期间，{{v0}} 个任务已完成{{v1}}。"
+  },
+  "{{v0}} score bands": {
+    "key": "ui_9c36b1724317",
+    "en": "{{v0}} score bands",
+    "zh-CN": "{{v0}} 评分区间"
+  },
+  "{{v0}} skills restored": {
+    "key": "ui_a55eacbc9e7e",
+    "en": "{{v0}} skills restored",
+    "zh-CN": "已恢复 {{v0}} 项技能"
+  },
+  "{{v0}} skills · {{v1}} groups": {
+    "key": "ui_e9381cf89544",
+    "en": "{{v0}} skills · {{v1}} groups",
+    "zh-CN": "{{v0}} 项技能 · {{v1}} 个分组"
+  },
+  "{{v0}} skills → {{v1}} skills": {
+    "key": "ui_6183dc0b8c9e",
+    "en": "{{v0}} skills → {{v1}} skills",
+    "zh-CN": "{{v0}} 项技能 → {{v1}} 项技能"
+  },
+  "{{v0}} sources updated · {{v1}} sources removed": {
+    "key": "ui_96becdccc742",
+    "en": "{{v0}} sources updated · {{v1}} sources removed",
+    "zh-CN": "已更新 {{v0}} 个来源 · 已移除 {{v1}} 个来源"
+  },
+  "{{v0}} turns": {
+    "key": "ui_8423c8e13a83",
+    "en": "{{v0}} turns",
+    "zh-CN": "{{v0}} 轮对话"
+  },
+  "{{v0}} turn{{v1}}": {
+    "key": "ui_a90807db4ea2",
+    "en": "{{v0}} turn{{v1}}",
+    "zh-CN": "{{v0}} 轮对话"
+  },
+  "{{v0}} weight": {
+    "key": "ui_8e03c9777de1",
+    "en": "{{v0}} weight",
+    "zh-CN": "{{v0}} 权重"
+  },
+  "{{v0}} {{v1}}": {
+    "key": "ui_42d3759b1c27",
+    "en": "{{v0}} {{v1}}",
+    "zh-CN": "{{v0}} {{v1}}"
+  },
+  "{{v0}} {{v1}} tier": {
+    "key": "ui_0532ee228189",
+    "en": "{{v0}} {{v1}} tier",
+    "zh-CN": "{{v0}} {{v1}} 档位"
+  },
+  "{{v0}} {{v1}}: {{v2}}": {
+    "key": "ui_e3597fd7150e",
+    "en": "{{v0}} {{v1}}: {{v2}}",
+    "zh-CN": "{{v0}} {{v1}}：{{v2}}"
+  },
+  "{{v0}} ·": {
+    "key": "ui_33b1db25f669",
+    "en": "{{v0}} ·",
+    "zh-CN": "{{v0}} ·"
+  },
+  "{{v0}} · #{{v1}}": {
+    "key": "ui_2754628cd6c0",
+    "en": "{{v0}} · #{{v1}}",
+    "zh-CN": "{{v0}} · #{{v1}}"
+  },
+  "{{v0}} · stale": {
+    "key": "ui_a06e2ac8fe64",
+    "en": "{{v0}} · stale",
+    "zh-CN": "{{v0}} · 已过时"
+  },
+  "{{v0}} · {{v1}}": {
+    "key": "ui_78735b8fba70",
+    "en": "{{v0}} · {{v1}}",
+    "zh-CN": "{{v0}} · {{v1}}"
+  },
+  "{{v0}} · {{v1}} proposals · {{v2}} added · {{v3}}": {
+    "key": "ui_f21bbbb813ef",
+    "en": "{{v0}} · {{v1}} proposals · {{v2}} added · {{v3}}",
+    "zh-CN": "{{v0}} · {{v1}} 个建议 · 已添加 {{v2}} 个 · {{v3}}"
+  },
+  "{{v0}} · {{v1}} · {{v2}}": {
+    "key": "ui_9425464fdaf3",
+    "en": "{{v0}} · {{v1}} · {{v2}}",
+    "zh-CN": "{{v0}} · {{v1}} · {{v2}}"
+  },
+  "{{v0}} → {{v1}}": {
+    "key": "ui_ef12155d5417",
+    "en": "{{v0}} → {{v1}}",
+    "zh-CN": "{{v0}} → {{v1}}"
+  },
+  "{{v0}}%": {
+    "key": "ui_49dd88f76fc2",
+    "en": "{{v0}}%",
+    "zh-CN": "{{v0}}%"
+  },
+  "{{v0}}% remains": {
+    "key": "ui_d7d481d86195",
+    "en": "{{v0}}% remains",
+    "zh-CN": "剩余 {{v0}}%"
+  },
+  "{{v0}}% · {{v1}}": {
+    "key": "ui_73718a3a31bb",
+    "en": "{{v0}}% · {{v1}}",
+    "zh-CN": "{{v1}}（{{v0}}%）"
+  },
+  "{{v0}}%{{v1}}": {
+    "key": "ui_b5ea5522cb34",
+    "en": "{{v0}}%{{v1}}",
+    "zh-CN": "{{v0}}%{{v1}}"
+  },
+  "{{v0}}, {{v1}}": {
+    "key": "ui_daa35acded93",
+    "en": "{{v0}}, {{v1}}",
+    "zh-CN": "{{v0}}，{{v1}}"
+  },
+  "{{v0}}/{{v1}}": {
+    "key": "ui_37651ed42ad4",
+    "en": "{{v0}}/{{v1}}",
+    "zh-CN": "{{v0}}/{{v1}}"
+  },
+  "{{v0}}: {{v1}}": {
+    "key": "ui_4e0f4981482f",
+    "en": "{{v0}}: {{v1}}",
+    "zh-CN": "{{v0}}：{{v1}}"
+  },
+  "{{v0}}d ago": {
+    "key": "ui_0608ca695d8d",
+    "en": "{{v0}}d ago",
+    "zh-CN": "{{v0}} 天前"
+  },
+  "{{v0}}h": {
+    "key": "ui_c93ff5f2fecf",
+    "en": "{{v0}}h",
+    "zh-CN": "{{v0}} 小时"
+  },
+  "{{v0}}h {{v1}}m": {
+    "key": "ui_ed5e4e5505c4",
+    "en": "{{v0}}h {{v1}}m",
+    "zh-CN": "{{v0}} 小时 {{v1}} 分钟"
+  },
+  "{{v0}}m": {
+    "key": "ui_c387c2ec0662",
+    "en": "{{v0}}m",
+    "zh-CN": "{{v0}} 分钟"
+  },
+  "{{v0}}mo ago": {
+    "key": "ui_435471bae941",
+    "en": "{{v0}}mo ago",
+    "zh-CN": "{{v0}} 个月前"
+  },
+  "{{v0}}{{v1}}": {
+    "key": "ui_255c5feafcd9",
+    "en": "{{v0}}{{v1}}",
+    "zh-CN": "{{v0}}{{v1}}"
+  },
+  "{{v0}}{{v1}} · {{v2}}": {
+    "key": "ui_11ec63d74dc9",
+    "en": "{{v0}}{{v1}} · {{v2}}",
+    "zh-CN": "{{v0}}{{v1}} · {{v2}}"
+  },
+  "{{v0}}{{v1}}–{{v2}}": {
+    "key": "ui_45a28ba08653",
+    "en": "{{v0}}{{v1}}–{{v2}}",
+    "zh-CN": "{{v0}}{{v1}}–{{v2}}"
+  },
+  "{{v0}}…": {
+    "key": "ui_e925e604fa16",
+    "en": "{{v0}}…",
+    "zh-CN": "{{v0}}…"
+  },
+  "· demand score": {
+    "key": "ui_b4299425ed4a",
+    "en": "· demand score",
+    "zh-CN": "· 需求评分"
+  },
+  "· preview expires": {
+    "key": "ui_387db84b8dd7",
+    "en": "· preview expires",
+    "zh-CN": "· 预览到期时间"
+  },
+  "· run usage limit reached": {
+    "key": "ui_0eabf17afe8a",
+    "en": "· run usage limit reached",
+    "zh-CN": "· 已达到本次运行的用量上限"
+  },
+  "· {{v0}}": {
+    "key": "ui_6feeccec2131",
+    "en": "· {{v0}}",
+    "zh-CN": "· {{v0}}"
+  },
+  "· {{v0}} deferred to next run": {
+    "key": "ui_b98e4af67955",
+    "en": "· {{v0}} deferred to next run",
+    "zh-CN": "· {{v0}} 项留待下次处理"
+  },
+  "· {{v0}} paused after repeated attempts; narrow filters to retry": {
+    "key": "ui_4243694ad83c",
+    "en": "· {{v0}} paused after repeated attempts; narrow filters to retry",
+    "zh-CN": "· {{v0}} 项在多次尝试后已暂停；请缩小筛选范围后重试"
+  },
+  "· {{v0}}/100": {
+    "key": "ui_2d0a1e7cc4ae",
+    "en": "· {{v0}}/100",
+    "zh-CN": "· {{v0}}/100"
+  },
+  "· ••••{{v0}}": {
+    "key": "ui_0eefeea970a6",
+    "en": "· ••••{{v0}}",
+    "zh-CN": "· ••••{{v0}}"
+  },
+  "○ Soft": {
+    "key": "ui_e9243c7d1185",
+    "en": "○ Soft",
+    "zh-CN": "○ 软性"
+  },
+  "● Hard": {
+    "key": "ui_c89d58c09fdd",
+    "en": "● Hard",
+    "zh-CN": "● 硬性"
   }
 }

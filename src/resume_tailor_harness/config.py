@@ -49,10 +49,14 @@ class Settings(BaseSettings):
     deepseek_api_key: str = ""
 
     # -- subscription routing (see llm_routing.py) --------------------------
-    # One sub2api gateway, one key per provider, and a per-provider mode. The
-    # gateway speaks each provider's native wire format at its own path, so a
-    # single base URL serves all four; llm_routing derives the per-SDK suffix.
+    # Default sub2api gateway origin plus optional per-provider sub2api base
+    # URLs, one key per provider, and a per-provider mode. A provider-specific
+    # SUB2API_<PROVIDER>_BASE_URL overrides SUB2API_BASE_URL when set.
     sub2api_base_url: str = ""
+    sub2api_anthropic_base_url: str = ""
+    sub2api_openai_base_url: str = ""
+    sub2api_gemini_base_url: str = ""
+    sub2api_deepseek_base_url: str = ""
     sub2api_anthropic_key: str = ""
     sub2api_openai_key: str = ""
     sub2api_gemini_key: str = ""
@@ -222,6 +226,14 @@ class Settings(BaseSettings):
     # via their workspace secrets.env — str fields join the overlay for free).
     google_oauth_client_id: str = ""
     google_oauth_client_secret: str = ""
+    workspace_allow_non_agent_rest: bool = True
+    workspace_agent_oauth_client_id: str = ""
+    workspace_agent_oauth_client_secret: str = Field(default="", repr=False)
+    workspace_mcp_usage_db: str = ""
+    workspace_mcp_daily_budget: int = Field(default=4500, ge=1, le=4500)
+    workspace_mcp_max_concurrency: int = Field(default=4, ge=1, le=4)
+    workspace_raw_data_ttl_days: int = Field(default=7, ge=1, le=7)
+    workspace_derived_data_ttl_days: int = Field(default=30, ge=1, le=30)
     microsoft_oauth_client_id: str = ""
     microsoft_oauth_client_secret: str = Field(default="", repr=False)
     gmail_sync_interval_hours: int = Field(default=6, ge=0)  # 0 = scheduler off

@@ -1,17 +1,18 @@
 # Conversational profile management
 
-Profile Coach can create, inspect, update and remove the resume profile in the
-active workspace, including its facts, skills and skill display categories. Each
-workspace has one profile; the coach does not create accounts or alternate
-resume personas. Users can start at `/coach` without uploading a resume. Model
-credentials are still required for conversation turns.
+Open **Profile Coach** (`/coach`) to start or edit your resume profile. You can
+start without uploading a resume. Set up an AI provider before you send a message.
+Each workspace has one profile. You can view, change, or remove its facts, skills,
+and skill categories.
 
-Examples include “Change my headline to Backend Engineer”, “Remove this project
-highlight”, “Rename Python to Python 3”, and “Move Python into Programming”.
-The coach inspects saved records, asks when a target is ambiguous, and produces
-a change card with before/after values and the user's current words. Selecting
-Apply changes commits the stored proposal; Discard leaves the profile unchanged.
-Existing evidence-coaching notes and their approval flow remain available.
+Try “Change my headline to Backend Engineer” or “Move Python into Programming.”
+You can also ask it to remove a project highlight or rename a skill. The coach
+checks your saved profile and asks a question if it needs more detail. You can
+see your request alongside what the coach wants to change.
+
+Choose **Apply changes** to save the change. Choose **Discard** to keep what you
+already have. If you use the coach to draft a note about your experience, you
+can check and approve that note separately.
 
 ## Runtime boundary
 

@@ -1,9 +1,10 @@
 # Employer account password manager
 
-Open Settings → Applications → Password manager to manage the employer logins
-used by the interactive application SDK. You can save existing accounts, generate
-passwords for registration, sign in again, update saved passwords after a reset,
-and remove saved logins. Removing a login does not delete the employer account.
+Open **Settings → Applications → Password manager** to manage your logins for
+employer websites. Save a login you already have or make a password for a new
+account. The application assistant can use a saved login the next time you sign
+in. If you reset a password on the employer's site, update it here too.
+Removing a saved login only removes the copy in this app.
 
 ## Deployment and operation
 

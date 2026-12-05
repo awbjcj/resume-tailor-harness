@@ -45,7 +45,11 @@ CLI accounts use the deployment's provider endpoints.
 | `OPENAI_CREDIT_PROJECT_CAP_MICROS` | `15000000` | Resume project allocation in USD micro-units; at most 15000000. Independent deployments must divide this cap. |
 | `GEMINI_API_KEY` | empty | Shared Google Gemini credential for `gemini:` model IDs. |
 | `DEEPSEEK_API_KEY` | empty | Shared DeepSeek credential for `deepseek:` model IDs. |
-| `SUB2API_BASE_URL` | empty | Subscription-gateway origin shared by all routed providers; empty disables gateway routing unless a provider is pinned to `subscription`. |
+| `SUB2API_BASE_URL` | empty | Optional default subscription-gateway origin used when a provider does not define `SUB2API_<PROVIDER>_BASE_URL`. |
+| `SUB2API_ANTHROPIC_BASE_URL` | empty | Optional Anthropic-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
+| `SUB2API_OPENAI_BASE_URL` | empty | Optional OpenAI-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
+| `SUB2API_GEMINI_BASE_URL` | empty | Optional Gemini-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
+| `SUB2API_DEEPSEEK_BASE_URL` | empty | Optional DeepSeek-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
 | `SUB2API_ANTHROPIC_KEY` | empty | Write-only Anthropic credential for the subscription gateway. |
 | `SUB2API_OPENAI_KEY` | empty | Write-only OpenAI credential for the subscription gateway. |
 | `SUB2API_GEMINI_KEY` | empty | Write-only Gemini credential for the subscription gateway. |
@@ -178,12 +182,12 @@ bands from its October 7, 2026 release, including 5-minute cache writes and
 cache reads. [Model and pricing](https://platform.claude.com/docs/en/models/haiku-5-5/overview),
 [thinking and effort](https://platform.claude.com/docs/en/build-with-claude/effort).
 
-For OpenAI and Anthropic, every routing decision selects a credential and
-endpoint together. `subscription` uses `SUB2API_<PROVIDER>_KEY` with
-`SUB2API_BASE_URL`. `api` uses the provider's normal `*_API_KEY` with its
-`*_BASE_URL`. `auto` chooses between those pairs based on whether the provider
-has a Sub2API key. SDK process defaults cannot mix one route's key with another
-route's endpoint.
+For every provider, every routing decision selects a credential and endpoint
+together. `subscription` uses `SUB2API_<PROVIDER>_KEY` with
+`SUB2API_<PROVIDER>_BASE_URL` (falling back to `SUB2API_BASE_URL`). `api` uses
+the provider's normal `*_API_KEY` with its `*_BASE_URL`. `auto` chooses between
+those pairs based on whether the provider has a Sub2API key. SDK process
+defaults cannot mix one route's key with another route's endpoint.
 
 ## API, storage, and runtime
 
@@ -309,8 +313,16 @@ for supported prices, customer portal configuration and signed webhooks.
 
 | Variable | Default | Accepted values and purpose |
 | --- | --- | --- |
-| `GOOGLE_OAUTH_CLIENT_ID` | empty | Platform Google OAuth Web application client used by web sign-in and Gmail. |
+| `GOOGLE_OAUTH_CLIENT_ID` | empty | Google OAuth web application client used for sign-in. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | empty | Platform Google OAuth Web application secret. |
+| `WORKSPACE_ALLOW_NON_AGENT_REST` | `true` | Allow the standalone deterministic Gmail CLI to use REST. |
+| `WORKSPACE_AGENT_OAUTH_CLIENT_ID` | `empty` | Dedicated Google AI agent OAuth web client for Gmail MCP. Register /api/gmail/callback. |
+| `WORKSPACE_AGENT_OAUTH_CLIENT_SECRET` | `empty` | Secret for the dedicated Gmail agent client. |
+| `WORKSPACE_MCP_USAGE_DB` | `empty` | Shared SQLite usage ledger path for processes using the same Cloud project. Defaults to the workspace storage root. |
+| `WORKSPACE_MCP_DAILY_BUDGET` | `4500` | Background unit limit per project and Pacific day, 1–4500. Interactive operations can use 500 additional units. |
+| `WORKSPACE_MCP_MAX_CONCURRENCY` | `4` | Concurrent Gmail tool calls per project on shared storage, 1–4. |
+| `WORKSPACE_RAW_DATA_TTL_DAYS` | `7` | Gmail body, snippet and contextual draft lifetime, 1–7 days. |
+| `WORKSPACE_DERIVED_DATA_TTL_DAYS` | `30` | Gmail evidence and classification cache lifetime, 1–30 days. |
 | `MICROSOFT_OAUTH_CLIENT_ID` | empty | Server-side Microsoft OAuth app client ID for Outlook and Microsoft 365 mailbox connections. See [email provider setup](mailbox-connections.md#microsoft-administrator-setup). |
 | `MICROSOFT_OAUTH_CLIENT_SECRET` | empty | Server-side Microsoft OAuth app client secret for mailbox connections. |
 | `GMAIL_SYNC_INTERVAL_HOURS` | `6` | Hosted Gmail scheduler interval; non-negative integer, with `0` disabling the scheduler. |

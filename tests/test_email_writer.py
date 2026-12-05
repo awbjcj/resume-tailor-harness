@@ -1,5 +1,7 @@
 import json
 from types import SimpleNamespace
+from unittest.mock import Mock
+from resume_tailor_harness.gmail.client import EmailMessage
 
 import pytest
 from sqlmodel import Session
@@ -26,38 +28,6 @@ class _FakeAgent:
 
     async def arun(self, prompt: str):  # Runner protocol
         return self.run(prompt)
-
-
-class _FakeMessages:
-    def __init__(self, messages):
-        self._messages = messages
-
-    def list(self, **kwargs):
-        refs = [{"id": m["id"]} for m in self._messages]
-        return type(
-            "Req", (), {"execute": staticmethod(lambda **_: {"messages": refs})}
-        )()
-
-    def get(self, userId, id, format, metadataHeaders=None):
-        msg = next(m for m in self._messages if m["id"] == id)
-        if format == "full":
-            result = {"payload": msg.get("payload", {})}
-        else:
-            result = {
-                "payload": {"headers": msg["headers"]},
-                "snippet": msg.get("snippet", ""),
-                "threadId": msg.get("threadId"),
-            }
-        return type("Req", (), {"execute": staticmethod(lambda **_: result)})()
-
-
-class FakeGmailService:
-    def __init__(self, messages):
-        self._messages = _FakeMessages(messages)
-
-    def users(self):
-        messages = self._messages
-        return type("Users", (), {"messages": staticmethod(lambda: messages)})()
 
 
 def _facts(tmp_path) -> str:
@@ -110,19 +80,11 @@ def test_generate_uses_matched_thread(tmp_path):
     engine = make_engine("sqlite://")
     init_db(engine)
     agent = _FakeAgent()
-    service = FakeGmailService(
-        [
-            {
-                "id": "m1",
-                "headers": [
-                    {"name": "From", "value": "Jane Doe <jane@acme.com>"},
-                    {"name": "Subject", "value": "Interview at Acme"},
-                ],
-                "snippet": "Schedule a call",
-                "threadId": "t1",
-            }
-        ]
-    )
+    service = Mock(account="synthetic")
+    service.call.return_value = {"threads": [{"id": "t1"}]}
+    service.thread.return_value = [EmailMessage(sender="Jane Doe <jane@acme.com>", sender_domain="acme.com",
+                                               subject="Interview at Acme", snippet="Schedule a call",
+                                               message_id="m1", thread_id="t1")]
     with Session(engine) as session:
         job = save_job(session, Job(source="manual", company="Acme", title="Eng"))
         assert job.id is not None

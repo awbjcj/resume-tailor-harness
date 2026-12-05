@@ -175,7 +175,7 @@ def _subscription_decision(
         provider=provider,
         model=model,
         reason="subscription",
-        base_url=gateway_origin(settings),
+        base_url=gateway_origin(settings, provider),
     )
 
 

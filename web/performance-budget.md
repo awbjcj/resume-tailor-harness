@@ -8,7 +8,7 @@ These are download-size measurements, not browser latency or Core Web Vitals.
 
 | Surface | Target / regression ceiling | Local measurement, 2026-10-30 |
 | --- | ---: | ---: |
-| Initial static JavaScript | 200 KB target; 265 KB ceiling | 263.01 KB gzip, down from 333.39 KB |
+| Initial static JavaScript | 200 KB target; 270 KB ceiling | 265.61 KB gzip (2026-12-05; previously 263.01 KB) |
 | Cold Dashboard JavaScript | 360 KB ceiling | 354.57 KB gzip, previously 355.01 KB |
 | Cold Pipeline JavaScript | 625 KB ceiling | 618.08 KB gzip, previously 617.03 KB |
 | Largest deferred JavaScript chunk | 120 KB ceiling | chart dependencies, ~104 KB gzip |

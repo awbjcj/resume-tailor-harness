@@ -31,13 +31,13 @@ export function InterviewTab({
     <div className="space-y-5">
       <div className="space-y-2">
         {activeRow ? (
-          <p className="text-sm text-muted-foreground">An interview for this job is in progress. Resume it from the list below.</p>
+          <p className="text-sm text-muted-foreground">You already started an interview for this job. Pick it below to continue.</p>
         ) : (
           <Button disabled={!canStart} onClick={() => setOpen(true)}><MessagesSquare aria-hidden="true" />Start mock interview</Button>
         )}
         {!activeRow && !canStart ? (
           <p className="text-xs text-muted-foreground">
-            {hasJd ? "Tailor a resume first to run a mock interview." : "This job has no description to use for interview practice."}
+            {hasJd ? "Make a resume for this job first, then start a mock interview." : "This job has no description to use for interview practice."}
           </p>
         ) : null}
       </div>

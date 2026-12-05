@@ -64,44 +64,37 @@ describe("TriageContainer", () => {
   });
 
   it("labels a hard-filter reason separately from a relevance rejection", async () => {
+    const filtered = {
+      jobId: 4,
+      company: "Acme",
+      title: "Principal Engineer",
+      location: "Remote",
+      source: "adzuna",
+      status: "rejected",
+      fitScore: 31,
+      postedAt: null,
+      archivedAt: null,
+      hasProgress: false,
+      rejectReason: "The role requires on-site work and does not offer the required sponsorship.",
+      rejectCategory: "filtered",
+    };
+    const rejected = { ...filtered, jobId: 5, rejectReason: "Role mismatch", rejectCategory: null };
     server.use(
       http.get("/api/triage", () =>
         HttpResponse.json({
-          data: [
-            {
-              jobId: 4,
-              company: "Acme",
-              title: "Principal Engineer",
-              location: "Remote",
-              source: "adzuna",
-              status: "rejected",
-              fitScore: 31,
-              postedAt: null,
-              archivedAt: null,
-              hasProgress: false,
-              rejectReason:
-                "The role requires on-site work and does not offer the required sponsorship.",
-              rejectCategory: "filtered",
-            },
-          ],
-          pagination: { page: 1, pageSize: 200, totalItems: 1, totalPages: 1 },
-          facets: { source: { adzuna: 1 }, status: { rejected: 1 } },
-          total: 1,
+          data: [filtered, rejected],
+          pagination: { page: 1, pageSize: 200, totalItems: 2, totalPages: 1 },
+          facets: { source: { adzuna: 2 }, status: { rejected: 2 } },
+          total: 2,
         }),
       ),
     );
 
     wrap(<TriageContainer />);
 
-    expect(
-      await screen.findByLabelText(
-        "Filtered out: The role requires on-site work and does not offer the required sponsorship.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "The role requires on-site work and does not offer the required sponsorship.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText(`Filtered out: ${filtered.rejectReason}`)).toBeInTheDocument();
+    expect(screen.getByText(filtered.rejectReason)).toBeInTheDocument();
+    expect(screen.getByLabelText(`Rejected: ${rejected.rejectReason}`)).toBeInTheDocument();
+    expect(screen.getByText(rejected.rejectReason)).toBeInTheDocument();
   });
 });
