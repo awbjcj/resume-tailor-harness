@@ -75,6 +75,8 @@ def _document(state: RoutingState) -> RoutingConfigDoc:
                 route_mode=item.route_mode,
                 effective_mode=item.effective_mode,
                 configuration_error=item.configuration_error,
+                base_url=item.base_url,
+                effective_base_url=item.effective_base_url,
                 key=RoutingKeyStatus.model_validate(item.key),
             )
             for item in state.providers

@@ -45,7 +45,11 @@ CLI accounts use the deployment's provider endpoints.
 | `OPENAI_CREDIT_PROJECT_CAP_MICROS` | `15000000` | Resume project allocation in USD micro-units; at most 15000000. Independent deployments must divide this cap. |
 | `GEMINI_API_KEY` | empty | Shared Google Gemini credential for `gemini:` model IDs. |
 | `DEEPSEEK_API_KEY` | empty | Shared DeepSeek credential for `deepseek:` model IDs. |
-| `SUB2API_BASE_URL` | empty | Subscription-gateway origin shared by all routed providers; empty disables gateway routing unless a provider is pinned to `subscription`. |
+| `SUB2API_BASE_URL` | empty | Optional default subscription-gateway origin used when a provider does not define `SUB2API_<PROVIDER>_BASE_URL`. |
+| `SUB2API_ANTHROPIC_BASE_URL` | empty | Optional Anthropic-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
+| `SUB2API_OPENAI_BASE_URL` | empty | Optional OpenAI-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
+| `SUB2API_GEMINI_BASE_URL` | empty | Optional Gemini-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
+| `SUB2API_DEEPSEEK_BASE_URL` | empty | Optional DeepSeek-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
 | `SUB2API_ANTHROPIC_KEY` | empty | Write-only Anthropic credential for the subscription gateway. |
 | `SUB2API_OPENAI_KEY` | empty | Write-only OpenAI credential for the subscription gateway. |
 | `SUB2API_GEMINI_KEY` | empty | Write-only Gemini credential for the subscription gateway. |
@@ -178,12 +182,12 @@ bands from its October 7, 2026 release, including 5-minute cache writes and
 cache reads. [Model and pricing](https://platform.claude.com/docs/en/models/haiku-5-5/overview),
 [thinking and effort](https://platform.claude.com/docs/en/build-with-claude/effort).
 
-For OpenAI and Anthropic, every routing decision selects a credential and
-endpoint together. `subscription` uses `SUB2API_<PROVIDER>_KEY` with
-`SUB2API_BASE_URL`. `api` uses the provider's normal `*_API_KEY` with its
-`*_BASE_URL`. `auto` chooses between those pairs based on whether the provider
-has a Sub2API key. SDK process defaults cannot mix one route's key with another
-route's endpoint.
+For every provider, every routing decision selects a credential and endpoint
+together. `subscription` uses `SUB2API_<PROVIDER>_KEY` with
+`SUB2API_<PROVIDER>_BASE_URL` (falling back to `SUB2API_BASE_URL`). `api` uses
+the provider's normal `*_API_KEY` with its `*_BASE_URL`. `auto` chooses between
+those pairs based on whether the provider has a Sub2API key. SDK process
+defaults cannot mix one route's key with another route's endpoint.
 
 ## API, storage, and runtime
 

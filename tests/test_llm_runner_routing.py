@@ -64,6 +64,41 @@ def test_build_model_keeps_each_gateway_key_and_endpoint_together():
     assert (deepseek.api_key, deepseek.base_url) == ("deep-sub", f"{GATEWAY}/v1")
 
 
+def test_build_model_routes_each_provider_to_its_own_sub2api_base_url_and_token():
+    settings = _settings(
+        sub2api_anthropic_base_url="https://ant.sub2api.example.com",
+        sub2api_anthropic_key="ant-sub",
+        sub2api_openai_base_url="https://oai.sub2api.example.com",
+        sub2api_openai_key="oai-sub",
+        sub2api_gemini_base_url="https://gem.sub2api.example.com",
+        sub2api_gemini_key="gem-sub",
+        sub2api_deepseek_base_url="https://ds.sub2api.example.com",
+        sub2api_deepseek_key="deep-sub",
+    )
+
+    anthropic = build_model("claude-sonnet-5", settings=settings)
+    openai = build_model("openai:gpt-5.6-terra", settings=settings)
+    gemini = build_model("gemini:gemini-3.6-flash", settings=settings)
+    deepseek = build_model("deepseek:deepseek-v4-flash", settings=settings)
+
+    assert (anthropic.api_key, anthropic.client_params["base_url"]) == (
+        "ant-sub",
+        "https://ant.sub2api.example.com",
+    )
+    assert (openai.api_key, openai.base_url) == (
+        "oai-sub",
+        "https://oai.sub2api.example.com/v1",
+    )
+    assert (gemini.api_key, gemini.client_params["http_options"]["base_url"]) == (
+        "gem-sub",
+        "https://gem.sub2api.example.com",
+    )
+    assert (deepseek.api_key, deepseek.base_url) == (
+        "deep-sub",
+        "https://ds.sub2api.example.com/v1",
+    )
+
+
 def test_api_mode_keeps_direct_keys_and_endpoints_together():
     settings = _settings(
         openai_api_key="oai-direct",

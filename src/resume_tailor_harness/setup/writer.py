@@ -96,7 +96,10 @@ def load_existing_state(root: str | Path = ".") -> WizardState:
             state.gateway_providers = {
                 provider
                 for provider in ("anthropic", "openai", "gemini", "deepseek")
-                if env.get("SUB2API_BASE_URL")
+                if (
+                    env.get(f"SUB2API_{provider.upper()}_BASE_URL")
+                    or env.get("SUB2API_BASE_URL")
+                )
                 and env.get(f"SUB2API_{provider.upper()}_KEY")
                 and env.get(f"{provider.upper()}_ROUTE_MODE", "auto") != "api"
             }

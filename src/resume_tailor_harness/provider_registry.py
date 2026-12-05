@@ -11,6 +11,7 @@ class ProviderSpec:
     label: str
     api_key_field: str
     subscription_key_field: str
+    subscription_base_url_field: str
     route_mode_field: str
     direct_base_url_field: str | None = None
     default_direct_base_url: str | None = None
@@ -24,6 +25,7 @@ PROVIDER_SPECS = (
         label="Anthropic",
         api_key_field="anthropic_api_key",
         subscription_key_field="sub2api_anthropic_key",
+        subscription_base_url_field="sub2api_anthropic_base_url",
         route_mode_field="anthropic_route_mode",
         direct_base_url_field="anthropic_base_url",
         default_direct_base_url="https://api.anthropic.com",
@@ -33,6 +35,7 @@ PROVIDER_SPECS = (
         label="OpenAI",
         api_key_field="openai_api_key",
         subscription_key_field="sub2api_openai_key",
+        subscription_base_url_field="sub2api_openai_base_url",
         route_mode_field="openai_route_mode",
         direct_base_url_field="openai_base_url",
         default_direct_base_url="https://api.openai.com/v1",
@@ -44,6 +47,7 @@ PROVIDER_SPECS = (
         label="Gemini",
         api_key_field="gemini_api_key",
         subscription_key_field="sub2api_gemini_key",
+        subscription_base_url_field="sub2api_gemini_base_url",
         route_mode_field="gemini_route_mode",
         supports_transcription=True,
     ),
@@ -52,6 +56,7 @@ PROVIDER_SPECS = (
         label="DeepSeek",
         api_key_field="deepseek_api_key",
         subscription_key_field="sub2api_deepseek_key",
+        subscription_base_url_field="sub2api_deepseek_base_url",
         route_mode_field="deepseek_route_mode",
     ),
 )

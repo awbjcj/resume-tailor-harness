@@ -49,10 +49,14 @@ class Settings(BaseSettings):
     deepseek_api_key: str = ""
 
     # -- subscription routing (see llm_routing.py) --------------------------
-    # One sub2api gateway, one key per provider, and a per-provider mode. The
-    # gateway speaks each provider's native wire format at its own path, so a
-    # single base URL serves all four; llm_routing derives the per-SDK suffix.
+    # Default sub2api gateway origin plus optional per-provider sub2api base
+    # URLs, one key per provider, and a per-provider mode. A provider-specific
+    # SUB2API_<PROVIDER>_BASE_URL overrides SUB2API_BASE_URL when set.
     sub2api_base_url: str = ""
+    sub2api_anthropic_base_url: str = ""
+    sub2api_openai_base_url: str = ""
+    sub2api_gemini_base_url: str = ""
+    sub2api_deepseek_base_url: str = ""
     sub2api_anthropic_key: str = ""
     sub2api_openai_key: str = ""
     sub2api_gemini_key: str = ""

@@ -18,6 +18,8 @@ class ProviderRoutingStatus(CamelModel):
     route_mode: RouteMode
     effective_mode: EffectiveMode | None = None
     configuration_error: str | None = None
+    base_url: str = ""
+    effective_base_url: str | None = None
     key: RoutingKeyStatus
 
 
@@ -30,6 +32,10 @@ class RoutingUpdate(CamelModel):
     """Only fields present in the request are written; null clears a key or URL."""
 
     base_url: str | None = None
+    anthropic_base_url: str | None = None
+    openai_base_url: str | None = None
+    gemini_base_url: str | None = None
+    deepseek_base_url: str | None = None
     anthropic_key: str | None = None
     openai_key: str | None = None
     gemini_key: str | None = None

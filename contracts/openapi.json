@@ -14526,6 +14526,11 @@
       },
       "ProviderRoutingStatus": {
         "properties": {
+          "baseUrl": {
+            "default": "",
+            "title": "Baseurl",
+            "type": "string"
+          },
           "configurationError": {
             "anyOf": [
               {
@@ -14536,6 +14541,17 @@
               }
             ],
             "title": "Configurationerror"
+          },
+          "effectiveBaseUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effectivebaseurl"
           },
           "effectiveMode": {
             "anyOf": [
@@ -17221,6 +17237,17 @@
       "RoutingUpdate": {
         "description": "Only fields present in the request are written; null clears a key or URL.",
         "properties": {
+          "anthropicBaseUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anthropicbaseurl"
+          },
           "anthropicKey": {
             "anyOf": [
               {
@@ -17259,6 +17286,17 @@
             ],
             "title": "Baseurl"
           },
+          "deepseekBaseUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deepseekbaseurl"
+          },
           "deepseekKey": {
             "anyOf": [
               {
@@ -17286,6 +17324,17 @@
             ],
             "title": "Deepseekroutemode"
           },
+          "geminiBaseUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geminibaseurl"
+          },
           "geminiKey": {
             "anyOf": [
               {
@@ -17312,6 +17361,17 @@
               }
             ],
             "title": "Geminiroutemode"
+          },
+          "openaiBaseUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Openaibaseurl"
           },
           "openaiKey": {
             "anyOf": [

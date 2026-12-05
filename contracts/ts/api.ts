@@ -10299,8 +10299,15 @@ export interface components {
         };
         /** ProviderRoutingStatus */
         ProviderRoutingStatus: {
+            /**
+             * Baseurl
+             * @default
+             */
+            baseUrl: string;
             /** Configurationerror */
             configurationError?: string | null;
+            /** Effectivebaseurl */
+            effectiveBaseUrl?: string | null;
             /** Effectivemode */
             effectiveMode?: ("subscription" | "api") | null;
             key: components["schemas"]["RoutingKeyStatus"];
@@ -11372,20 +11379,28 @@ export interface components {
          * @description Only fields present in the request are written; null clears a key or URL.
          */
         RoutingUpdate: {
+            /** Anthropicbaseurl */
+            anthropicBaseUrl?: string | null;
             /** Anthropickey */
             anthropicKey?: string | null;
             /** Anthropicroutemode */
             anthropicRouteMode?: ("auto" | "subscription" | "api") | null;
             /** Baseurl */
             baseUrl?: string | null;
+            /** Deepseekbaseurl */
+            deepseekBaseUrl?: string | null;
             /** Deepseekkey */
             deepseekKey?: string | null;
             /** Deepseekroutemode */
             deepseekRouteMode?: ("auto" | "subscription" | "api") | null;
+            /** Geminibaseurl */
+            geminiBaseUrl?: string | null;
             /** Geminikey */
             geminiKey?: string | null;
             /** Geminiroutemode */
             geminiRouteMode?: ("auto" | "subscription" | "api") | null;
+            /** Openaibaseurl */
+            openaiBaseUrl?: string | null;
             /** Openaikey */
             openaiKey?: string | null;
             /** Openairoutemode */
