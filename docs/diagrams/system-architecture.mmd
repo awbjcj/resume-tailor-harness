@@ -3,12 +3,12 @@ C4Container
     System_Boundary(harness, "Résumé Tailor Harness") {
         Container(web, "Web app / SDK clients", "React / TypeScript / Python SDK", "Client group: UI in browser; SDK in external agent process")
         Container(cli, "Command line", "Python / Typer", "Embeds shared services; runs without the API")
-        Container(api, "API + background runs", "Python / FastAPI", "Services, agents, gates, thread pools and Typst rendering")
+        Container(api, "API + background runs", "Python / FastAPI", "Shared services, review gates, thread pools, durable runs and explicit recovery")
         ContainerDb(workspace, "Workspace database", "SQLite / SQLModel", "Per-workspace jobs, versions and application events")
-        ContainerDb(system, "System database", "SQLite", "Platform accounts, quotas and usage")
-        ContainerDb(files, "Workspace files", "Filesystem", "Facts, corpus, PDFs, configuration, secrets and run logs")
+        ContainerDb(system, "System database", "SQLite", "Platform accounts, quotas, usage and credit periods")
+        ContainerDb(files, "Workspace files", "Filesystem", "Facts, PDFs, sessions, checkpoints and run logs")
     }
-    System_Ext(integrations, "Integrations", "Models, job sources, Gmail; expanded in context view")
+    System_Ext(integrations, "Integrations", "Direct model routes and Sub2API, job sources, mailboxes and H-1B MCP")
     Rel(web, api, "Submits commands and queries", "HTTP / JSON")
     Rel(api, web, "Streams run events", "SSE")
     Rel(api, integrations, "Calls integrations", "HTTPS")

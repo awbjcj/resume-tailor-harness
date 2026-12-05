@@ -1,5 +1,7 @@
 # Résumé Tailor Harness architecture blueprint
 
+[简体中文](docs/architecture.zh-CN.md)
+
 Reviewed 2026-10-25 against `9fa44306ca47246824e4c6afdfcbeab63b454fb3`.
 This describes implemented code. Deployment configuration is evidence of a
 supported topology, not proof of a running production instance.
@@ -120,6 +122,36 @@ corrupt mutation inputs must not silently become an empty correction ledger.
 
 ## Recent capability flows
 
+### Resumable drafts and workspace approvals
+
+Long tasks prepare bounded context from the source transcript. An interrupted
+revision can expose an explicit recovery action backed by a saved receipt.
+Recovery checks that the source, selected skill and model context still match
+before publishing a draft. Workspace-agent proposals keep allowlisted actions
+and before/after previews until the user approves selected actions. See
+[ADR-0014](docs/adr/0014-bounded-context-and-explicit-draft-recovery.md) and
+[`workspace_agent`](src/resume_tailor_harness/workspace_agent).
+
+### Provider routes and optional OpenAI work
+
+The model runner selects the configured direct or Sub2API route and applies
+its admission and structured-output policy. If Sub2API reports that no
+account in the selected group supports the model, the run error identifies the
+model-selection problem. Official interview audio and
+fast skill classification use dedicated direct OpenAI adapters. When credit
+accounting is enabled, both reserve and reconcile usage in the same credit
+period in `system.db`. Interview turns are saved in the workspace. The
+protected system database retains transcription results for safe replay.
+[Voice and credit accounting](docs/official-voice-interview.md)
+
+### H-1B companion service
+
+The companion supplies historical LCA determinations from disk-backed
+disclosure snapshots. Enrichment requires an explicit fiscal-year-to-date
+count basis. The timeline keeps unavailable counts distinct from zero, and
+the workspace stores the research result separately from the job posting's
+sponsorship signal. [Enrichment contract](src/resume_tailor_harness/h1b/CLAUDE.md)
+
 ### Skill recovery and reversible cleanup
 
 `services/match_gap.py` coordinates canonicalization, domain classification,
@@ -217,6 +249,9 @@ separate execution environment. Compose binds local access to loopback and
 persists data in a volume; `compose.h1b.yaml` adds an optional MCP companion.
 Railway deployment configuration follows a single service owning the whole
 data root, per [ADR-0002](docs/adr/0002-single-service-sqlite-volume-whole-root-custody.md).
+The résumé service's `.railway/railway.ts` declares its service and volume
+settings. The H-1B repository owns the companion and its independent cache
+volume in a separate Railway partial. [Railway deployment](docs/deploy-railway.md)
 Scaling to independent writers would require revisiting these custody assumptions.
 
 Backend pytest tests inject fake agents, browser behavior, and connector
