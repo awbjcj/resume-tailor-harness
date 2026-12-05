@@ -44,7 +44,7 @@ The job seeker controls approvals and final documents. The harness gathers
 project evidence and job postings, calls configured model providers, and can
 connect to Gmail for application tracking and drafts.
 
-![System context: the job seeker, external agent and SDK, Résumé Tailor Harness, GitHub, job sources, model providers, and optional Gmail](docs/diagrams/system-context.svg)
+![System context with the job seeker, external agent and SDK, job and evidence sources, model providers, mailboxes, and H-1B disclosures](docs/diagrams/system-context.svg)
 
 [Open context diagram](docs/diagrams/system-context.html) ·
 [C4 source](docs/diagrams/system-context.mmd)
@@ -80,7 +80,7 @@ families describe their responsibilities; they are not independent deployed
 services or an unrestricted swarm. A skilled task uses one verified procedure,
 and the service controls its evidence, tools, model tier, and persistence.
 
-![Agent workflow: verified skills and cited facts feed drafting, deterministic gates, mandatory fact verification, revision, and document storage](docs/diagrams/agent-workflow.svg)
+![Agent workflow with verified skills, cited facts, deterministic checks, configurable model review, bounded revision, and accepted documents](docs/diagrams/agent-workflow.svg)
 
 [Open agent workflow](docs/diagrams/agent-workflow.html)
 
@@ -207,9 +207,9 @@ Start by adding a job. Decide if you want to apply, then approve the job to make
 materials for it. After you apply, record what happened. The app
 [checks the facts](#1-fact-lock-protects-every-claim) when it makes a resume or cover letter.
 
-![Fact-locked resume lifecycle](docs/diagrams/resume-lifecycle.svg)
+![Résumé workflow from evidence and job approval through tailoring, document selection, and application tracking](docs/diagrams/resume-lifecycle.svg)
 
-[Open the self-contained lifecycle diagram](docs/diagrams/resume-lifecycle.html).
+[Open the full-size workflow](docs/diagrams/resume-lifecycle.html).
 
 | Step | Command | What happens |
 | --- | --- | --- |
@@ -458,6 +458,11 @@ views without rewriting source job descriptions or profile evidence. Restoring
 it makes it available again. Taxonomy writes use file locks and revision checks
 to protect concurrent edits.
 
+Save a learning plan from Match-gap and return to **Learning roadmaps** to
+review its project idea and sources or update your progress.
+
+![Learning roadmap detail with resources, a project idea, and progress](docs/screenshots/learning-roadmaps.png)
+
 ### Career coaching: Profile Coach, Mock Interviews, and Career Lab
 
 The sidebar has three coaching tools, each for a different point in the job
@@ -472,7 +477,12 @@ answers to draft notes for you to check.
 **Mock Interviews** (`/interview`) lets you practice for a specific job. At the
 end, you get scores and tips on what to practice next.
 
-![Mock Interviews: rehearse for a tailored role](docs/screenshots/mock-interview.png)
+If your deployment enables voice, record an answer, review and edit the
+transcript, then send it. Typing is available throughout. The direct OpenAI
+audio adapter and optional fast skill classification share the configured
+credit period when accounting is enabled. [Voice setup](docs/official-voice-interview.md)
+
+![Mock Interview with the recorded answer transcribed into an editable field](docs/screenshots/interview-voice.png)
 
 **Career Lab** (`/career-lab`) is a draft workspace also available through
 the `career-lab` CLI command and the `/api/career-lab` REST resources.
@@ -492,13 +502,14 @@ H-1B enrichment is optional historical evidence for jobs whose search config
 requires sponsorship research and whose posting signal is silent. Set
 `H1B_MCP_ENABLED=true` and configure either a local `stdio` command or a
 credential-free Streamable HTTP URL in `.env.example`. Do not configure both.
-The app exposes only these read-only MCP tools: `h1b_get_company_stats`,
-`h1b_search_h1b_jobs`, and `h1b_get_available_data`. Historical filings are
-advisory evidence. They cannot confirm current sponsorship or employer policy,
-change a posting signal, or hard-reject a job. Review them per job from the
-**Sponsorship** tab in the job detail view:
+The app allows four read-only MCP tools: `h1b_get_company_stats`,
+`h1b_get_company_sponsorship_trend`, `h1b_search_h1b_jobs`, and
+`h1b_get_available_data`. The **Sponsorship** tab displays cumulative LCA case
+determinations for each fiscal-year-to-date snapshot when the source confirms
+the count basis. The history provides research leads. Check the job posting or
+ask the employer about current sponsorship. [H-1B MCP project](https://github.com/awbjcj/h1b-job-search-mcp)
 
-![Sponsorship tab: historical H-1B filing evidence for one company](docs/screenshots/sponsorship-tab.png)
+![Sponsorship tab showing fiscal-year-to-date LCA disclosure snapshots](docs/screenshots/sponsorship-tab.png)
 
 For local development, `make dev` starts only the API and Vite frontend, so a
 fresh clone has no H-1B service process. After `git submodule update --init
@@ -546,7 +557,9 @@ company share the saved dossier.
 You can save Triage, Shortlist, and Pipeline filters as named workspace views.
 The notifications menu retains terminal success, failure, and cancellation
 outcomes for background runs. The Dashboard summarizes practice-score trends,
-open source failures, and the action queues.
+source failures, and action queues. Open **Application notifications** on the
+Dashboard to review suggested updates from mail. Confirmed Gmail rejections
+can be applied automatically if you enable that setting. [Gmail sync rules](docs/gmail-sync.md)
 
 ---
 

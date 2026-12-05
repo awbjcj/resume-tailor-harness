@@ -30,7 +30,7 @@ _下文截图使用演示工作区，公司和职位均为虚构。_
 
 求职者决定批准哪些职位，并审核最终文档。系统收集项目证据和职位描述，调用配置的模型服务，也可连接 Gmail 来跟踪申请和起草邮件。
 
-![系统上下文：求职者、外部智能体、项目证据、职位来源、模型服务和可选的 Gmail](docs/diagrams/system-context.zh-CN.svg)
+![系统上下文，包含求职者、外部智能体与 SDK、项目证据、职位来源、模型服务、邮箱和 H-1B 披露数据](docs/diagrams/system-context.zh-CN.svg)
 
 [打开系统上下文图](docs/diagrams/system-context.zh-CN.html) · [C4 源文件](docs/diagrams/system-context.mmd)
 
@@ -40,7 +40,7 @@ React 前端和外部 SDK 调用 FastAPI；CLI 直接调用同一套 Python 业�
 
 ![运行架构：网页与 SDK、CLI、API 及后台任务、外部集成、平台数据库和工作区数据](docs/diagrams/system-architecture.zh-CN.svg)
 
-[打开容器图](docs/diagrams/system-architecture.zh-CN.html) · [C4 源文件](docs/diagrams/system-architecture.mmd) · [图示范围与代码依据](docs/diagrams/README.md)
+[打开容器图](docs/diagrams/system-architecture.zh-CN.html) · [C4 源文件](docs/diagrams/system-architecture.mmd) · [中文架构说明](docs/architecture.zh-CN.md)
 
 - **工作区隔离：**托管模式为每个用户提供独立的 SQLite 数据库和工作区文件；平台账号、配额和用量保存在 `system.db` 中。本地模式直接使用默认工作区，无需账号认证。
 - **运行边界：**Docker 将构建后的前端和 API 打包在同一镜像中，前端在浏览器中运行。独立 CLI 使用相同的服务代码，也会访问外部集成和工作区文件；容器图省略了这些连线。
@@ -129,9 +129,9 @@ Source Scout、Profile Coach、担保研究和 Career Lab 在循环内只使用*
 
 先添加职位。想申请哪个职位，就批准它，再为它准备材料。投递后，记下进展。应用制作简历或求职信时会[检查事实](#1-事实锁定保护每条表述)，并把检查结果和版本一起保存。
 
-![事实锁定的简历生命周期](docs/diagrams/resume-lifecycle.svg)
+![从整理证据、批准职位到定制简历、选择文件和跟踪申请的流程](docs/diagrams/resume-lifecycle.zh-CN.svg)
 
-[打开可独立查看的生命周期图](docs/diagrams/resume-lifecycle.html)。
+[打开大图](docs/diagrams/resume-lifecycle.zh-CN.html)。
 
 | 步骤 | 命令 | 会发生什么 |
 | --- | --- | --- |
@@ -310,6 +310,10 @@ Match-gap 对比目标职位的技能需求与档案证据。图谱读取统一�
 
 清理建议会找出误放进技能列表的学历、年限、出差或工作许可要求。只有明确执行丢弃操作才会隐藏条目，之后可以恢复。系统按规范名称同时处理别名，不改写原始职位描述或档案证据。文件锁和版本校验用于防止并发修改相互覆盖。
 
+从技能缺口页面保存计划后，可以在**学习路线**中查看项目构想和资源，并更新学习进度。
+
+![学习路线详情，包含进度、项目构想和参考资料](docs/screenshots/learning-roadmaps.zh-CN.png)
+
 ### 职业辅导：Profile Coach、Mock Interviews 和 Career Lab
 
 侧边栏中有三个辅导工具，分别对应求职过程中的不同阶段。
@@ -320,7 +324,9 @@ Match-gap 对比目标职位的技能需求与档案证据。图谱读取统一�
 
 **Mock Interviews**（`/interview`）让你练习某个职位的面试。练完后，你会看到评分和接下来可以练什么。
 
-![Mock Interviews：针对定制职位进行演练](docs/screenshots/mock-interview.png)
+如果部署已启用语音功能，可以录下回答，检查并修改转写文本，再发送。你也可以随时打字。启用额度记账后，OpenAI 官方音频与可选的快速技能分类共用配置的额度周期。[语音配置](docs/official-voice-interview.md)
+
+![模拟面试把录音转成可编辑的回答](docs/screenshots/interview-voice.zh-CN.png)
 
 **Career Lab**（`/career-lab`）是一个草稿工作区，也可以通过 `career-lab` CLI 命令和 `/api/career-lab` REST 资源访问。它将每轮对话路由到一个已验证的本地职业技能，每个工作区保留一个活跃会话，使用可恢复的流式运行，并支持结束、归档、取消归档和删除操作。所有输出都是草稿，无法申请职位、上传或发送内容，也无法更新档案。
 
@@ -331,9 +337,9 @@ uv run resume-tailor-harness career-lab "Prepare negotiation points" \
   --skill salary-negotiation-prep --offer-application-id 7
 ```
 
-H-1B 补充信息是可选的历史证据，只用于搜索配置要求研究担保、但职位信号未给出结论的职位。在 `.env.example` 中设置 `H1B_MCP_ENABLED=true`，然后配置本地 `stdio` 命令或无需凭据的 Streamable HTTP URL，两者不要同时配置。应用只公开以下只读 MCP 工具：`h1b_get_company_stats`、`h1b_search_h1b_jobs` 和 `h1b_get_available_data`。历史申报记录只是辅助证据，无法确认当前的担保情况或雇主政策，也不会改变职位信号或硬性拒绝职位。在职位详情视图的 **Sponsorship** 页签中按职位查看：
+H-1B 补充信息是可选的历史证据，用于搜索配置要求研究签证支持、但职位描述未给出结论的情况。在 `.env` 中设置 `H1B_MCP_ENABLED=true`，并选择本地 `stdio` 命令或无需凭据的 Streamable HTTP URL。应用只使用 `h1b_get_company_stats`、`h1b_get_company_sponsorship_trend`、`h1b_search_h1b_jobs` 和 `h1b_get_available_data` 四个只读工具。来源提供明确统计口径时，职位详情的**担保**页签会显示各披露期的财年累计 LCA 裁定数。当前岗位是否提供签证支持，请查看招聘公告或向雇主确认。[H-1B MCP 项目](https://github.com/awbjcj/h1b-job-search-mcp)
 
-![Sponsorship 页签：某家公司的历史 H-1B 申报证据](docs/screenshots/sponsorship-tab.png)
+![签证支持页签显示财年累计 LCA 披露快照](docs/screenshots/sponsorship-tab.zh-CN.png)
 
 在本地开发环境中，`make dev` 只启动 API 和 Vite 前端，因此新克隆中没有 H-1B 服务进程。执行 `git submodule update --init --recursive` 后，`make full-stack` 也会启动可选的随附 `h1b-job-search-mcp` 服务器。该启动器使用 `http://127.0.0.1:8001/mcp` 建立 API 的 Streamable HTTP 连接，因此不需要手动设置 MCP 命令或 URL。启动后运行 `make stack-health`，检查两个 HTTP 健康端点以及 MCP 握手/工具允许列表。
 
@@ -349,7 +355,7 @@ H-1B 补充信息是可选的历史证据，只用于搜索配置要求研究担
 
 每个职位的 **Research** 页签会分开雇主证据和担保证据。**Company intelligence** 会在你主动刷新时创建一份带引用的简报，涵盖战略、近期动向、工程文化、挑战和竞争定位。只有研究输出中确实出现的引用才能通过校验；过期证据会明确标记；标准化公司名相同的职位会共用已保存的档案。
 
-你可以将 Triage、Shortlist 和 Pipeline 的筛选条件保存为工作区命名视图。通知菜单会保留后台运行的最终成功、失败和取消结果。Dashboard 会汇总练习分数趋势、未解决的来源故障和操作队列。
+你可以将 Triage、Shortlist 和 Pipeline 的筛选条件保存为工作区命名视图。通知菜单会保留后台运行的最终成功、失败和取消结果。控制台汇总练习分数趋势、来源故障和待处理事项。在控制台的**申请通知**中，可以处理邮箱提出的状态建议。开启 Gmail 自动更新后，符合规则的明确拒信可以自动更新状态。[Gmail 同步规则](docs/gmail-sync.md)
 
 ---
 
