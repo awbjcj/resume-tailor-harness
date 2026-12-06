@@ -326,7 +326,11 @@ def test_gemini_hosted_tools_without_optional_ids_remain_streamable(interruptibl
 
 def configured(provider, respond, *, interruptible=False):
     settings = stream_settings(
-        sub2api_base_url="https://gateway.invalid",
+        sub2api_base_url=(
+            "https://gateway.invalid/antigravity"
+            if provider == "gemini"
+            else "https://gateway.invalid"
+        ),
         **{
             f"sub2api_{provider}_key": "offline-key",
             f"{provider}_route_mode": "subscription",
@@ -381,7 +385,11 @@ def test_native_gateway_stream_search_reasoning_and_function_replay(
         if provider == "anthropic":
             assert path == "/v1/messages"
             return sse(anthropic(first))
-        assert path == "/v1beta/models/gemini-3.8-flash:streamGenerateContent"
+        assert path == (
+            "/antigravity/v1beta/models/gemini-3.8-flash:streamGenerateContent"
+        )
+        thinking = requests[-1]["generationConfig"]["thinkingConfig"]
+        assert thinking["thinkingLevel"] == "HIGH"
         return sse(gemini(first))
 
     settings, model, native = configured(provider, respond, interruptible=interruptible)

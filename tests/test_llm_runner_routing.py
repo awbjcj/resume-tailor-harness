@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
+
+import httpx
+import pytest
+from agno.models.message import Message
 
 from resume_tailor_harness.config import Settings
 from resume_tailor_harness.llm_runner import (
@@ -97,6 +102,76 @@ def test_build_model_routes_each_provider_to_its_own_sub2api_base_url_and_token(
         "deep-sub",
         "https://ds.sub2api.example.com/v1",
     )
+
+
+@pytest.mark.parametrize("version_suffix", ["", "/v1beta/"])
+@pytest.mark.parametrize(
+    ("model_id", "effort", "wire_level"),
+    [
+        ("gemini-3.1-pro-preview", "medium", "MEDIUM"),
+        ("gemini-3.6-flash", "minimal", "LOW"),
+    ],
+)
+def test_gemini_antigravity_sends_public_model_id_and_native_thinking(
+    monkeypatch, version_suffix, model_id, effort, wire_level
+):
+    monkeypatch.setenv("GOOGLE_GENAI_API_VERSION", "v1")
+    monkeypatch.setenv("GOOGLE_GENAI_USE_VERTEXAI", "true")
+    monkeypatch.setattr(
+        "resume_tailor_harness.llm_runner._configured_model_option",
+        lambda *_: effort,
+    )
+    settings = _settings(
+        sub2api_gemini_base_url=f"{GATEWAY}/proxy/antigravity{version_suffix}",
+        sub2api_gemini_key="gem-sub",
+    )
+    model = build_model(f"gemini:{model_id}", reasoning=True, settings=settings)
+
+    def respond(request):
+        assert (
+            request.url.path
+            == f"/proxy/antigravity/v1beta/models/{model_id}:generateContent"
+        )
+        assert request.headers["x-goog-api-key"] == "gem-sub"
+        config = json.loads(request.content)["generationConfig"]
+        assert config["thinkingConfig"]["thinkingLevel"] == wire_level
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [{"content": {"parts": [{"text": "ready"}]}}],
+            },
+        )
+
+    model.client_params["http_options"]["client_args"] = {
+        "transport": httpx.MockTransport(respond),
+    }
+    with model.get_client():
+        result = model.invoke(
+            [Message(role="user", content="Test")], Message(role="assistant")
+        )
+        assert result.content == "ready"
+
+
+def test_refresh_restores_gemini_api_options_when_leaving_antigravity(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setenv("GOOGLE_GENAI_API_VERSION", "v1")
+    settings = _settings(
+        sub2api_gemini_base_url=f"{GATEWAY}/antigravity/v1beta",
+        sub2api_gemini_key="gem-sub",
+    )
+    model = build_model("gemini:gemini-3.8-flash", settings=settings)
+    direct_settings = _settings(gemini_api_key="gem-direct", gemini_route_mode="api")
+    context = _context(tmp_path, direct_settings)
+    context.platform_provider_keys["gemini"] = "gem-direct"
+
+    with use_context(context):
+        refresh_agent_api_key(SimpleNamespace(model=model), settings=direct_settings)
+
+    assert model.api_key == "gem-direct"
+    assert "api_version" not in model.client_params["http_options"]
+    assert "base_url" not in model.client_params["http_options"]
+    assert model.id == "gemini-3.8-flash"
 
 
 def test_api_mode_keeps_direct_keys_and_endpoints_together():
