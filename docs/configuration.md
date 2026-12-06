@@ -48,7 +48,7 @@ CLI accounts use the deployment's provider endpoints.
 | `SUB2API_BASE_URL` | empty | Optional default subscription-gateway origin used when a provider does not define `SUB2API_<PROVIDER>_BASE_URL`. |
 | `SUB2API_ANTHROPIC_BASE_URL` | empty | Optional Anthropic-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
 | `SUB2API_OPENAI_BASE_URL` | empty | Optional OpenAI-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
-| `SUB2API_GEMINI_BASE_URL` | empty | Optional Gemini-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
+| `SUB2API_GEMINI_BASE_URL` | empty | Optional Gemini-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. For the dedicated Antigravity endpoint, use `https://your-gateway/antigravity` with a compatible `SUB2API_GEMINI_KEY`. |
 | `SUB2API_DEEPSEEK_BASE_URL` | empty | Optional DeepSeek-specific Sub2API base URL; overrides `SUB2API_BASE_URL`. |
 | `SUB2API_ANTHROPIC_KEY` | empty | Write-only Anthropic credential for the subscription gateway. |
 | `SUB2API_OPENAI_KEY` | empty | Write-only OpenAI credential for the subscription gateway. |
@@ -188,6 +188,14 @@ together. `subscription` uses `SUB2API_<PROVIDER>_KEY` with
 the provider's normal `*_API_KEY` with its `*_BASE_URL`. `auto` chooses between
 those pairs based on whether the provider has a Sub2API key. SDK process
 defaults cannot mix one route's key with another route's endpoint.
+
+For Gemini subscriptions configured with `/antigravity`, the setup wizard and
+model picker offer built-in models advertised by the gateway key's group at
+`/antigravity/v1beta/models`. If discovery fails, they use the built-in models
+from Sub2API's default Antigravity mapping. Use **Custom model id** to enter a
+group-specific public alias. The harness sends that ID to Sub2API, which applies
+the account mapping. For saved `minimal` thinking settings, the harness sends
+`low` so Sub2API picks the low tier where the account mapping provides one.
 
 ## API, storage, and runtime
 

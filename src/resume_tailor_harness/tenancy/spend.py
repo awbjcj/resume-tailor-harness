@@ -31,7 +31,10 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from resume_tailor_harness.config import Settings
-from resume_tailor_harness.llm_routing import provider_sdk_base_url
+from resume_tailor_harness.llm_routing import (
+    gemini_antigravity_base_url,
+    provider_sdk_base_url,
+)
 from resume_tailor_harness.tenancy.context import UserContext, current_context
 from resume_tailor_harness.tenancy.costs import (
     OPENAI_DECISIONS_RATE_MODEL,
@@ -86,6 +89,10 @@ class SpendDecision:
         # A workspace endpoint is already a complete API base path.
         if self.exact_base_url:
             return self.base_url
+        if self.provider == "gemini" and self.reason == "subscription":
+            antigravity = gemini_antigravity_base_url(self.base_url)
+            if antigravity:
+                return antigravity
         return provider_sdk_base_url(self.provider, self.base_url)
 
 

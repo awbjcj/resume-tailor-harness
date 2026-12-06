@@ -54,6 +54,67 @@ def test_start_with_one_provider_key(local_app, provider):
         assert key not in response.text
 
 
+@pytest.mark.parametrize(
+    "model_names", [["gemini-3.6-flash", "gemini-4-neon"], [], None]
+)
+def test_gemini_antigravity_setup_and_catalog_follow_group_mapping(
+    tmp_path, monkeypatch, model_names
+):
+    env = tmp_path / ".env"
+    env.write_text(
+        "SUB2API_GEMINI_BASE_URL=https://gateway.example/proxy/antigravity/v1beta/\n"
+        f"SUB2API_GEMINI_KEY=gateway-test-{model_names is None}-{bool(model_names)}\n",
+        encoding="utf-8",
+    )
+    app = create_app(app_mode="local", env_path=env, data_dir=tmp_path / "data")
+    requests = []
+
+    def get(url, *, headers, follow_redirects, timeout):
+        requests.append(url)
+        assert url == "https://gateway.example/proxy/antigravity/v1beta/models"
+        assert headers["x-goog-api-key"].startswith("gateway-test-")
+        assert follow_redirects is False
+        assert timeout > 0
+        request = httpx.Request("GET", url)
+        if model_names is None:
+            return httpx.Response(503, request=request)
+        return httpx.Response(
+            200,
+            request=request,
+            json={
+                "models": [{"name": f"models/{model}"} for model in model_names],
+            },
+        )
+
+    monkeypatch.setattr("resume_tailor_harness.llm_routing.httpx.get", get)
+    with TestClient(app) as client:
+        catalog = client.get("/api/config/models/catalog").json()
+        gemini = next(group for group in catalog if group["provider"] == "gemini")
+        ids = [row["id"] for row in gemini["models"]]
+        if model_names is None:
+            assert set(ids) == {
+                f"gemini:{model}"
+                for model in (
+                    "gemini-4-carbon",
+                    "gemini-4-argon",
+                    "gemini-3.8-flash",
+                    "gemini-3.7-flash",
+                    "gemini-3.6-flash",
+                    "gemini-3.1-pro-preview",
+                )
+            }
+        else:
+            assert set(ids) == {f"gemini:{model}" for model in model_names}
+        assert all("minimal" not in row["reasoningEfforts"] for row in gemini["models"])
+        response = client.put("/api/setup/provider", json={"provider": "gemini"})
+        if ids:
+            assert response.status_code == 204, response.text
+            assert set(tier_models(app.state.default_context.settings)) <= set(ids)
+        else:
+            assert response.status_code == 422
+    assert requests
+
+
 def test_local_endpoint_is_bound_to_its_model_and_credential(local_app):
     platform_env = local_app.state.env_path
     local_app.state.settings = local_app.state.settings.model_copy(

@@ -20,8 +20,12 @@ default ``auto`` mode. Nothing in the call path special-cases a provider name.
 
 from __future__ import annotations
 
+from functools import lru_cache
+from time import monotonic
 from typing import Literal
 from urllib.parse import urlsplit
+
+import httpx
 
 from resume_tailor_harness.config import RouteMode, Settings
 from resume_tailor_harness.provider_registry import PROVIDER_SPECS
@@ -112,6 +116,49 @@ def provider_sdk_base_url(provider: str, origin: str | None) -> str | None:
     if provider in {"openai", "deepseek"} and not normalized.endswith("/v1"):
         return f"{normalized}/v1"
     return normalized
+
+
+def gemini_antigravity_base_url(base_url: str | None) -> str | None:
+    """Recognize the dedicated gateway route and leave its version to the SDK."""
+    if not base_url:
+        return None
+    base = base_url.rstrip("/")
+    path = urlsplit(base).path
+    if path.endswith("/antigravity/v1beta"):
+        return base.removesuffix("/v1beta")
+    return base if path.endswith("/antigravity") else None
+
+
+def gemini_antigravity_model_ids(base_url: str, key: str) -> frozenset[str] | None:
+    """Read the public IDs for this deployment-owned gateway key's group."""
+    return _read_antigravity_models(base_url, key, int(monotonic() // 60))
+
+
+@lru_cache(maxsize=16)
+def _read_antigravity_models(
+    base_url: str, key: str, _minute: int
+) -> frozenset[str] | None:
+    try:
+        response = httpx.get(
+            f"{base_url}/v1beta/models",
+            headers={"x-goog-api-key": key},
+            follow_redirects=False,
+            timeout=3.0,
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except (httpx.HTTPError, ValueError):
+        return None
+    models = payload.get("models") if isinstance(payload, dict) else None
+    if not isinstance(models, list):
+        return None
+    names: set[str] = set()
+    for model in models:
+        name = model.get("name") if isinstance(model, dict) else None
+        if not isinstance(name, str) or not name.startswith("models/"):
+            return None
+        names.add(name.removeprefix("models/"))
+    return frozenset(names)
 
 
 def _origin(settings: Settings) -> str:

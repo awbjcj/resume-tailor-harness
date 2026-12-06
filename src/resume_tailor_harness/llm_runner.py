@@ -8,7 +8,7 @@ import threading
 import time
 from collections.abc import Awaitable, Callable, Iterator
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from inspect import isawaitable
 from types import SimpleNamespace
@@ -16,12 +16,21 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeVar, cast, runtime
 
 import httpx
 from pydantic import BaseModel
+from pydantic.alias_generators import to_camel
 
 from resume_tailor_harness.agent_trace import record_agent_run
 from resume_tailor_harness.career_skills.models import AgentRunMeta
 from resume_tailor_harness.config import Settings, get_settings
 from resume_tailor_harness.llm_limits import llm_call, retry_after_seconds
-from resume_tailor_harness.llm_routing import provider_sdk_base_url
+from resume_tailor_harness.llm_routing import (
+    RouteConfigError,
+    effective_mode,
+    gemini_antigravity_base_url,
+    gemini_antigravity_model_ids,
+    provider_sdk_base_url,
+    subscription_base_url,
+    subscription_key,
+)
 from resume_tailor_harness.structured_output import (
     StructuredOutputError,
     parse_structured_content,
@@ -1277,6 +1286,50 @@ MODEL_CATALOG: dict[str, list[ModelCatalogEntry]] = {
 }
 
 
+# Built-in text models with public keys in Sub2API's
+# backend/internal/domain/constants.go: DefaultAntigravityModelMapping.
+_ANTIGRAVITY_DEFAULT_CATALOG_IDS = frozenset(
+    {
+        "gemini-4-carbon",
+        "gemini-4-argon",
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.1-pro-preview",
+    }
+)
+
+
+def model_catalog_for(provider: str, settings: Settings) -> list[ModelCatalogEntry]:
+    entries = MODEL_CATALOG[provider]
+    if provider != "gemini":
+        return entries
+    try:
+        if effective_mode(provider, settings) != "subscription":
+            return entries
+        base_url = gemini_antigravity_base_url(
+            subscription_base_url(provider, settings)
+        )
+    except RouteConfigError:
+        return entries
+    if not base_url:
+        return entries
+
+    ids = gemini_antigravity_model_ids(base_url, subscription_key(provider, settings))
+    if ids is None:
+        ids = _ANTIGRAVITY_DEFAULT_CATALOG_IDS
+    return [
+        replace(
+            entry,
+            reasoning_efforts=tuple(
+                effort for effort in entry.reasoning_efforts if effort != "minimal"
+            ),
+        )
+        for entry in entries
+        if entry.id.removeprefix("gemini:") in ids
+    ]
+
+
 def catalog_entry(model_id: str) -> ModelCatalogEntry | None:
     """Return curated capabilities for a selectable model, if known."""
     return next(
@@ -1574,14 +1627,7 @@ def _apply_endpoint(model: Any, provider: str, base_url: str | None) -> None:
         params.pop("base_url", None)
         params.update(_endpoint_kwargs(provider, base_url).get("client_params", {}))
     elif provider == "gemini":
-        http_options = dict(params.get("http_options") or {})
-        http_options.pop("base_url", None)
-        if base_url:
-            http_options["base_url"] = base_url
-        if http_options:
-            params["http_options"] = http_options
-        else:
-            params.pop("http_options", None)
+        _apply_gemini_endpoint(params, base_url)
     model.client_params = params or None
 
 
@@ -1989,6 +2035,25 @@ def _compatible_gemini_class():
     class CompatibleGemini(StreamLifecycle, Gemini):
         """Gemini adapter that preserves dictionaries and referenced item types."""
 
+        def get_client(self):
+            if not gemini_antigravity_base_url(_current_endpoint(self, "gemini")):
+                return super().get_client()
+            if self.client is None:
+                from google import genai
+
+                # Agno consults the Vertex environment before choosing which
+                # credential to pass. This gateway always takes the route key.
+                if not self.api_key:
+                    raise ValueError(
+                        "No Gemini subscription key is available for Antigravity."
+                    )
+                self.client = genai.Client(
+                    api_key=self.api_key,
+                    vertexai=False,
+                    http_options=(self.client_params or {}).get("http_options"),
+                )
+            return self.client
+
         def _get_metrics(self, response_usage):
             metrics = super()._get_metrics(response_usage)
             # Generate Content reports candidates and thoughts separately.
@@ -2085,6 +2150,30 @@ def _compatible_gemini_class():
 
                 config = GenerateContentConfig()
                 params["config"] = config
+            if config.thinking_config is not None and gemini_antigravity_base_url(
+                _current_endpoint(self, "gemini")
+            ):
+                from google.genai.types import HttpOptions
+
+                # The SDK dumps nested thinking fields in snake_case. Sub2API
+                # reads camelCase and treats an unrecognized level as high.
+                thinking = {
+                    to_camel(field): setting
+                    for field, setting in config.thinking_config.model_dump(
+                        mode="json", exclude_none=True
+                    ).items()
+                }
+                if thinking.get("thinkingLevel") == "MINIMAL":
+                    thinking["thinkingLevel"] = "LOW"
+                config.thinking_config = None
+                http_options = config.http_options or HttpOptions()
+                extra_body = dict(http_options.extra_body or {})
+                generation = dict(extra_body.get("generationConfig", {}))
+                generation["thinkingConfig"] = thinking
+                extra_body["generationConfig"] = generation
+                config.http_options = http_options.model_copy(
+                    update={"extra_body": extra_body}
+                )
             if self.search and tools:
                 from agno.utils.gemini import format_function_definitions
                 from google.genai.types import ToolConfig
@@ -2311,6 +2400,22 @@ def _gemini_api_version_options(*, agno: bool = False) -> dict[str, str]:
     return {"api_version": "v1beta"}
 
 
+def _apply_gemini_endpoint(params: dict[str, Any], base_url: str | None) -> None:
+    http_options = dict(params.get("http_options") or {})
+    previous = http_options.pop("base_url", None)
+    if base_url:
+        http_options["base_url"] = base_url
+    if gemini_antigravity_base_url(base_url):
+        http_options["api_version"] = "v1beta"
+    elif gemini_antigravity_base_url(previous):
+        http_options.pop("api_version", None)
+        http_options.update(_gemini_api_version_options(agno=True))
+    if http_options:
+        params["http_options"] = http_options
+    else:
+        params.pop("http_options", None)
+
+
 def _endpoint_kwargs(provider: str, base_url: str | None) -> dict[str, Any]:
     """Spell "send this elsewhere" the way ``provider``'s agno class wants.
 
@@ -2336,7 +2441,9 @@ def _endpoint_kwargs(provider: str, base_url: str | None) -> dict[str, Any]:
     if provider == "anthropic":
         return {"client_params": {"base_url": base_url}}
     if provider == "gemini":
-        return {"client_params": {"http_options": {"base_url": base_url}}}
+        params: dict[str, Any] = {}
+        _apply_gemini_endpoint(params, base_url)
+        return {"client_params": params}
     return {}
 
 
