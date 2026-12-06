@@ -11,10 +11,7 @@ from resume_tailor_harness.llm_routing import (
     effective_mode,
     validate_base_url,
 )
-from resume_tailor_harness.llm_runner import (
-    MODEL_CATALOG,
-    model_access_available,
-)
+from resume_tailor_harness.llm_runner import model_access_available, model_catalog_for
 from resume_tailor_harness.local_provider import (
     LocalProviderEndpoint,
     local_provider_endpoint,
@@ -74,7 +71,7 @@ def available_native_models(provider: str, settings: Settings) -> Iterator[str]:
             spend_decisions={},
             selected_own_key_providers={},
         )
-    for entry in MODEL_CATALOG[provider]:
+    for entry in model_catalog_for(provider, settings):
         with use_context(native) if native else nullcontext():
             available = setup_model_available(entry.id, settings)
         if available:

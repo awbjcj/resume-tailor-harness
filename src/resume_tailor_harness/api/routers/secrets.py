@@ -23,6 +23,7 @@ from resume_tailor_harness.llm_runner import (
     MODEL_CATALOG,
     catalog_entry,
     model_access_available,
+    model_catalog_for,
     provider_capabilities,
     supports_native_search,
 )
@@ -79,7 +80,8 @@ def get_models(request: Request):
 def get_model_catalog(request: Request):
     settings = get_settings_dep(request)
     catalogs = []
-    for provider, entries in MODEL_CATALOG.items():
+    for provider in MODEL_CATALOG:
+        entries = model_catalog_for(provider, settings)
         models = [
             ModelOption(
                 id=entry.id,
