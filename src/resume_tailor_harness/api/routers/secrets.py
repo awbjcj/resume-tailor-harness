@@ -29,6 +29,7 @@ from resume_tailor_harness.model_catalog import (
     TIERS,
     catalog_entry,
     model_catalog_for,
+    model_reasoning_efforts,
     upgrade_model_id,
 )
 from resume_tailor_harness.provider_registry import PROVIDER_LABELS
@@ -129,9 +130,14 @@ def put_models(body: ModelsConfigDoc, request: Request):
         model_id = getattr(candidate, f"{tier}_model")
         entry = catalog_entry(model_id)
         effort = getattr(candidate, f"{tier}_reasoning_effort")
-        if effort is not None and (
-            entry is None or effort not in entry.reasoning_efforts
-        ):
+        if entry is not None:
+            allowed_efforts = entry.reasoning_efforts
+        elif endpoint is not None and model_id == endpoint.model_id:
+            # A saved custom endpoint can use a model no longer in the picker.
+            allowed_efforts = model_reasoning_efforts(model_id)
+        else:
+            allowed_efforts = ()
+        if effort is not None and effort not in allowed_efforts:
             raise ApiException(
                 422,
                 "UNSUPPORTED_MODEL_SETTING",
