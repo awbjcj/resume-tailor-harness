@@ -239,3 +239,51 @@ def test_local_workspace_model_changes_apply_without_restart(tmp_path):
             assert settings.mid_model == "openai:gpt-6.2-sol"
             assert settings.mid_reasoning_effort == effort
             assert settings.openai_api_key == "platform-test-key"
+
+
+def test_save_models_preserves_legacy_reasoning_for_local_custom_endpoint(tmp_path):
+    legacy_id = "openai:gpt-6.1-terra"
+    env = tmp_path / ".env"
+    env.touch()
+    app = create_app(app_mode="local", env_path=env, data_dir=tmp_path / "data")
+    with TestClient(app) as client:
+        workspace_env = app.state.default_context.paths.secrets_env
+        workspace_env.write_text(
+            "LOCAL_LLM_PROVIDER=openai\n"
+            "LOCAL_LLM_MODEL=gpt-6.1-terra\n"
+            "LOCAL_LLM_BASE_URL=http://127.0.0.1:9001/v1\n"
+            "LOCAL_LLM_API_KEY=test-key\n"
+            f"MID_MODEL={legacy_id}\n"
+            "MID_REASONING_EFFORT=none\n",
+            encoding="utf-8",
+        )
+        refreshed = client.put("/api/secrets", json={"githubToken": "test-token"})
+        assert refreshed.status_code == 200
+        before = client.get("/api/config/models").json()
+        assert before["midModel"] == legacy_id
+        assert before["midReasoningEffort"] == "none"
+
+        # Settings submits the whole draft, including this unchanged mid tier.
+        draft = {
+            **before,
+            "premiumModel": "gemini:gemini-4-carbon",
+            "premiumReasoningEffort": "high",
+        }
+        assert before["premiumModel"] != draft["premiumModel"]
+        saved = client.put("/api/config/models", json=draft)
+        assert saved.status_code == 200, saved.text
+        assert saved.json() == draft
+        assert client.get("/api/config/models").json() == draft
+
+        invalid = client.put(
+            "/api/config/models", json={**draft, "midReasoningEffort": "minimal"}
+        )
+        assert invalid.status_code == 422
+        assert invalid.json()["error"]["code"] == "UNSUPPORTED_MODEL_SETTING"
+        assert client.get("/api/config/models").json() == draft
+        catalog = client.get("/api/config/models/catalog").json()
+        assert all(
+            model["id"] != legacy_id
+            for provider in catalog
+            for model in provider["models"]
+        )
