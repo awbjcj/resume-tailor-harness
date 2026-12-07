@@ -20,15 +20,21 @@ from resume_tailor_harness.api.schemas.secrets import (
     SecretsUpdate,
 )
 from resume_tailor_harness.llm_runner import (
-    MODEL_CATALOG,
-    catalog_entry,
     model_access_available,
-    model_catalog_for,
     provider_capabilities,
     supports_native_search,
 )
+from resume_tailor_harness.model_catalog import (
+    MODEL_CATALOG,
+    TIERS,
+    catalog_entry,
+    model_catalog_for,
+    upgrade_model_id,
+)
 from resume_tailor_harness.provider_registry import PROVIDER_LABELS
 from resume_tailor_harness.services.env_config import read_env, write_env_updates
+from resume_tailor_harness.tenancy.context import current_context
+from resume_tailor_harness.tenancy.workspace import effective_settings
 
 router = APIRouter()
 
@@ -69,11 +75,7 @@ def put_secrets(body: SecretsUpdate, request: Request):
 
 @router.get("/config/models", response_model=ModelsConfigDoc)
 def get_models(request: Request):
-    env = read_env(get_env_path(request))
-    defaults = ModelsConfigDoc()
-    return ModelsConfigDoc(
-        **{f: env.get(var) or getattr(defaults, f) for f, var in _MODEL_ENV.items()}
-    )
+    return ModelsConfigDoc.model_validate(get_settings_dep(request), from_attributes=True)
 
 
 @router.get("/config/models/catalog", response_model=list[ProviderModelCatalog])
@@ -89,6 +91,7 @@ def get_model_catalog(request: Request):
                 supports_reasoning=provider_capabilities(entry.id).supports_reasoning,
                 supports_native_search=supports_native_search(entry.id),
                 reasoning_efforts=list(entry.reasoning_efforts),
+                tiers=list(entry.tiers),
             )
             for entry in entries
         ]
@@ -113,9 +116,16 @@ def put_models(body: ModelsConfigDoc, request: Request):
     # sent are written — otherwise an omitted field would silently overwrite
     # a previously-configured value with the schema default.
     provided = body.model_dump(exclude_unset=True)
+    settings = get_settings_dep(request)
+    context = current_context()
+    endpoint = context.local_provider_endpoint if context else None
+    for tier in TIERS:
+        field = f"{tier}_model"
+        if field in provided and (endpoint is None or provided[field] != endpoint.model_id):
+            provided[field] = upgrade_model_id(provided[field], settings, tier)
     current = get_models(request)
     candidate = current.model_copy(update=provided)
-    for tier in ("cheap", "mid", "premium"):
+    for tier in TIERS:
         model_id = getattr(candidate, f"{tier}_model")
         entry = catalog_entry(model_id)
         effort = getattr(candidate, f"{tier}_reasoning_effort")
@@ -130,4 +140,10 @@ def put_models(body: ModelsConfigDoc, request: Request):
     updates = {_MODEL_ENV[f]: (v or "") for f, v in provided.items()}
     fresh = write_env_updates(updates, get_env_path(request))
     refresh_app_settings(request.app, fresh)
-    return get_models(request)
+    if context is None:
+        return get_models(request)
+    if request.app.state.app_mode == "local":
+        settings = request.app.state.default_context.settings
+    else:
+        settings = effective_settings(request.app.state.settings, context.paths).settings
+    return ModelsConfigDoc.model_validate(settings, from_attributes=True)

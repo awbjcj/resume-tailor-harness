@@ -20,6 +20,7 @@ const CATALOG: ProviderModelCatalog[] = [
         supportsReasoning: true,
         supportsNativeSearch: true,
         reasoningEfforts: ["none", "low", "medium", "high", "xhigh"],
+        tiers: ["mid"],
       },
     ],
   },
@@ -36,6 +37,24 @@ function Harness() {
 }
 
 describe("ModelPicker", () => {
+  it("lists only the provider's model for the selected tier", async () => {
+    const user = userEvent.setup();
+    const catalog: ProviderModelCatalog[] = CATALOG.map((provider) => ({
+      ...provider,
+      models: [...provider.models, {
+        ...provider.models[0],
+        id: "openai:gpt-6-luna",
+        label: "GPT-6 Luna",
+        tiers: ["cheap"],
+      }],
+    }));
+    render(<ModelPicker tier="cheap" value="" onChange={vi.fn()} catalog={catalog} />);
+
+    await user.click(screen.getByRole("combobox"));
+    expect(await screen.findByRole("option", { name: /GPT-6 Luna/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /GPT-5.5/ })).toBeNull();
+  });
+
   it("leaves custom mode when the parent restores a catalog value", async () => {
     const user = userEvent.setup();
     render(<Harness />);
@@ -77,6 +96,7 @@ describe("ModelPicker", () => {
               supportsReasoning: false,
               supportsNativeSearch: false,
               reasoningEfforts: ["none", "low", "high", "max"],
+              tiers: ["cheap"],
             },
           ],
         },
@@ -154,6 +174,7 @@ describe("ModelPicker", () => {
                 supportsReasoning: false,
                 supportsNativeSearch: false,
                 reasoningEfforts: [],
+                tiers: ["cheap"],
               },
             ],
           },

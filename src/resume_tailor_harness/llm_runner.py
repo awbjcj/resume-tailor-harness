@@ -8,7 +8,7 @@ import threading
 import time
 from collections.abc import Awaitable, Callable, Iterator
 from copy import deepcopy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import lru_cache
 from inspect import isawaitable
 from types import SimpleNamespace
@@ -23,13 +23,13 @@ from resume_tailor_harness.career_skills.models import AgentRunMeta
 from resume_tailor_harness.config import Settings, get_settings
 from resume_tailor_harness.llm_limits import llm_call, retry_after_seconds
 from resume_tailor_harness.llm_routing import (
-    RouteConfigError,
-    effective_mode,
     gemini_antigravity_base_url,
-    gemini_antigravity_model_ids,
     provider_sdk_base_url,
-    subscription_base_url,
-    subscription_key,
+)
+from resume_tailor_harness.model_catalog import (
+    MODEL_CATALOG as MODEL_CATALOG,
+    ModelCatalogEntry as ModelCatalogEntry,
+    model_reasoning_efforts,
 )
 from resume_tailor_harness.structured_output import (
     StructuredOutputError,
@@ -1086,263 +1086,6 @@ def expect_text(result: Any, *, source: str) -> str:
     raise UnparsedAgentOutput(_describe_unparsed(result, content, headline))
 
 
-@dataclass(frozen=True)
-class ModelCatalogEntry:
-    """One selectable model id in the cheap/mid/premium tier pickers."""
-
-    id: str
-    label: str
-    reasoning_efforts: tuple[str, ...] = ()
-
-
-# Curated model choices per provider for the tier pickers, so a UI can offer a
-# closed dropdown instead of free text a user could mistype. Ids follow the
-# same ``provider:model`` convention as everywhere else in this module — bare
-# ids are Anthropic. Update this list as providers ship new models.
-MODEL_CATALOG: dict[str, list[ModelCatalogEntry]] = {
-    "anthropic": [
-        ModelCatalogEntry(
-            "claude-sonnet-5-5",
-            "Claude Sonnet 5.5",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "claude-opus-5-5",
-            "Claude Opus 5.5",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "claude-haiku-5-5",
-            "Claude Haiku 5.5",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry("claude-haiku-4-5", "Claude Haiku 4.5"),
-        ModelCatalogEntry(
-            "claude-sonnet-5",
-            "Claude Sonnet 5",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "claude-opus-4-8",
-            "Claude Opus 4.8",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "claude-opus-5", "Claude Opus 5", ("low", "medium", "high", "xhigh", "max")
-        ),
-    ],
-    "openai": [
-        ModelCatalogEntry(
-            "openai:gpt-6.2-sol",
-            "GPT-6.2 Sol",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-6.2-astra",
-            "GPT-6.2 Astra",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-6.1-terra",
-            "GPT-6.1 Terra",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        # GPT-6.1 Sol rejects `none` and `minimal`; low still allows reasoning.
-        ModelCatalogEntry(
-            "openai:gpt-6.1-sol",
-            "GPT-6.1 Sol",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        # Astra does not accept `none`. Its lowest supported effort is therefore
-        # the non-reasoning bound; it is not an off switch like GPT-5.6's `none`.
-        ModelCatalogEntry(
-            "openai:gpt-6-astra",
-            "GPT-6 Astra",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-6-sol",
-            "GPT-6 Sol",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-6-luna",
-            "GPT-6 Luna",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.6-luna",
-            "GPT-5.6 Luna",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.6-terra",
-            "GPT-5.6 Terra",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.6-sol",
-            "GPT-5.6 Sol",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.5-pro",
-            "GPT-5.5 Pro",
-            ("medium", "high", "xhigh"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.5",
-            "GPT-5.5",
-            ("none", "low", "medium", "high", "xhigh"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.4-mini",
-            "GPT-5.4 Mini",
-            ("none", "low", "medium", "high", "xhigh"),
-        ),
-    ],
-    "gemini": [
-        ModelCatalogEntry(
-            "gemini:gemini-4-hydrogen",
-            "Gemini 4 Hydrogen",
-            ("low", "medium", "high", "xhigh"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-4-neon",
-            "Gemini 4 Neon",
-            ("low", "medium", "high", "xhigh"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-4-carbon",
-            "Gemini 4 Carbon",
-            ("low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-4-argon",
-            "Gemini 4 Argon",
-            ("low", "medium", "high"),
-        ),
-        # 3.8 and 3.7 Flash both reject `minimal`: their documented levels are
-        # low/medium/high only (default medium, thinking always on). The tuple
-        # is the whole guard: `_reasoning_effort_for` can only
-        # return "minimal" for an effort that is *in* this tuple, and
-        # `build_model`'s non-reasoning Gemini-3 branch bounds at "low", which
-        # both snapshots accept. So no generation check is needed here.
-        ModelCatalogEntry(
-            "gemini:gemini-3.8-flash",
-            "Gemini 3.8 Flash",
-            ("low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.7-flash",
-            "Gemini 3.7 Flash",
-            ("low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.5-flash-lite",
-            "Gemini 3.5 Flash Lite",
-            ("minimal", "low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.1-flash-lite",
-            "Gemini 3.1 Flash Lite",
-            ("low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.6-flash",
-            "Gemini 3.6 Flash",
-            ("minimal", "low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.5-flash",
-            "Gemini 3.5 Flash",
-            ("minimal", "low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.1-pro-preview",
-            "Gemini 3.1 Pro (Preview)",
-            ("low", "medium", "high"),
-        ),
-    ],
-    "deepseek": [
-        # On the Responses API `reasoning.effort` is BOTH the thinking toggle and
-        # the effort dial -- `none` disables thinking outright -- so `none` belongs
-        # in the declared vocabulary. `_responses_effort` picks the lowest declared
-        # effort for a non-reasoning agent, which is what turns thinking off.
-        # DeepSeek maps a requested effort to an actual one as
-        # low->low, medium->high, high->high, xhigh->high, max->max, so only these
-        # four are distinct.
-        ModelCatalogEntry(
-            "deepseek:deepseek-flash",
-            "DeepSeek V4.1 Flash",
-            ("none", "low", "high", "max"),
-        ),
-        ModelCatalogEntry(
-            "deepseek:deepseek-v4-pro",
-            "DeepSeek V4 Pro",
-            ("none", "low", "high", "max"),
-        ),
-    ],
-}
-
-
-# Built-in text models with public keys in Sub2API's
-# backend/internal/domain/constants.go: DefaultAntigravityModelMapping.
-_ANTIGRAVITY_DEFAULT_CATALOG_IDS = frozenset(
-    {
-        "gemini-4-carbon",
-        "gemini-4-argon",
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.1-pro-preview",
-    }
-)
-
-
-def model_catalog_for(provider: str, settings: Settings) -> list[ModelCatalogEntry]:
-    entries = MODEL_CATALOG[provider]
-    if provider != "gemini":
-        return entries
-    try:
-        if effective_mode(provider, settings) != "subscription":
-            return entries
-        base_url = gemini_antigravity_base_url(
-            subscription_base_url(provider, settings)
-        )
-    except RouteConfigError:
-        return entries
-    if not base_url:
-        return entries
-
-    ids = gemini_antigravity_model_ids(base_url, subscription_key(provider, settings))
-    if ids is None:
-        ids = _ANTIGRAVITY_DEFAULT_CATALOG_IDS
-    return [
-        replace(
-            entry,
-            reasoning_efforts=tuple(
-                effort for effort in entry.reasoning_efforts if effort != "minimal"
-            ),
-        )
-        for entry in entries
-        if entry.id.removeprefix("gemini:") in ids
-    ]
-
-
-def catalog_entry(model_id: str) -> ModelCatalogEntry | None:
-    """Return curated capabilities for a selectable model, if known."""
-    return next(
-        (
-            entry
-            for entries in MODEL_CATALOG.values()
-            for entry in entries
-            if entry.id == model_id
-        ),
-        None,
-    )
-
-
 OPENAI_WEB_SEARCH_TOOL = {"type": "web_search"}
 
 # Claude ids name their family before the version (``claude-opus-4-8``,
@@ -2314,8 +2057,7 @@ def _configured_model_option(model_id: str, suffix: str) -> str | None:
 
 def _reasoning_effort_for(model_id: str, provider: str) -> str:
     configured = _configured_model_option(model_id, "reasoning_effort")
-    entry = catalog_entry(model_id)
-    if configured and entry and configured in entry.reasoning_efforts:
+    if configured and configured in model_reasoning_efforts(model_id):
         return configured
     if provider == "anthropic" and split_provider(model_id)[1] == "claude-haiku-5-5":
         return "medium"
@@ -2323,10 +2065,6 @@ def _reasoning_effort_for(model_id: str, provider: str) -> str:
 
 
 _EFFORT_ORDER = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
-_DEEPSEEK_FLASH_LEGACY_IDS = {
-    "deepseek:deepseek-v4-flash",
-    "deepseek:deepseek-v4-flash-vision-exp",
-}
 
 
 def _responses_effort(model_id: str, provider: str, *, reasoning: bool) -> str | None:
@@ -2338,26 +2076,18 @@ def _responses_effort(model_id: str, provider: str, *, reasoning: bool) -> str |
     thinking off. The retired Flash IDs share the current Flash vocabulary.
     Other uncatalogued IDs return ``None`` because their vocabulary is unknown.
     """
-    entry = catalog_entry(model_id)
-    if (
-        entry is None
-        and provider == "deepseek"
-        and model_id in _DEEPSEEK_FLASH_LEGACY_IDS
-    ):
-        # These retired IDs still route to V4.1 Flash. Preserve its explicit
-        # thinking toggle without putting the old IDs back in the UI catalog.
-        entry = catalog_entry("deepseek:deepseek-flash")
-    if entry is None or not entry.reasoning_efforts:
+    efforts = model_reasoning_efforts(model_id)
+    if not efforts:
         return None
     if not reasoning:
-        return min(entry.reasoning_efforts, key=_EFFORT_ORDER.index)
+        return min(efforts, key=_EFFORT_ORDER.index)
 
     selected = _reasoning_effort_for(model_id, provider)
-    if selected in entry.reasoning_efforts:
+    if selected in efforts:
         return selected
     target = _EFFORT_ORDER.index(selected)
     return min(
-        entry.reasoning_efforts,
+        efforts,
         key=lambda effort: (
             abs(_EFFORT_ORDER.index(effort) - target),
             _EFFORT_ORDER.index(effort),

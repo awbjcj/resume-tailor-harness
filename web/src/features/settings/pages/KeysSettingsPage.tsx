@@ -26,15 +26,16 @@ type ModelsDoc = {
 };
 
 type ModelField = {
+  tier: "cheap" | "mid" | "premium";
   key: "cheapModel" | "midModel" | "premiumModel";
   effortKey: "cheapReasoningEffort" | "midReasoningEffort" | "premiumReasoningEffort";
   label: string;
 };
 
 const MODEL_FIELDS: ModelField[] = [
-  { key: "cheapModel", effortKey: "cheapReasoningEffort", label: "Cheap tier model" },
-  { key: "midModel", effortKey: "midReasoningEffort", label: "Mid tier model" },
-  { key: "premiumModel", effortKey: "premiumReasoningEffort", label: "Premium tier model" },
+  { tier: "cheap", key: "cheapModel", effortKey: "cheapReasoningEffort", label: "Cheap tier model" },
+  { tier: "mid", key: "midModel", effortKey: "midReasoningEffort", label: "Mid tier model" },
+  { tier: "premium", key: "premiumModel", effortKey: "premiumReasoningEffort", label: "Premium tier model" },
 ];
 
 export function KeysSettingsPage() {
@@ -75,6 +76,7 @@ export function KeysSettingsPage() {
                   id={f.key}
                   value={draft[f.key]}
                   catalog={catalog.data}
+                  tier={f.tier}
                   onChange={(value) => {
                     const next = findCatalogModel(catalog.data, value);
                     setDraft({

@@ -9652,6 +9652,8 @@ export interface components {
             supportsNativeSearch: boolean;
             /** Supportsreasoning */
             supportsReasoning: boolean;
+            /** Tiers */
+            tiers: ("cheap" | "mid" | "premium")[];
         };
         /** ModelsConfigDoc */
         ModelsConfigDoc: {
@@ -9664,14 +9666,14 @@ export interface components {
             cheapReasoningEffort?: string | null;
             /**
              * Midmodel
-             * @default openai:gpt-6.1-terra
+             * @default openai:gpt-6.2-sol
              */
             midModel: string;
             /** Midreasoningeffort */
             midReasoningEffort?: string | null;
             /**
              * Premiummodel
-             * @default claude-opus-5
+             * @default claude-opus-5-5
              */
             premiumModel: string;
             /** Premiumreasoningeffort */

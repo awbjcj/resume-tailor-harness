@@ -982,16 +982,16 @@ requirements.
 #### Choosing an LLM provider
 
 Every LLM call uses one of three model tiers: `CHEAP_MODEL`, `MID_MODEL`, and
-`PREMIUM_MODEL`. They default to Claude Haiku 5.5, GPT-6.1 Terra, and Claude
-Opus 5. Gemini 4 Argon is also selectable. A model ID can
+`PREMIUM_MODEL`. They default to Claude Haiku 5.5, GPT-6.2 Sol, and Claude
+Opus 5.5. The settings picker offers one model per provider and tier. A model ID can
 carry a provider prefix. An unprefixed ID uses Anthropic, while an `openai:`,
 `gemini:`, or `deepseek:` prefix routes that tier to another provider. Each tier
 uses its provider's key, so you can mix providers freely:
 
 ```bash
-CHEAP_MODEL=gemini:gemini-3.5-flash-lite # cheap extract/fit/relevance on Gemini
-MID_MODEL=deepseek:deepseek-flash       # reviewers / cover-letter reviser on DeepSeek V4.1 Flash
-PREMIUM_MODEL=claude-opus-5             # bare id → Anthropic for the tailor writer
+CHEAP_MODEL=gemini:gemini-4-hydrogen  # cheap extraction and fit scoring on Gemini
+MID_MODEL=deepseek:deepseek-v4-pro   # reviewers and cover-letter revision on DeepSeek
+PREMIUM_MODEL=claude-opus-5-5        # bare id → Anthropic for the tailor writer
 ```
 
 Set only the keys for the providers you actually use; a provider's SDK is loaded

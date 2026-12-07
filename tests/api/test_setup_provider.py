@@ -55,15 +55,31 @@ def test_start_with_one_provider_key(local_app, provider):
 
 
 @pytest.mark.parametrize(
-    "model_names", [["gemini-3.6-flash", "gemini-4-neon"], [], None]
+    ("model_names", "expected"),
+    [
+        (
+            ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-neon"],
+            {"gemini-3.8-flash": ["cheap"], "gemini-4-neon": ["mid"]},
+        ),
+        (
+            ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon"],
+            {
+                "gemini-4-hydrogen": ["cheap"],
+                "gemini-4-neon": ["mid"],
+                "gemini-4-carbon": ["premium"],
+            },
+        ),
+        ([], {}),
+        (None, {"gemini-3.8-flash": ["cheap", "mid"], "gemini-4-carbon": ["premium"]}),
+    ],
 )
 def test_gemini_antigravity_setup_and_catalog_follow_group_mapping(
-    tmp_path, monkeypatch, model_names
+    tmp_path, monkeypatch, model_names, expected
 ):
     env = tmp_path / ".env"
     env.write_text(
         "SUB2API_GEMINI_BASE_URL=https://gateway.example/proxy/antigravity/v1beta/\n"
-        f"SUB2API_GEMINI_KEY=gateway-test-{model_names is None}-{bool(model_names)}\n",
+        f"SUB2API_GEMINI_KEY=gateway-test-{','.join(model_names or [])}-{model_names is None}\n",
         encoding="utf-8",
     )
     app = create_app(app_mode="local", env_path=env, data_dir=tmp_path / "data")
@@ -91,25 +107,18 @@ def test_gemini_antigravity_setup_and_catalog_follow_group_mapping(
         catalog = client.get("/api/config/models/catalog").json()
         gemini = next(group for group in catalog if group["provider"] == "gemini")
         ids = [row["id"] for row in gemini["models"]]
-        if model_names is None:
-            assert set(ids) == {
-                f"gemini:{model}"
-                for model in (
-                    "gemini-4-carbon",
-                    "gemini-4-argon",
-                    "gemini-3.8-flash",
-                    "gemini-3.7-flash",
-                    "gemini-3.6-flash",
-                    "gemini-3.1-pro-preview",
-                )
-            }
-        else:
-            assert set(ids) == {f"gemini:{model}" for model in model_names}
+        assert {row["id"].removeprefix("gemini:"): row["tiers"] for row in gemini["models"]} == expected
         assert all("minimal" not in row["reasoningEfforts"] for row in gemini["models"])
         response = client.put("/api/setup/provider", json={"provider": "gemini"})
         if ids:
             assert response.status_code == 204, response.text
-            assert set(tier_models(app.state.default_context.settings)) <= set(ids)
+            selected = tier_models(app.state.default_context.settings)
+            for tier, model in zip(("cheap", "mid", "premium"), selected, strict=True):
+                preferred = next(
+                    (f"gemini:{name}" for name, tiers in expected.items() if tier in tiers),
+                    ids[0],
+                )
+                assert model == preferred
         else:
             assert response.status_code == 422
     assert requests
