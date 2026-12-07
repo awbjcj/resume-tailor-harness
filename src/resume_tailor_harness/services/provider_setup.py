@@ -11,30 +11,25 @@ from resume_tailor_harness.llm_routing import (
     effective_mode,
     validate_base_url,
 )
-from resume_tailor_harness.llm_runner import model_access_available, model_catalog_for
+from resume_tailor_harness.llm_runner import model_access_available
 from resume_tailor_harness.local_provider import (
     LocalProviderEndpoint,
     local_provider_endpoint,
     local_provider_updates,
 )
+from resume_tailor_harness.model_catalog import (
+    MODEL_CATALOG,
+    TIERS,
+    ModelCatalogEntry,
+    model_catalog_for,
+)
 from resume_tailor_harness.provider_registry import provider_spec
 from resume_tailor_harness.services.env_config import write_env_updates
 from resume_tailor_harness.tenancy.context import current_context, use_context
 
-TIERS = ("cheap", "mid", "premium")
 STARTER_MODELS = {
-    "openai": ("openai:gpt-6-luna", "openai:gpt-6.1-terra", "openai:gpt-6.1-sol"),
-    "anthropic": ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5"),
-    "gemini": (
-        "gemini:gemini-3.5-flash-lite",
-        "gemini:gemini-3.8-flash",
-        "gemini:gemini-4-argon",
-    ),
-    "deepseek": (
-        "deepseek:deepseek-flash",
-        "deepseek:deepseek-v4-pro",
-        "deepseek:deepseek-v4-pro",
-    ),
+    provider: tuple(next(entry.id for entry in entries if tier in entry.tiers) for tier in TIERS)
+    for provider, entries in MODEL_CATALOG.items()
 }
 
 
@@ -55,7 +50,7 @@ def setup_model_available(model_id: str, settings: Settings) -> bool:
         return False
 
 
-def available_native_models(provider: str, settings: Settings) -> Iterator[str]:
+def available_native_models(provider: str, settings: Settings) -> Iterator[ModelCatalogEntry]:
     context = current_context()
     native = None
     if (
@@ -75,7 +70,7 @@ def available_native_models(provider: str, settings: Settings) -> Iterator[str]:
         with use_context(native) if native else nullcontext():
             available = setup_model_available(entry.id, settings)
         if available:
-            yield entry.id
+            yield entry
 
 
 def save_initial_provider(
@@ -168,7 +163,8 @@ def save_initial_provider(
         # A hosted plan can allow only some models from a provider. Choose a
         # funded model for any tier whose starter is unavailable to the user.
         starters = tuple(
-            model if model in available else available[0] for model in starters
+            next((entry.id for entry in available if tier in entry.tiers), available[0].id)
+            for tier in TIERS
         )
 
     updates = _tier_updates(starters)

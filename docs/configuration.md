@@ -59,8 +59,8 @@ CLI accounts use the deployment's provider endpoints.
 | `GEMINI_ROUTE_MODE` | `auto` | `auto`, `subscription`, or `api`; selects gateway routing when configured, forces the gateway, or forces the direct Gemini API. |
 | `DEEPSEEK_ROUTE_MODE` | `auto` | `auto`, `subscription`, or `api`; selects gateway routing when configured, forces the gateway, or forces the direct DeepSeek API. |
 | `CHEAP_MODEL` | `claude-haiku-5-5` | Model used for inexpensive extraction and classification work. |
-| `MID_MODEL` | `openai:gpt-6.1-terra` | Model used for intermediate reasoning and review work. |
-| `PREMIUM_MODEL` | `claude-opus-5` | Model used for the highest-quality writing and escalation paths. |
+| `MID_MODEL` | `openai:gpt-6.2-sol` | Model used for intermediate reasoning and review work. |
+| `PREMIUM_MODEL` | `claude-opus-5-5` | Model used for the highest-quality writing and escalation paths. |
 | `CHEAP_REASONING_EFFORT` | unset | Optional provider-specific reasoning setting for the cheap tier. |
 | `MID_REASONING_EFFORT` | unset | Optional provider-specific reasoning setting for the mid tier. |
 | `PREMIUM_REASONING_EFFORT` | unset | Optional provider-specific reasoning setting for the premium tier. |
@@ -142,38 +142,42 @@ produced a typed object, so duplicate keys and merged documents cannot bypass
 the checks. Structured streams fail instead of emitting a successful completion
 for invalid JSON; correction retries are allowed only before visible output.
 
-The default mid tier uses GPT-6.1 Terra (`openai:gpt-6.1-terra`), requiring
-OpenAI API access or a configured OpenAI subscription route. Existing explicit
-environment and workspace model selections remain in effect. Terra supports
-`none`, `low`, `medium`, `high`, `xhigh`, and `max`; reasoning-enabled agents
-use the project's `high` fallback unless an effort is selected, while agents
-without reasoning send `none`. The provider's own omitted-effort default is
-`medium`. Tool calling uses Responses. See [verified model contracts](model-refresh-2026-10-28.md).
+The model settings offer one built-in text model per provider and tier.
 
-GPT-6.2 Sol (`openai:gpt-6.2-sol`) and Astra (`openai:gpt-6.2-astra`) use
-Responses and accept `low`, `medium`, `high`, `xhigh`, and `max`. Agents without
-reasoning send `low`. Their Standard rates change above 272,000 input tokens.
-See [OpenAI pricing](https://developers.openai.com/api/docs/pricing).
+| Provider | Cheap | Mid | Premium |
+| --- | --- | --- | --- |
+| Anthropic | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Opus 5.5 |
+| OpenAI | GPT-6 Luna | GPT-6.2 Sol | GPT-6.2 Astra |
+| Gemini | Gemini 4 Hydrogen | Gemini 4 Neon | Gemini 4 Carbon |
+| DeepSeek | DeepSeek V4.1 Flash | DeepSeek V4 Pro | DeepSeek V4 Pro |
 
-The Gemini catalog includes `gemini:gemini-4-hydrogen`, `gemini:gemini-4-neon`,
-`gemini:gemini-4-carbon`, and `gemini:gemini-4-argon`. Hydrogen and Neon accept
-`low`, `medium`, `high`, and `xhigh`. Carbon and Argon accept `low`, `medium`,
-and `high`. Agents without reasoning use `low`, which still allows thinking.
-The Generate Content adapter uses a 15-minute timeout and a single-hop total
-output ceiling of 65,536 tokens for Hydrogen and Neon or 32,768 for Carbon and
-Argon. Gemini 4 caching is implicit. The harness uses Google's Standard paid
-rates for cost accounting, including Carbon's December 1 price change. Check
-model availability in your Sub2API group before selecting a subscription route.
-See [Gemini thinking](https://aistudio.google.com/docs/thinking?generate-content=true)
-and [Gemini pricing](https://aistudio.google.com/docs/pricing).
+Retired built-in IDs in saved settings resolve to the current model for their
+provider and tier.
+If the replacement lacks the saved reasoning effort, the tier uses the default
+effort. Explicit custom endpoints use their configured model IDs. Historical
+usage prices remain available for billing.
 
-The default cheap tier uses Claude Haiku 5.5 (`claude-haiku-5-5`). Existing
-explicit model selections remain in effect; select the new model in Settings
-or set `CHEAP_MODEL=claude-haiku-5-5` to upgrade them. Reasoning-enabled calls
-default to `medium` effort and accept `low`, `medium`, `high`, `xhigh`, or
-`max`. Calls without reasoning send `thinking.type=disabled` and omit effort
-overrides so a saved `xhigh`/`max` cannot produce an invalid request. Haiku 4.5
-remains selectable.
+The Antigravity subscription route uses the models advertised by the configured
+Sub2API group. If the group offers Gemini 3.8 Flash, it fills the cheap or mid
+tier when the corresponding Gemini 4 model is unavailable. Setup uses an
+available model when the group has no option for a tier.
+
+GPT-6.2 Sol and Astra accept `low`, `medium`, `high`, `xhigh`, and `max`.
+Agents without reasoning send `low`. Standard rates change above 272,000 input
+tokens. [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
+
+Gemini 4 Hydrogen and Neon accept `low`, `medium`, `high`, and `xhigh`.
+Carbon accepts `low`, `medium`, and `high`. Agents without reasoning use `low`,
+which still allows thinking. The Generate Content adapter uses a 15-minute
+timeout and a single-hop output ceiling of 65,536 tokens for Hydrogen and Neon
+or 32,768 for Carbon. Gemini 4 caching is implicit. The harness uses Google's
+Standard paid rates, including Carbon's December 1 price change.
+[Gemini thinking](https://aistudio.google.com/docs/thinking?generate-content=true)
+[Gemini pricing](https://aistudio.google.com/docs/pricing)
+
+Claude Haiku 5.5 reasoning defaults to `medium` and accepts `low`, `medium`,
+`high`, `xhigh`, and `max`. Calls without reasoning send `thinking.type=disabled`
+and omit effort overrides.
 
 Haiku 5.5 Standard pricing uses two prompt-length bands: up to 100,000 input
 tokens costs $0.10 input / $0.50 output per million; above that costs $0.50 /

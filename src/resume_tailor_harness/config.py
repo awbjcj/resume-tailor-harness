@@ -9,6 +9,8 @@ from pydantic import AliasChoices, Field, model_validator
 import yaml
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from resume_tailor_harness.model_catalog import TIERS, model_reasoning_efforts, upgrade_model_id
+
 AppMode = Literal["local", "hosted"]
 
 # Where one provider's traffic goes. "auto" resolves to "subscription" when a
@@ -77,8 +79,8 @@ class Settings(BaseSettings):
     linkedin_user_data_dir: str = ".linkedin_profile"
     db_url: str = "sqlite:///data/resume_tailor_harness.db"
     cheap_model: str = "claude-haiku-5-5"
-    mid_model: str = "openai:gpt-6.1-terra"
-    premium_model: str = "claude-opus-5"
+    mid_model: str = "openai:gpt-6.2-sol"
+    premium_model: str = "claude-opus-5-5"
     cheap_reasoning_effort: str | None = None
     mid_reasoning_effort: str | None = None
     premium_reasoning_effort: str | None = None
@@ -280,6 +282,24 @@ class Settings(BaseSettings):
     stripe_subscription_prices: dict[str, str] = Field(default_factory=dict)
     stripe_portal_configuration_id: str = ""
     auth_email: str = ""
+
+    @model_validator(mode="after")
+    def validate_text_models(self) -> Settings:
+        return self.upgrade_text_models()
+
+    def upgrade_text_models(self, custom_model_id: str | None = None) -> Settings:
+        for tier in TIERS:
+            field = f"{tier}_model"
+            model = getattr(self, field)
+            if model == custom_model_id:
+                continue
+            replacement = upgrade_model_id(model, self, tier)
+            if replacement != model:
+                setattr(self, field, replacement)
+                effort_field = f"{tier}_reasoning_effort"
+                if getattr(self, effort_field) not in model_reasoning_efforts(replacement):
+                    setattr(self, effort_field, None)
+        return self
 
 
 @lru_cache

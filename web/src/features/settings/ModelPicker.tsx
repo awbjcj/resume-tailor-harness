@@ -44,15 +44,20 @@ function CapabilityBadges({ model }: { model: ModelEntry }) {
 }
 
 export function ModelPicker({
-  id, value, onChange, catalog,
+  id, value, onChange, catalog, tier,
 }: {
   id?: string;
   value: string;
   onChange: (value: string) => void;
   catalog: ProviderModelCatalog[] | undefined;
+  tier?: ModelEntry["tiers"][number];
 }) {
   const { t } = useTranslation();
-  const allModels = useMemo(() => (catalog ?? []).flatMap((p) => p.models), [catalog]);
+  const tierCatalog = useMemo(() => (catalog ?? []).map((provider) => ({
+    ...provider,
+    models: tier ? provider.models.filter((model) => model.tiers.includes(tier)) : provider.models,
+  })).filter((provider) => provider.models.length > 0), [catalog, tier]);
+  const allModels = useMemo(() => tierCatalog.flatMap((p) => p.models), [tierCatalog]);
   const knownIds = useMemo(() => new Set(allModels.map((m) => m.id)), [allModels]);
   // Explicit escape hatch: once the user picks "Custom model id…", stay in
   // custom mode even while they clear/retype the field to something empty or
@@ -80,7 +85,7 @@ export function ModelPicker({
           onChange(selected);
         }}
         groups={[
-          ...(catalog ?? []).map((provider) => ({
+          ...tierCatalog.map((provider) => ({
             id: provider.provider,
             label: provider.label,
             detail: (

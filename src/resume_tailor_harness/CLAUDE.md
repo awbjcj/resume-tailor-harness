@@ -107,12 +107,11 @@ builder imports a concrete agno model class directly.
   of an echo of its own answer. `_map_stream_event` additionally refuses to
   forward a `reasoning_content` equal to the event's `content` — the seam's
   standing rule that the visible answer is never reasoning.
-- **Tiers unchanged.** `model_for_tier` still maps `cheap`/`mid`/`premium` →
-  `Settings.{cheap,mid,premium}_model`; the prefix lives inside those ids.
-  The mid-tier default is `openai:gpt-6.1-terra` (existing explicit selections
-  remain in effect). Terra accepts `none` through `max`, excluding `minimal`;
-  unlike Sol, its non-reasoning effort is `none`. Its 5% cache-read rate and
-  >272K full-request context pricing are effective from October 26, 2026.
+- **Model tiers.** `model_catalog.py` defines the current model per provider
+  and tier. First-run setup and the settings picker use that catalog.
+  `model_for_tier` reads `Settings.{cheap,mid,premium}_model`. Settings map
+  retired built-in IDs to supported replacements on load and clear any
+  incompatible effort. The mid-tier default is `openai:gpt-6.2-sol`.
 - **Dependency note.** Agno is on 3.1.3 or newer within major version 3.
   The Gemini SDK range is `>=2.5.0,<3.4.0`, as declared in `pyproject.toml`
   and the lockfile (currently 2.28.0). The `test_llm_runner` suites cover

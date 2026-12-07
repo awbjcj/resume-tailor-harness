@@ -63,7 +63,7 @@ def test_secrets_redact_write_refresh_and_clear_without_losing_other_keys(
 def test_models_defaults_round_trip_and_partial_update_preserve_other_fields(client):
     body = client.get("/api/config/models").json()
     assert "cheapModel" in body and body["cheapModel"]  # defaults visible
-    assert body["midModel"] == "openai:gpt-6.1-terra"
+    assert body["midModel"] == "openai:gpt-6.2-sol"
     put = client.put(
         "/api/config/models",
         json={
@@ -74,7 +74,8 @@ def test_models_defaults_round_trip_and_partial_update_preserve_other_fields(cli
         },
     )
     assert put.status_code == 200
-    assert client.get("/api/config/models").json()["midModel"] == "claude-sonnet-5"
+    assert put.json()["midModel"] == "claude-sonnet-5-5"
+    assert client.get("/api/config/models").json()["midModel"] == "claude-sonnet-5-5"
     assert client.get("/api/config/models").json()["midReasoningEffort"] == "low"
 
     put = client.put(
@@ -106,94 +107,67 @@ def test_model_catalog_keys_labels_and_capabilities(client):
     assert by_provider["openai"]["hasKey"] is False
     assert {"anthropic", "openai", "gemini", "deepseek"} == set(by_provider)
 
-    anthropic = next(row for row in body if row["provider"] == "anthropic")
-    haiku = next(m for m in anthropic["models"] if m["id"] == "claude-haiku-4-5")
-    opus = next(m for m in anthropic["models"] if "opus" in m["id"])
-    assert haiku["label"] and haiku["supportsReasoning"] is False
-    assert opus["supportsReasoning"] is True
-    assert opus["reasoningEfforts"] == ["low", "medium", "high", "xhigh", "max"]
-    assert haiku["supportsNativeSearch"] is True  # anthropic has native search
-    haiku_55 = next(m for m in anthropic["models"] if m["id"] == "claude-haiku-5-5")
-    assert haiku_55["label"] == "Claude Haiku 5.5"
-    assert haiku_55["supportsReasoning"] is True
-    assert haiku_55["supportsNativeSearch"] is True
-    assert haiku_55["reasoningEfforts"] == ["low", "medium", "high", "xhigh", "max"]
-    sonnet_55 = next(m for m in anthropic["models"] if m["id"] == "claude-sonnet-5-5")
-    assert sonnet_55["label"] == "Claude Sonnet 5.5"
-    assert sonnet_55["supportsReasoning"] is True
-    assert sonnet_55["reasoningEfforts"] == ["low", "medium", "high", "xhigh", "max"]
+    expected = {
+        "anthropic": ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"),
+        "openai": ("openai:gpt-6-luna", "openai:gpt-6.2-sol", "openai:gpt-6.2-astra"),
+        "gemini": (
+            "gemini:gemini-4-hydrogen",
+            "gemini:gemini-4-neon",
+            "gemini:gemini-4-carbon",
+        ),
+        "deepseek": ("deepseek:deepseek-flash", "deepseek:deepseek-v4-pro", "deepseek:deepseek-v4-pro"),
+    }
+    for provider, ids in expected.items():
+        models = by_provider[provider]["models"]
+        assert {model["id"] for model in models} == set(ids)
+        for tier, model_id in zip(("cheap", "mid", "premium"), ids, strict=True):
+            assert [model["id"] for model in models if tier in model["tiers"]] == [model_id]
+        assert all(model["label"] and model["supportsReasoning"] for model in models)
+        assert all(model["supportsNativeSearch"] for model in models)
 
-    deepseek = next(row for row in body if row["provider"] == "deepseek")
-    # Standalone Search works with both models through function tools.
-    assert deepseek["models"][0]["supportsNativeSearch"] is True
-    pro = next(m for m in deepseek["models"] if m["id"] == "deepseek:deepseek-v4-pro")
-    assert pro["supportsNativeSearch"] is True
-    # `none` is in the vocabulary because on the Responses API `reasoning.effort`
-    # is also the thinking toggle.
-    assert deepseek["models"][0]["reasoningEfforts"] == ["none", "low", "high", "max"]
-
-    openai = next(row for row in body if row["provider"] == "openai")
-    gpt = next(m for m in openai["models"] if m["id"] == "openai:gpt-5.5")
-    assert gpt["reasoningEfforts"] == ["none", "low", "medium", "high", "xhigh"]
-    astra = next(m for m in openai["models"] if m["id"] == "openai:gpt-6-astra")
-    assert astra["reasoningEfforts"] == ["low", "medium", "high", "xhigh", "max"]
-    sol_61 = next(m for m in openai["models"] if m["id"] == "openai:gpt-6.1-sol")
-    assert sol_61["label"] == "GPT-6.1 Sol"
-    assert sol_61["supportsReasoning"] is True
-    assert sol_61["supportsNativeSearch"] is True
-    assert sol_61["reasoningEfforts"] == ["low", "medium", "high", "xhigh", "max"]
-    terra = next(m for m in openai["models"] if m["id"] == "openai:gpt-6.1-terra")
-    assert terra["label"] == "GPT-6.1 Terra"
-    assert terra["supportsReasoning"] is True
-    assert terra["supportsNativeSearch"] is True
-    assert terra["reasoningEfforts"] == [
-        "none",
-        "low",
-        "medium",
-        "high",
-        "xhigh",
-        "max",
-    ]
-    for model_id in ("openai:gpt-6-sol", "openai:gpt-6-luna"):
-        model = next(m for m in openai["models"] if m["id"] == model_id)
-        assert model["reasoningEfforts"] == [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max",
-        ]
-
-    gemini = next(row for row in body if row["provider"] == "gemini")
-    gemini_38 = next(
-        m for m in gemini["models"] if m["id"] == "gemini:gemini-3.8-flash"
-    )
-    assert gemini_38["reasoningEfforts"] == ["low", "medium", "high"]
-    argon = next(m for m in gemini["models"] if m["id"] == "gemini:gemini-4-argon")
-    assert argon["label"] == "Gemini 4 Argon"
-    assert argon["supportsReasoning"] is True
-    assert argon["supportsNativeSearch"] is True
-    assert argon["reasoningEfforts"] == ["low", "medium", "high"]
-
-    flash = next(m for m in deepseek["models"] if m["id"] == "deepseek:deepseek-flash")
-    assert flash["label"] == "DeepSeek V4.1 Flash"
-    pro = next(m for m in deepseek["models"] if m["id"] == "deepseek:deepseek-v4-pro")
-    assert pro["label"] == "DeepSeek V4 Pro"
-    assert all("deepseek-v4-flash" not in m["id"] for m in deepseek["models"])
+    assert by_provider["openai"]["models"][1]["reasoningEfforts"] == ["low", "medium", "high", "xhigh", "max"]
+    assert by_provider["gemini"]["models"][2]["reasoningEfforts"] == ["low", "medium", "high"]
+    assert by_provider["deepseek"]["models"][0]["reasoningEfforts"] == ["none", "low", "high", "max"]
 
 
 def test_put_models_rejects_capabilities_the_selected_model_does_not_support(client):
     response = client.put(
         "/api/config/models",
         json={
-            "cheapModel": "claude-haiku-4-5-20251001",
-            "cheapReasoningEffort": "high",
+            "cheapModel": "gemini:gemini-4-hydrogen",
+            "cheapReasoningEffort": "minimal",
         },
     )
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "UNSUPPORTED_MODEL_SETTING"
+
+
+def test_saved_tier_models_upgrade_for_api_and_runtime(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text(
+        "MID_MODEL=openai:gpt-6.1-terra\nMID_REASONING_EFFORT=none\n"
+        "PREMIUM_MODEL=anthropic:claude-opus-5\nPREMIUM_REASONING_EFFORT=high\n",
+        encoding="utf-8",
+    )
+    app = create_app(app_mode="local", env_path=env, data_dir=tmp_path / "data")
+    with TestClient(app) as client:
+        workspace_env = app.state.default_context.paths.secrets_env
+        workspace_env.write_text(
+            "CHEAP_MODEL=gemini:gemini-3.5-flash-lite\nCHEAP_REASONING_EFFORT=minimal\n",
+            encoding="utf-8",
+        )
+        # Reload the workspace from its persisted configuration.
+        assert client.put("/api/secrets", json={"geminiApiKey": "test-gemini-key"}).status_code == 200
+        assert client.get("/api/config/models").json() == {
+            "cheapModel": "gemini:gemini-4-hydrogen",
+            "cheapReasoningEffort": None,
+            "midModel": "openai:gpt-6.2-sol",
+            "midReasoningEffort": None,
+            "premiumModel": "claude-opus-5-5",
+            "premiumReasoningEffort": "high",
+        }
+        assert app.state.default_context.settings.cheap_model == "gemini:gemini-4-hydrogen"
 
 
 @pytest.mark.parametrize("platform_key", ["", "platform-openai-test-key"])
@@ -262,6 +236,6 @@ def test_local_workspace_model_changes_apply_without_restart(tmp_path):
             )
             assert response.status_code == 200
             settings = app.state.default_context.settings
-            assert settings.mid_model == "openai:gpt-5.5"
+            assert settings.mid_model == "openai:gpt-6.2-sol"
             assert settings.mid_reasoning_effort == effort
             assert settings.openai_api_key == "platform-test-key"

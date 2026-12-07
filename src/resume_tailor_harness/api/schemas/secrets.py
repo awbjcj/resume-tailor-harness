@@ -6,6 +6,7 @@ from typing import cast
 
 from resume_tailor_harness.api.schemas.base import CamelModel
 from resume_tailor_harness.config import Settings
+from resume_tailor_harness.model_catalog import ModelTier
 
 
 def _tier_default(field: str) -> str:
@@ -77,6 +78,7 @@ class ModelOption(CamelModel):
     supports_reasoning: bool
     supports_native_search: bool
     reasoning_efforts: list[str]
+    tiers: list[ModelTier]
 
 
 class ProviderModelCatalog(CamelModel):
