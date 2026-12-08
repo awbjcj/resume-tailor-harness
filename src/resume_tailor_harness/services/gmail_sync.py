@@ -21,7 +21,7 @@ from resume_tailor_harness.db import get_session
 from resume_tailor_harness.gmail import agent_auth
 from resume_tailor_harness.gmail.mcp_scan import McpMailbox
 from resume_tailor_harness.gmail.processing import MessageProcessor
-from resume_tailor_harness.gmail.mcp_transport import AccessPurpose, connect
+from resume_tailor_harness.gmail.mcp_transport import AccessPurpose, ApproveRead, connect
 from resume_tailor_harness.gmail.automation import apply_confirmed_rejections
 from resume_tailor_harness.gmail.classify import (
     build_classifier_llm,
@@ -91,6 +91,7 @@ def run_gmail_sync(
     settings: Settings | None = None,
     background: bool = False,
     review_cleared: bool = False,
+    approve_read: ApproveRead | None = None,
 ) -> dict:
     reporter.checkpoint()
     reporter.begin(1, "Scanning Gmail")
@@ -99,7 +100,9 @@ def run_gmail_sync(
         if service is None:
             stack.enter_context(agent_auth.connection_lock(data_dir))
             purpose = AccessPurpose.SCHEDULED_SYNC if background else AccessPurpose.SYNC
-            service = McpMailbox(stack.enter_context(connect(data_dir, engine, settings, purpose)))
+            transport = stack.enter_context(connect(data_dir, engine, settings, purpose))
+            transport.approve_read = approve_read
+            service = McpMailbox(transport)
         return _run_sync(engine, reporter, service, llm, settings, review_cleared=review_cleared)
 
 

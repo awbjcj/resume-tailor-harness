@@ -8739,6 +8739,78 @@
         "title": "GmailDraftApproval",
         "type": "object"
       },
+      "GmailReadApprovalChoice": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "GmailReadApprovalChoice",
+        "type": "object"
+      },
+      "GmailReadApprovalOut": {
+        "properties": {
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/GmailReadApprovalChoice"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tool",
+          "title",
+          "message",
+          "choices"
+        ],
+        "title": "GmailReadApprovalOut",
+        "type": "object"
+      },
+      "GmailReadDecision": {
+        "properties": {
+          "approvalId": {
+            "title": "Approvalid",
+            "type": "string"
+          },
+          "choice": {
+            "title": "Choice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalId",
+          "choice"
+        ],
+        "title": "GmailReadDecision",
+        "type": "object"
+      },
       "GmailStatusOut": {
         "properties": {
           "autoApplyRejections": {
@@ -30896,6 +30968,125 @@
           }
         },
         "summary": "Launch Gmail Sync"
+      }
+    },
+    "/api/gmail/sync/{run_id}/approval": {
+      "get": {
+        "operationId": "gmail_sync_approval_api_gmail_sync__run_id__approval_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/GmailReadApprovalOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Gmail Sync Approval Api Gmail Sync  Run Id  Approval Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Gmail Sync Approval"
+      },
+      "post": {
+        "operationId": "resolve_gmail_sync_approval_api_gmail_sync__run_id__approval_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GmailReadDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Gmail Sync Approval"
       }
     },
     "/api/gmail/token": {

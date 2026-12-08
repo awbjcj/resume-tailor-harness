@@ -208,6 +208,58 @@ def test_manual_sync_passes_workspace_directory(client, monkeypatch, body):
     assert checked_paths[0] == client.app.state.data_dir
 
 
+def test_manual_sync_approval_is_per_request_and_resumes_the_run(client, monkeypatch):
+    from time import monotonic, sleep
+
+    from resume_tailor_harness.gmail.mcp_transport import ReadApproval
+    from resume_tailor_harness.services import gmail_sync
+
+    monkeypatch.setattr(agent_auth, "credentials", lambda *_: object())
+
+    def sync(_engine, _reporter, *, approve_read, **_):
+        return {"selected": [
+            approve_read(ReadApproval(tool, "Continue?", "Synthetic preview", (("ALLOW_ONCE", "Allow once"),)))
+            for tool in ("get_thread", "get_message")
+        ]}
+
+    monkeypatch.setattr(gmail_sync, "run_gmail_sync", sync)
+    launched = client.post("/api/gmail/sync")
+    assert launched.status_code == 202
+    run_id = launched.json()["runId"]
+    path = f"/api/gmail/sync/{run_id}/approval"
+
+    def wait_for(get_value):
+        deadline = monotonic() + 5
+        while monotonic() < deadline:
+            if value := get_value():
+                return value
+            sleep(0.02)
+        pytest.fail("Gmail sync did not progress")
+
+    try:
+        response = wait_for(lambda: r if (r := client.get(path)).json() else None)
+        first = response.json()
+        assert response.headers["Cache-Control"] == "no-store"
+        assert first["tool"] == "get_thread"
+        assert set(first) == {"id", "title", "message", "tool", "choices"}
+        body = {"approvalId": first["id"], "choice": "ALLOW_ONCE"}
+        assert client.post(path, json={**body, "choice": "ALLOW_TOOL_ALWAYS"}).status_code == 409
+        assert client.post(path, json=body).status_code == 204
+        second = wait_for(lambda: client.get(path).json())
+        assert second["tool"] == "get_message"
+        assert client.post(path, json=body).status_code == 409
+        assert client.post(path, json={**body, "approvalId": second["id"]}).status_code == 204
+
+        def terminal():
+            run = client.get(f"/api/runs/{run_id}").json()
+            return run if run["state"] in {"done", "error", "cancelled"} else None
+
+        assert wait_for(terminal)["result"] == {"selected": ["ALLOW_ONCE", "ALLOW_ONCE"]}
+        assert client.get(path).json() is None
+    finally:
+        client.post(f"/api/runs/{run_id}/cancel")
+
+
 def test_disconnect_removes_token_during_refresh_outage(client, monkeypatch):
     from unittest.mock import Mock
     from resume_tailor_harness.gmail.errors import GmailApiError

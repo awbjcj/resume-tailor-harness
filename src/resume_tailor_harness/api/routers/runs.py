@@ -10,9 +10,10 @@ never the request session (not safe to share across threads) — so
 from __future__ import annotations
 
 from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, Query, Request, Response, UploadFile
 from sse_starlette.sse import EventSourceResponse
 
 from resume_tailor_harness.api.deps import (
@@ -23,13 +24,19 @@ from resume_tailor_harness.api.deps import (
 )
 from resume_tailor_harness.api.errors import ApiException
 from resume_tailor_harness.api.mappers import to_page
+from resume_tailor_harness.api.runs import gmail_approval
 from resume_tailor_harness.api.runs.launch import launch, session_work
 from resume_tailor_harness.api.runs.manager import RunManager
 from resume_tailor_harness.api.runs.sse import record_to_run, run_events
 from resume_tailor_harness.api.runs.stream_sse import stream_events
 from resume_tailor_harness.api.runs.agui import agui_stream
 from resume_tailor_harness.api.schemas.base import Page
-from resume_tailor_harness.api.schemas.gmail import GmailSyncIn
+from resume_tailor_harness.api.schemas.gmail import (
+    GmailReadApprovalChoice,
+    GmailReadApprovalOut,
+    GmailReadDecision,
+    GmailSyncIn,
+)
 from resume_tailor_harness.api.schemas.jobs import ReviseRequest
 from resume_tailor_harness.api.schemas.runs import (
     AckRunsIn,
@@ -502,9 +509,38 @@ def launch_gmail_sync(
             data_dir=data_dir,
             review_cleared=body.review_cleared if body else False,
             settings=get_settings_dep(request),
+            approve_read=partial(
+                gmail_approval.wait_for_decision,
+                reporter.run_id,
+                checkpoint=reporter.checkpoint,
+            ),
         )
 
     return launch(mgr, "gmailSync", work, singleton_key="gmailSync")
+
+
+@router.get("/gmail/sync/{run_id}/approval", response_model=GmailReadApprovalOut | None)
+def gmail_sync_approval(run_id: str, response: Response, mgr: RunManager = Depends(get_run_manager)):
+    _owned_record(mgr, run_id)
+    response.headers["Cache-Control"] = "no-store"
+    pending = gmail_approval.pending_approval(run_id)
+    if pending is None:
+        return None
+    prompt = pending.prompt
+    return GmailReadApprovalOut(
+        id=pending.id,
+        tool=prompt.tool,
+        title=prompt.title,
+        message=prompt.message,
+        choices=[GmailReadApprovalChoice(value=value, label=label) for value, label in prompt.choices],
+    )
+
+
+@router.post("/gmail/sync/{run_id}/approval", status_code=204)
+def resolve_gmail_sync_approval(run_id: str, body: GmailReadDecision, mgr: RunManager = Depends(get_run_manager)):
+    _owned_record(mgr, run_id)
+    if not gmail_approval.decide(run_id, body.approval_id, body.choice):
+        raise ApiException(409, "GMAIL_READ_APPROVAL_STALE", "This Gmail approval is no longer available.")
 
 
 def _linkedin_ready() -> bool:

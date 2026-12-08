@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BarChart3,
@@ -49,9 +49,13 @@ import { useRunCompletionEffects } from "@/features/runs/use-run-completion-effe
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { NotificationsBell } from "@/features/notifications/NotificationsBell";
+import { useRunStore } from "@/lib/runs/store";
 import { LogoutButton } from "@/features/auth/LogoutButton";
 import { useMe } from "@/features/auth/AuthGate";
 import { UnsavedChangesProvider } from "@/components/UnsavedChangesProvider";
+
+const GmailSyncApproval = lazy(() => import("@/features/notifications/GmailSyncApproval")
+  .then((module) => ({ default: module.GmailSyncApproval })));
 
 type NavLabelKey =
   | "nav.dashboard"
@@ -180,6 +184,9 @@ function WorkspaceSidebar({ children }: { children: ReactNode }) {
 }
 
 export function AppLayout() {
+  const gmailRunId = useRunStore((state) => Object.values(state.runs).find(
+    (run) => run.kind === "gmailSync" && run.status === "running",
+  )?.runId);
   const { t } = useTranslation();
   // Registered before the first reconciliation so a completion recovered on
   // load cannot be dispatched to an empty listener set.
@@ -289,6 +296,7 @@ export function AppLayout() {
         </header>
         <RunPanel />
         <ActiveInterviewBanner />
+        {gmailRunId && <Suspense fallback={null}><GmailSyncApproval runId={gmailRunId} /></Suspense>}
         <main
           ref={main}
           id="main-content"
