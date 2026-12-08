@@ -52,7 +52,7 @@ class WorkspaceSession:
         self.budget, self.background = budget, background
         self.schemas = None
 
-    def invoke(self, tool, arguments, approval):
+    def invoke(self, tool, arguments, approval, *, approval_choice="ALLOW_ONCE"):
         self.status.clear()
         try:
             if self.schemas is None:
@@ -87,7 +87,7 @@ class WorkspaceSession:
                 state = approval[1]
                 inputs = {
                     "approval_choice": types.ElicitResult(
-                        action="accept", content={"approval_choice": "ALLOW_ONCE"}
+                        action="accept", content={"approval_choice": approval_choice}
                     )
                 }
             self.status.clear()

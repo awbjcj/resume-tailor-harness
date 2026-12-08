@@ -1893,6 +1893,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/gmail/sync/{run_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gmail Sync Approval */
+        get: operations["gmail_sync_approval_api_gmail_sync__run_id__approval_get"];
+        put?: never;
+        /** Resolve Gmail Sync Approval */
+        post: operations["resolve_gmail_sync_approval_api_gmail_sync__run_id__approval_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/gmail/token": {
         parameters: {
             query?: never;
@@ -8262,6 +8280,33 @@ export interface components {
              * @enum {string}
              */
             tool: "create_draft" | "update_draft";
+        };
+        /** GmailReadApprovalChoice */
+        GmailReadApprovalChoice: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** GmailReadApprovalOut */
+        GmailReadApprovalOut: {
+            /** Choices */
+            choices: components["schemas"]["GmailReadApprovalChoice"][];
+            /** Id */
+            id: string;
+            /** Message */
+            message: string;
+            /** Title */
+            title: string;
+            /** Tool */
+            tool: string;
+        };
+        /** GmailReadDecision */
+        GmailReadDecision: {
+            /** Approvalid */
+            approvalId: string;
+            /** Choice */
+            choice: string;
         };
         /** GmailStatusOut */
         GmailStatusOut: {
@@ -18274,6 +18319,74 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RunOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gmail_sync_approval_api_gmail_sync__run_id__approval_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GmailReadApprovalOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_gmail_sync_approval_api_gmail_sync__run_id__approval_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GmailReadDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
