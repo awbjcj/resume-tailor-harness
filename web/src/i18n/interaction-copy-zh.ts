@@ -89,6 +89,9 @@ export const interactionCopyZh: InteractionCopy = {
     legacy: "上次查询未核实统计口径。请重新查询以查看数据。",
   },
   notifications: {
+    gmailApprovalTitle: "Gmail 需要你的授权",
+    gmailApprovalPersistent: "在 Google 政策允许时，选择始终允许此工具后，后续同步可以使用此 Gmail 读取工具，无需再次确认。",
+    gmailApprovalCancel: "取消同步",
     aria: "通知",
     ariaPending: "通知（{{count}} 条待处理）",
     loading: "正在加载通知…",

@@ -13,6 +13,24 @@ class GmailSyncIn(CamelModel):
     review_cleared: bool = False
 
 
+class GmailReadApprovalChoice(CamelModel):
+    value: str
+    label: str
+
+
+class GmailReadApprovalOut(CamelModel):
+    id: str
+    tool: str
+    title: str
+    message: str
+    choices: list[GmailReadApprovalChoice]
+
+
+class GmailReadDecision(CamelModel):
+    approval_id: str
+    choice: str
+
+
 class GmailAutomationIn(CamelModel):
     auto_apply_rejections: StrictBool
 

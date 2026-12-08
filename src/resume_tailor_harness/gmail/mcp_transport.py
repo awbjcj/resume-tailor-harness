@@ -5,7 +5,9 @@ import logging
 import random
 import re
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from email.utils import parseaddr
 from pathlib import Path
@@ -21,11 +23,32 @@ from resume_tailor_harness.gmail.errors import (
 )
 from resume_tailor_harness.gmail.mcp_budget import ProjectBudget
 from resume_tailor_harness.gmail.mcp_session import RequestFailure, open_session
+from resume_tailor_harness.progress import RunCancelled
 from resume_tailor_harness.tenancy.context import current_context
 
 ENDPOINT = "https://gmailmcp.googleapis.com/mcp/v1"
 READ = {"search_threads", "get_thread", "get_message", "get_draft"}
 WRITE = {"create_draft", "update_draft"}
+SYNC_TOOLS = READ - {"get_draft"}
+_MAX_APPROVAL_ROUNDS = 3
+_READ_APPROVAL_LABELS = {
+    "ALLOW_ONCE": "Allow once",
+    "ALLOW_TOOL_ALWAYS": "Always allow this tool",
+    "ALLOW_RESOURCE_ALWAYS": "Always allow for this item",
+    "ALLOW_OWNER_ALWAYS": "Always allow for this owner",
+    "DENY_ONCE": "Don't allow",
+}
+
+
+@dataclass(frozen=True)
+class ReadApproval:
+    tool: str
+    title: str
+    message: str
+    choices: tuple[tuple[str, str], ...]
+
+
+ApproveRead = Callable[[ReadApproval], str]
 
 
 class PageExpired(GmailApiError):
@@ -83,6 +106,7 @@ class GmailMcp:
         self.purpose = purpose
         self.background = purpose is AccessPurpose.SCHEDULED_SYNC
         self.account = agent_auth.identity(creds)
+        self.approve_read: ApproveRead | None = None
 
     def call(
         self, tool: str, arguments: dict, *, approval: tuple[str, str] | None = None
@@ -91,18 +115,94 @@ class GmailMcp:
         allowed = (
             WRITE | {"get_draft"}
             if self.purpose is AccessPurpose.SAVE_DRAFT
-            else READ - {"get_draft"}
+            else SYNC_TOOLS
         )
         if tool not in allowed:
             raise GmailApiError("This Gmail operation is unavailable.")
         if writing and not auth.has_compose(self.creds):
             raise GmailScopeMissing("Reconnect Gmail to grant draft permission.")
+        result = self._request(tool, arguments, writing, approval)
+        if tool in SYNC_TOOLS and not approval:
+            for _ in range(_MAX_APPROVAL_ROUNDS):
+                if result.get("resultType") != "input_required":
+                    break
+                result = self._resume_read(tool, arguments, result)
+            if result.get("resultType") == "input_required":
+                raise GmailApiError(
+                    "Google repeatedly asked for approval. Start Sync Gmail again to continue."
+                )
+        return self._decode(tool, arguments, writing, approval, result)
+
+    def _resume_read(self, tool: str, arguments: dict, result: dict) -> dict:
+        if self.purpose is not AccessPurpose.SYNC or self.approve_read is None:
+            if self.purpose in {AccessPurpose.SYNC, AccessPurpose.SCHEDULED_SYNC}:
+                raise GmailApiError(
+                    "Google requires approval to read Gmail. Start Sync Gmail in the app to review it."
+                )
+            raise GmailApiError(
+                "Google requires approval before Gmail can provide email context."
+            )
+        try:
+            request = result["inputRequests"]["approval_choice"]
+            form = request["params"]
+            if request["method"] != "elicitation/create" or form["mode"] != "form":
+                raise ValueError
+            field = form["requestedSchema"]["properties"]["approval_choice"]
+            options = field["enum"]
+            labels = field.get("enumNames", [])
+            state = result["requestState"]
+            if (
+                not isinstance(state, str)
+                or not state
+                or not isinstance(options, list)
+                or not isinstance(labels, list)
+            ):
+                raise ValueError
+            choices = tuple(
+                (
+                    option,
+                    labels[index]
+                    if index < len(labels) and isinstance(labels[index], str)
+                    else _READ_APPROVAL_LABELS[option],
+                )
+                for index, option in enumerate(options)
+                if isinstance(option, str) and option in _READ_APPROVAL_LABELS
+            )
+            if not choices:
+                raise ValueError
+            prompt = ReadApproval(
+                tool, str(field["title"]), str(form["message"]), choices
+            )
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise GmailApiError(
+                "Google returned an invalid Gmail approval request."
+            ) from None
+
+        # The browser supplies only a decision. The exact arguments and opaque
+        # Google state stay with the suspended call in this worker.
+        choice = self.approve_read(prompt)
+        if choice not in dict(choices):
+            raise GmailApiError("Google did not offer that Gmail approval choice.")
+        result = self._request(tool, arguments, False, (tool, state), choice)
+        if choice == "DENY_ONCE":
+            raise RunCancelled
+        return result
+
+    def _request(
+        self,
+        tool: str,
+        arguments: dict,
+        writing: bool,
+        approval: tuple[str, str] | None,
+        approval_choice: str = "ALLOW_ONCE",
+    ) -> dict:
         with self.budget.slot():
             for attempt in range(3):
                 start = time.monotonic()
                 try:
-                    result = self.wire.invoke(tool, arguments, approval)
-                    break
+                    return self.wire.invoke(
+                        tool, arguments, approval, approval_choice=approval_choice
+                    )
                 except RequestFailure as exc:
                     status = exc.status
                     if status == 401:
@@ -142,7 +242,12 @@ class GmailMcp:
                             "Check Gmail Drafts before creating another draft."
                         ) from None
                     delay = exc.retry_after or str(2**attempt)
-                    if attempt == 2 or not delay.isdigit() or int(delay) > 8:
+                    if (
+                        approval
+                        or attempt == 2
+                        or not delay.isdigit()
+                        or int(delay) > 8
+                    ):
                         raise GmailApiError(
                             "Gmail is temporarily unavailable. Try syncing again later."
                         ) from None
@@ -154,8 +259,11 @@ class GmailMcp:
                         attempt + 1,
                         (time.monotonic() - start) * 1000,
                     )
-            else:
-                raise GmailApiError("Gmail did not return a response.")
+        raise GmailApiError("Gmail did not return a response.")
+
+    def _decode(
+        self, tool: str, arguments: dict, writing: bool, approval, result: dict
+    ) -> dict:
         try:
             if result.get("resultType") == "input_required":
                 form = result["inputRequests"]["approval_choice"]["params"]

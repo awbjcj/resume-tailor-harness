@@ -146,6 +146,62 @@ def test_tool_directory_and_access_purpose_fail_closed(tmp_path):
         open_rules_service(AccessPurpose.DRAFT_CONTEXT)
 
 
+def test_manual_sync_resumes_google_thread_read_after_explicit_choice(tmp_path):
+    challenge = {
+        "resultType": "input_required",
+        "requestState": "thread-state",
+        "inputRequests": {"approval_choice": {
+            "method": "elicitation/create",
+            "params": {
+                "mode": "form",
+                "message": "Read synthetic thread?",
+                "requestedSchema": {"type": "object", "properties": {
+                    "approval_choice": {
+                        "type": "string",
+                        "title": "Open this thread?",
+                        "enum": ["ALLOW_ONCE", "ALLOW_TOOL_ALWAYS", "DENY_ONCE"],
+                        "enumNames": ["Allow once", "Always allow this tool", "Don't allow"],
+                    },
+                }},
+            },
+        }},
+    }
+
+    def handle(params):
+        if "inputResponses" in params:
+            return complete({"id": "thread", "messages": []})
+        return challenge
+
+    with remote(tmp_path, handle) as (transport, calls):
+        with pytest.raises(GmailApiError, match="Start Sync Gmail"):
+            transport.thread("thread")
+        assert len(calls) == 1 and "inputResponses" not in calls[0]
+
+        def choose(prompt):
+            assert len(calls) == 2
+            assert prompt.tool == "get_thread"
+            assert ("ALLOW_TOOL_ALWAYS", "Always allow this tool") in prompt.choices
+            # Waiting for a person leaves the shared Google project slot free.
+            assert transport.budget.used() == 3
+            return "ALLOW_TOOL_ALWAYS"
+
+        transport.approve_read = choose
+        assert transport.thread("thread") == []
+        initial, resumed = calls[-2:]
+        assert initial["name"] == resumed["name"] == "get_thread"
+        assert initial["arguments"] == resumed["arguments"]
+        assert resumed["requestState"] == "thread-state"
+        assert resumed["inputResponses"]["approval_choice"]["content"] == {
+            "approval_choice": "ALLOW_TOOL_ALWAYS"
+        }
+
+    with remote(tmp_path, handle, AccessPurpose.SCHEDULED_SYNC) as (transport, calls):
+        transport.approve_read = lambda _: pytest.fail("Scheduled reads cannot ask for consent")
+        with pytest.raises(GmailApiError, match="Start Sync Gmail"):
+            transport.thread("thread")
+        assert len(calls) == 1 and "inputResponses" not in calls[0]
+
+
 def test_write_permissions_challenge_and_uncertain_write(tmp_path):
     challenge = {
         "resultType": "input_required",

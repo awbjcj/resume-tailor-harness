@@ -8,6 +8,8 @@ Manual and scheduled syncs search recruiting mail through Google's hosted Gmail 
 
 Each window has a fixed upper bound. The app persists the page before expanding it, commits each processed message and completes the page before advancing. Cancellation, quota exhaustion and transient errors leave the unfinished window available to resume. An expired page token can restart the same window once. The `has_more` flag covers remaining pages and deferred classifications. Tenant, connection and message ID identify a receipt. An old thread can contribute a new incoming message.
 
+Google can ask for approval before searching or reading mail even after OAuth consent. Start **Sync Gmail** in the app to review that request and continue the same sync. When Google offers **Always allow this tool**, choosing it can also authorize that read tool for future scheduled syncs. If Google requires approval each time, use manual sync for those reads. Declining or leaving the prompt unanswered stops the pass and keeps committed progress.
+
 Search may omit messages under Gmail security policy. Messages restored from trash or imported outside the overlap, historical deletions and label-only updates can escape discovery. Review those cases in Gmail. Restricted mail is never sought through another transport. The MCP message date is used when an internal timestamp is unavailable.
 
 ## Decisions and drafts
