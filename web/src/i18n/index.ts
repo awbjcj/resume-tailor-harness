@@ -1,7 +1,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import { loadAutoTranslations, loadChineseInteractionTranslations, resources } from "./resources";
+import { loadChineseAutoTranslations, loadChineseInteractionTranslations, resources } from "./resources";
 
 export const supportedLanguages = ["en", "zh-CN"] as const;
 export type SupportedLanguage = (typeof supportedLanguages)[number];
@@ -64,7 +64,7 @@ function languageChanged(language: string): void {
 async function ensureLanguageResources(language: SupportedLanguage): Promise<void> {
   if (language === DEFAULT_LANGUAGE) return;
   const [auto, interactionCopy] = await Promise.all([
-    loadAutoTranslations(language),
+    loadChineseAutoTranslations(),
     loadChineseInteractionTranslations(),
   ]);
   Object.assign(resources[language].translation.auto, auto);

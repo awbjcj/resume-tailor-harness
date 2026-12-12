@@ -2,7 +2,7 @@ import type { roadmapEn } from "./roadmap-copy";
 import { emailNotificationsEn, emailNotificationsZh } from "./email-notifications";
 import type { workflowEn } from "./workflow";
 import type { providerSetupEn } from "./provider-setup";
-import autoEn from "./auto-en.json";
+import type autoEn from "./auto-en.json";
 import { billingEn, billingZh } from "./billing";
 import type { passwordManagerEn } from "./password-manager";
 import { manualJobEn, manualJobZh } from "./manual-job";
@@ -16,14 +16,8 @@ import type { tagListEn } from "./tag-list-input";
 import type { longListEn } from "./long-list-copy";
 import type { applicationListEn } from "./application-list-copy";
 
-const autoZhCN = {} as typeof autoEn;
-
-export async function loadAutoTranslations(
-  language: "en" | "zh-CN",
-): Promise<typeof autoEn> {
-  if (language === "en") return autoEn;
-  const { default: translations } = await import("./auto-zh-CN.json");
-  return translations as typeof autoEn;
+export async function loadChineseAutoTranslations(): Promise<typeof autoEn> {
+  return (await import("./auto-zh-CN.json")).default;
 }
 
 export async function loadChineseInteractionTranslations(): Promise<InteractionCopy> {
@@ -103,7 +97,7 @@ const en = {
       REVOKED: "Subscription revoked"
     }
   },
-  auto: autoEn,
+  auto: {} as typeof autoEn,
   app: {
     documentTitle: "Résumé Tailor Harness",
   },
@@ -964,7 +958,7 @@ const zhCN = {
   agentPrompts: {
     originalLanguage: "内置指令以原文显示。",
   },
-  auto: autoZhCN,
+  auto: {} as typeof autoEn,
   app: {
     documentTitle: "求职助手",
   },

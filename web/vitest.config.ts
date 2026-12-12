@@ -1,12 +1,35 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { availableParallelism } from "node:os";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import { i18nTransform } from "./i18n-vite-plugin";
+import { i18nTransform } from "./i18n-vite-plugin.ts";
 
 export default defineConfig({
-  plugins: [i18nTransform(), react()],
-  resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+  plugins: [
+    i18nTransform(),
+    react(),
+    {
+      name: "i18n-transform-cache",
+      configureVitest({ defineCacheKeyGenerator }) {
+        // The transform depends on code and copy outside each component.
+        // A cache hit would otherwise skip Babel and reuse obsolete messages.
+        const hash = createHash("sha256");
+        for (const file of [
+          "i18n-vite-plugin.ts",
+          "i18n-auto-plugin.cjs",
+          "i18n-classifier.cjs",
+          "src/i18n/auto-catalog.json",
+        ]) {
+          hash.update(readFileSync(path.resolve(import.meta.dirname, file)));
+        }
+        const key = hash.digest("hex");
+        defineCacheKeyGenerator(({ id }) => /[\\/]src[\\/]/.test(id) ? key : undefined);
+      },
+    },
+  ],
+  resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
   test: {
     environment: "jsdom",
     // jsdom startup accounted for 38% of the full run. Reuse its imports in
