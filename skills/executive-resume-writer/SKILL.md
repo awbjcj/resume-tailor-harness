@@ -5,6 +5,8 @@ description: Create C-suite and VP level resumes emphasizing strategic leadershi
 
 # Executive Resume Writer
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## When to Use This Skill
 
 Use this skill when the user:
@@ -102,10 +104,10 @@ Place your biggest achievements upfront before chronological experience.
 ```
 CAREER HIGHLIGHTS
 
-• [Achievement 1 with metrics]
-• [Achievement 2 with metrics]
-• [Achievement 3 with metrics]
-• [Achievement 4 with metrics]
+• [Documented achievement 1]
+• [Documented achievement 2]
+• [Documented achievement 3]
+• [Documented achievement 4]
 ```
 
 ### Example
@@ -213,9 +215,9 @@ Unlike individual contributor resumes, executive resumes should hint at **how** 
 ### Confidential Information
 
 **Do:**
-- Use percentage improvements when absolutes are confidential
-- Use ranges for revenue/headcount
-- Speak to relative impact
+- Omit confidential amounts, including derived percentages and ranges
+- Use a disclosed figure only in its approved form and context
+- Describe the decision or initiative when the outcome cannot be shared
 
 **Don't:**
 - Share proprietary strategies
@@ -261,7 +263,7 @@ When writing an executive resume:
 [Formatted competency grid]
 
 ## Career Highlights
-[4-6 top achievements with metrics]
+[Selected achievements with documented scope or outcomes]
 
 ## Professional Experience
 

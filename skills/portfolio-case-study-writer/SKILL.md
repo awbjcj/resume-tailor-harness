@@ -5,6 +5,8 @@ description: Transform resume bullets into detailed portfolio case studies
 
 # Portfolio Case Study Writer
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## When to Use This Skill
 
 Use this skill when the user:
@@ -341,7 +343,7 @@ When creating a case study:
 [Description]
 
 ## Results
-[Quantified impact]
+[Documented outcome or lesson. Omit the table without comparable measurements.]
 
 | Metric | Before | After | Change |
 |--------|--------|-------|--------|
@@ -361,7 +363,7 @@ When creating a case study:
 - ✅ Evidence of user/customer focus
 - ✅ Process clearly explained
 - ✅ Your specific contributions are clear
-- ✅ Quantified results
+- ✅ Outcomes match the supplied evidence
 - ✅ Visual artifacts included
 - ✅ Honest about challenges/learnings
 - ✅ Appropriate length (3-10 min read)

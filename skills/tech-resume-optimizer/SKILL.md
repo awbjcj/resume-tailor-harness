@@ -5,6 +5,8 @@ description: Optimize resumes for software engineering, PM, and technical roles
 
 # Tech Resume Optimizer
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## When to Use This Skill
 
 Use this skill when the user:
@@ -127,7 +129,7 @@ Skills: Python, JavaScript, TypeScript, React, Node.js, Django, PostgreSQL, Mong
 
 ### The Technical Bullet Formula
 
-**[Action Verb] + [Technical What] + [Scale/Impact] + [Technology Used]**
+**[Action Verb] + [Technical What] + [Technology Used] + [Optional documented scope or impact]**
 
 **Examples:**
 
@@ -145,7 +147,7 @@ Skills: Python, JavaScript, TypeScript, React, Node.js, Django, PostgreSQL, Mong
 - Built real-time notification system using WebSockets and AWS SNS, handling 1M+ messages daily with 99.9% delivery rate
 ```
 
-### Technical Metrics to Include
+### Measurements to look for in the source
 
 **Scale:**
 - Users: "serving 500K DAU"
@@ -298,7 +300,7 @@ Relevant Education:
 
 **If you match their stack:**
 - Lead with those technologies
-- Quantify your experience with them
+- Describe how you used them in the documented work
 
 **If you don't match exactly:**
 - Emphasize transferable skills
@@ -365,6 +367,6 @@ Remember: Your resume must pass ATS AND impress technical recruiters.
 
 **For Tech Recruiters:**
 - Show technical depth
-- Include metrics and scale
+- Keep metrics and scale only where the cited work supports them
 - Demonstrate problem-solving
 - Show you understand systems
