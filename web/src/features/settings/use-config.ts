@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { api, unwrap } from "@/lib/api/client";
 import type { paths } from "@/lib/api/schema";
+import { refreshSettingsQueries } from "./query-invalidation";
 
 export const SEARCH_LOCATION_NORMALIZATION_KEY = ["search-location-normalization"] as const;
 
@@ -27,7 +28,7 @@ type GetBody<P extends ConfigPath> =
 export function useConfig<P extends ConfigPath>(path: P) {
   return useQuery({
     queryKey: ["config", path],
-    queryFn: () => unwrap(api.GET(path, {} as never)) as Promise<GetBody<P>>,
+    queryFn: ({ signal }) => unwrap(api.GET(path, { signal } as never)) as Promise<GetBody<P>>,
   });
 }
 
@@ -37,8 +38,12 @@ export function useSaveConfig<P extends ConfigPath>(path: P) {
     mutationFn: (body: GetBody<P>) =>
       unwrap(api.PUT(path, { body } as never)) as Promise<GetBody<P>>,
     onSuccess: async (saved) => {
-      qc.setQueryData(["config", path], saved);
-      await qc.invalidateQueries({ queryKey: ["setup-status"] });
+      // A background GET started before the PUT must not undo the saved draft.
+      const queryKey = ["config", path];
+      await qc.cancelQueries({ queryKey });
+      qc.setQueryData(queryKey, saved);
+      if (path === "/api/config/models") void refreshSettingsQueries(qc, ["setup-provider"]);
+      await refreshSettingsQueries(qc, ["setup-status"]);
       toast.success("Saved");
     },
     onError: (err: Error) => toast.error(err.message),

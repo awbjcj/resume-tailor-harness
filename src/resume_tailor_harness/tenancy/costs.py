@@ -148,11 +148,13 @@ def _active_rates(
     def aware(value: datetime) -> datetime:
         return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
+    current_period = _rate_period(moment)
     return [
         row
         for row in rows
         if aware(row.effective_from) <= moment
         and (row.effective_to is None or aware(row.effective_to) > moment)
+        and row.rate_period in (None, current_period)
     ]
 
 
@@ -167,10 +169,7 @@ def find_rate(
     """Resolve current dates, time bands and context bands over cached candidates."""
     moment = now or datetime.now(timezone.utc)
     rows = _active_rates(engine, provider, model, moment, cacheable=now is None)
-    current_period = _rate_period(moment)
     for rate in rows:
-        if rate.rate_period is not None and rate.rate_period != current_period:
-            continue
         if rate.context_min_tokens <= input_tokens and (
             rate.context_max_tokens is None or rate.context_max_tokens >= input_tokens
         ):
@@ -312,6 +311,7 @@ def seed_llm_rates(engine: Engine) -> None:
     openai_sol_61_release = datetime(2026, 9, 29, tzinfo=timezone.utc)
     openai_terra_61_release = datetime(2026, 10, 26, tzinfo=timezone.utc)
     openai_62_release = datetime(2026, 11, 17, tzinfo=timezone.utc)
+    openai_astra_63_release = datetime(2026, 12, 11, tzinfo=timezone.utc)
     realtime_tts_rate_verified = datetime(2026, 11, 17, tzinfo=timezone.utc)
     sonnet_55_release = datetime(2026, 9, 28, tzinfo=timezone.utc)
     haiku_55_release = datetime(2026, 10, 7, tzinfo=timezone.utc)
@@ -331,11 +331,6 @@ def seed_llm_rates(engine: Engine) -> None:
     deepseek_v41_flash_route = datetime(2026, 9, 10, 4, tzinfo=timezone.utc)
     openai = "https://developers.openai.com/api/docs/pricing"
     openai_sol = "https://developers.openai.com/api/docs/models/gpt-5.6-sol"
-    openai_astra = "https://developers.openai.com/api/docs/models/gpt-6-astra"
-    openai_sol_6 = "https://developers.openai.com/api/docs/models/gpt-6-sol"
-    openai_sol_61 = "https://developers.openai.com/api/docs/models/gpt-6.1-sol"
-    openai_terra_61 = "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
-    openai_luna_6 = "https://developers.openai.com/api/docs/models/gpt-6-luna"
     anthropic = "https://platform.claude.com/docs/en/about-claude/pricing"
     gemini = "https://ai.google.dev/gemini-api/docs/pricing"
     deepseek = "https://api-docs.deepseek.com/quick_start/pricing"
@@ -461,7 +456,7 @@ def seed_llm_rates(engine: Engine) -> None:
             maximum: int | None = None,
             rate_period: str | None = None,
         ) -> LlmRate:
-            """Create or repair one exact provider-published rate row."""
+            """Repair a published rate without reopening a version closed by an admin."""
             statement = select(LlmRate).where(
                 LlmRate.provider == provider,
                 LlmRate.model == model,
@@ -493,7 +488,6 @@ def seed_llm_rates(engine: Engine) -> None:
             )
             rate.output_micros_per_million = _micros_per_million(output_rate)
             rate.tool_micros_per_unit = tool
-            rate.effective_to = None
             rate.source_url = source
             return rate
 
@@ -573,14 +567,6 @@ def seed_llm_rates(engine: Engine) -> None:
                 source=realtime_source,
             )
         transcription_start = datetime(2026, 11, 22, tzinfo=timezone.utc)
-        previous_transcription = session.execute(
-            select(LlmRate).where(
-                LlmRate.provider == "openai",
-                LlmRate.model == OPENAI_TRANSCRIBE_MODEL,
-                LlmRate.effective_from == transcription_start,
-            )
-        ).scalars().first()
-        previous_end = previous_transcription.effective_to if previous_transcription else None
         transcription_rate = upsert_rate(
             provider="openai",
             model=OPENAI_TRANSCRIBE_MODEL,
@@ -593,7 +579,6 @@ def seed_llm_rates(engine: Engine) -> None:
             source="https://developers.openai.com/api/docs/pricing",
         )
         transcription_rate.audio_input_micros_per_minute = 4_500
-        transcription_rate.effective_to = previous_end
 
         # Standard (not Batch) OpenAI pricing, verified against the official pricing page
         # on 2026-08-01.  Cache writes use OpenAI's published 1.25x input
@@ -683,70 +668,17 @@ def seed_llm_rates(engine: Engine) -> None:
         current_sol_rate.tool_micros_per_unit = 10_000
         current_sol_rate.source_url = openai_sol
 
-        # GPT-6 Astra's Standard rate doubles the input/cache rates and raises
-        # output 1.5x when a request has more than 272K input tokens. Its cache
-        # write rates are published separately, so preserve both context bands.
-        for minimum, maximum, input_rate, cache_read, cache_write, output_rate in (
-            (0, 272_000, 10, 1, 12.5, 50),
-            (272_001, None, 20, 2, 25, 75),
-        ):
-            upsert_rate(
-                provider="openai",
-                model="gpt-6-astra",
-                effective_from=openai_astra_release,
-                input_rate=input_rate,
-                cache_read=cache_read,
-                cache_write=cache_write,
-                output_rate=output_rate,
-                tool=10_000,
-                source=openai_astra,
-                minimum=minimum,
-                maximum=maximum,
-            )
-
-        for model, source, release, short, long in (
-            (
-                "gpt-6.2-astra",
-                "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
-                openai_62_release,
-                (8, 0.4, 10, 40),
-                (16, 0.8, 20, 60),
-            ),
-            (
-                "gpt-6.2-sol",
-                "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
-                openai_62_release,
-                (2, 0.1, 2.5, 10),
-                (4, 0.2, 5, 15),
-            ),
-            (
-                "gpt-6.1-terra",
-                openai_terra_61,
-                openai_terra_61_release,
-                (1, 0.05, 1.25, 5),
-                (2, 0.1, 2.5, 7.5),
-            ),
-            (
-                "gpt-6.1-sol",
-                openai_sol_61,
-                openai_sol_61_release,
-                (2, 0.1, 2.5, 10),
-                (4, 0.2, 5, 15),
-            ),
-            (
-                "gpt-6-sol",
-                openai_sol_6,
-                catalog_refresh,
-                (2, 0.2, 2.5, 10),
-                (4, 0.4, 5, 15),
-            ),
-            (
-                "gpt-6-luna",
-                openai_luna_6,
-                catalog_refresh,
-                (0.1, 0.01, 0.125, 0.5),
-                (0.2, 0.02, 0.25, 0.75),
-            ),
+        # GPT-6 Standard prices the entire request in one of two bands.
+        # Each tuple is input, cached input, 30-minute cache write and output.
+        for model, release, short, long in (
+            ("gpt-6.3-astra", openai_astra_63_release, (8, 0.4, 10, 40), (16, 0.8, 20, 60)),
+            ("gpt-6.2-astra", openai_62_release, (8, 0.4, 10, 40), (16, 0.8, 20, 60)),
+            ("gpt-6.2-sol", openai_62_release, (2, 0.1, 2.5, 10), (4, 0.2, 5, 15)),
+            ("gpt-6.1-terra", openai_terra_61_release, (1, 0.05, 1.25, 5), (2, 0.1, 2.5, 7.5)),
+            ("gpt-6.1-sol", openai_sol_61_release, (2, 0.1, 2.5, 10), (4, 0.2, 5, 15)),
+            ("gpt-6-sol", catalog_refresh, (2, 0.2, 2.5, 10), (4, 0.4, 5, 15)),
+            ("gpt-6-luna", catalog_refresh, (0.1, 0.01, 0.125, 0.5), (0.2, 0.02, 0.25, 0.75)),
+            ("gpt-6-astra", openai_astra_release, (10, 1, 12.5, 50), (20, 2, 25, 75)),
         ):
             for minimum, maximum, rates in (
                 (0, 272_000, short),
@@ -761,7 +693,7 @@ def seed_llm_rates(engine: Engine) -> None:
                     cache_write=rates[2],
                     output_rate=rates[3],
                     tool=10_000,
-                    source=source,
+                    source=f"https://developers.openai.com/api/docs/models/{model}",
                     minimum=minimum,
                     maximum=maximum,
                 )
@@ -1142,10 +1074,7 @@ def seed_llm_rates(engine: Engine) -> None:
             .scalars()
             .first()
         )
-        if cancelled_sonnet_rate is None:
-            if sonnet_standard_rate is not None:
-                sonnet_standard_rate.effective_to = None
-        else:
+        if cancelled_sonnet_rate is not None:
             # Do not delete a previously seeded row: usage events may refer to
             # its immutable id. Make both sides of the old boundary carry the
             # now-permanent Standard price instead.
@@ -1260,7 +1189,8 @@ def seed_llm_rates(engine: Engine) -> None:
                     tool=14_000,
                     source=gemini,
                 )
-                rate.effective_to = ends
+                if ends is not None:
+                    rate.effective_to = ends
 
         session.commit()
     invalidate_rate_cache(engine)

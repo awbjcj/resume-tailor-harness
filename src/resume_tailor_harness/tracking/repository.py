@@ -4,9 +4,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, TypeVar, cast
 
-from sqlalchemy import and_, func, or_
+from sqlalchemy import and_, func, or_, update
 from sqlmodel import Session, col, select
 
+from resume_tailor_harness.db import workspace_write
+from resume_tailor_harness.discovery.scraper.tables import ScrapeObservationRow
 from resume_tailor_harness.workspace_agent.tables import WorkspaceNote
 from resume_tailor_harness.tracking.dedup import (
     compute_content_fingerprint,
@@ -34,10 +36,12 @@ from resume_tailor_harness.tracking.tables import (
     ApplicationStatus,
     CoverLetter,
     EmailDraft,
+    HiringContactIntelligenceRow,
     Job,
     JobStatus,
     Notification,
     ResumeVersion,
+    RolePreparationBriefRow,
     utcnow,
 )
 
@@ -65,6 +69,18 @@ def jobs_by_status(session: Session, status: str) -> list[Job]:
             select(Job).where(Job.status == status, archived_col.is_(None))
         ).all()
     )
+
+
+def find_active_by_source_identity(session: Session, identity: str | None) -> Job | None:
+    """Inline listings share a board URL. Prefer the latest live copy after restore."""
+    if not identity:
+        return None
+    return session.exec(
+        select(Job)
+        .where(Job.source_identity == identity, col(Job.archived_at).is_(None))
+        .order_by(col(Job.id).desc())
+        .limit(1)
+    ).first()
 
 
 def find_existing(
@@ -546,7 +562,16 @@ def delete_job_row(session: Session, job: Job, *, commit: bool = True) -> None:
 
     Unguarded: callers must have already applied the has_progress gate.
     """
+    # Keep the source's observation history without letting a reused SQLite
+    # job id inherit the previous posting's facts and overrides.
+    session.execute(
+        update(ScrapeObservationRow)
+        .where(col(ScrapeObservationRow.job_id) == job.id)
+        .values(job_id=None, applied=False)
+    )
     for model in (
+        HiringContactIntelligenceRow,
+        RolePreparationBriefRow,
         WorkspaceNote,
         ApplicationQuestion,
         CoverLetter,
@@ -667,13 +692,12 @@ def delete_job(session: Session, job_id: int) -> bool:
     Returns False (and changes nothing) if the job has user progress or is
     already gone. The progress check is the single irreversible-path guard.
     """
-    if has_progress(session, job_id):
-        return False
-    job = session.get(Job, job_id)
-    if job is None:
-        return False
-    delete_job_row(session, job)
-    return True
+    with workspace_write(session):
+        job = session.get(Job, job_id, populate_existing=True)
+        if job is None or has_progress(session, job_id):
+            return False
+        delete_job_row(session, job)
+        return True
 
 
 def _application_investment_clause() -> Any:
@@ -692,10 +716,12 @@ def _application_investment_clause() -> Any:
     notes = cast(Any, Application.notes)
     return or_(
         cast(Any, Application.status) != ApplicationStatus.ready.value,
+        col(Application.submitted_at).is_not(None),
         and_(notes.is_not(None), func.trim(notes) != ""),
         cast(Any, Application.resume_version_id).is_not(None),
         cast(Any, Application.cover_letter_id).is_not(None),
         cast(Any, Application.id).in_(select(ApplicationEvent.application_id)),
+        col(Application.id).in_(select(Notification.application_id)),
     )
 
 
@@ -870,18 +896,17 @@ def prune_run(
 ) -> PruneReport:
     """Archive matching junk and expire old archived rows. Returns the tally."""
     now = now or utcnow()
-    to_archive, to_expire, skipped = _prune_plan(session, config, now)
-    for row in to_archive:
-        job = session.get(Job, row.job_id)
-        if job is not None:
-            job.archived_at = now
-            session.add(job)
-    session.commit()
-    progressed = progressed_job_ids(session)
-    for row in to_expire:
-        job = session.get(Job, row.job_id)
-        if job is None or job_has_progress(job, progressed):
-            continue
-        delete_job_row(session, job, commit=False)
-    session.commit()
+    # Hold the writer from planning through expiration, so a restore or new
+    # application cannot slip between the progress check and permanent delete.
+    with workspace_write(session):
+        to_archive, to_expire, skipped = _prune_plan(session, config, now)
+        for row in to_archive:
+            job = session.get(Job, row.job_id)
+            if job is not None:
+                job.archived_at = now
+        for row in to_expire:
+            job = session.get(Job, row.job_id)
+            if job is not None:
+                delete_job_row(session, job, commit=False)
+        session.commit()
     return _prune_report(to_archive, to_expire, skipped, config, now)

@@ -19,11 +19,7 @@ from resume_tailor_harness.api.schemas.secrets import (
     SecretStatus,
     SecretsUpdate,
 )
-from resume_tailor_harness.llm_runner import (
-    model_access_available,
-    provider_capabilities,
-    supports_native_search,
-)
+from resume_tailor_harness.llm_runner import provider_capabilities, supports_native_search
 from resume_tailor_harness.model_catalog import (
     MODEL_CATALOG,
     TIERS,
@@ -34,6 +30,7 @@ from resume_tailor_harness.model_catalog import (
 )
 from resume_tailor_harness.provider_registry import PROVIDER_LABELS
 from resume_tailor_harness.services.env_config import read_env, write_env_updates
+from resume_tailor_harness.services.provider_setup import setup_model_available
 from resume_tailor_harness.tenancy.context import current_context
 from resume_tailor_harness.tenancy.workspace import effective_settings
 
@@ -100,10 +97,7 @@ def get_model_catalog(request: Request):
             ProviderModelCatalog(
                 provider=provider,
                 label=PROVIDER_LABELS[provider],
-                has_key=any(
-                    model_access_available(entry.id, settings=settings)
-                    for entry in entries
-                ),
+                has_key=any(setup_model_available(entry.id, settings) for entry in entries),
                 models=models,
             )
         )

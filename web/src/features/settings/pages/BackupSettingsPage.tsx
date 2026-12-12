@@ -53,42 +53,42 @@ export function BackupSettingsPage() {
   const fileId = useId();
   const queryClient = useQueryClient();
   const { data: sections = [], isLoading, error, refetch } = useSettingsSections();
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [busy, setBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<(Preview & { file: File }) | null>(null);
+  const [pending, setPending] = useState<"preview" | "apply" | null>(null);
   const previewRequest = useRef(0);
 
   async function choose(chosen: File | null) {
     const request = ++previewRequest.current;
-    setFile(chosen);
     setPreview(null);
+    setPending(chosen ? "preview" : null);
     if (!chosen) return;
-    setBusy(true);
     try {
       const next = (await post("/api/settings/bundle/preview", chosen)) as Preview;
-      if (request === previewRequest.current) setPreview(next);
+      if (request === previewRequest.current) setPreview({ ...next, file: chosen });
     } catch (error) {
       if (request === previewRequest.current) {
+        if (fileInput.current) fileInput.current.value = "";
         toast.error((error as Error).message);
       }
     } finally {
-      if (request === previewRequest.current) setBusy(false);
+      if (request === previewRequest.current) setPending(null);
     }
   }
 
   async function apply() {
-    if (!file) return;
-    setBusy(true);
+    if (!preview || pending) return;
+    setPending("apply");
     try {
-      await post("/api/settings/bundle?confirm=APPLY", file);
+      await post("/api/settings/bundle?confirm=APPLY", preview.file);
       toast.success("Settings bundle applied");
-      setFile(null);
+      if (fileInput.current) fileInput.current.value = "";
       setPreview(null);
       await queryClient.invalidateQueries();
     } catch (error) {
       toast.error((error as Error).message);
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
@@ -116,13 +116,15 @@ export function BackupSettingsPage() {
           <Field>
             <FieldLabel htmlFor={fileId}>Bundle file</FieldLabel>
             <Input
+              ref={fileInput}
               id={fileId}
               type="file"
+              disabled={pending === "apply"}
               accept=".tar.gz,.tgz,application/gzip"
               onChange={(event) => void choose(event.target.files?.[0] ?? null)}
             />
           </Field>
-          {busy && !preview && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner />Reading settings bundle…</p>}
+          {pending === "preview" && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner />Reading settings bundle…</p>}
           {preview ? (
             <div className="rounded-lg border p-4 text-sm">
               <p>
@@ -139,10 +141,10 @@ export function BackupSettingsPage() {
               ) : null}
               <Button
                 className="mt-3"
-                disabled={busy || preview.sections.length === 0}
+                disabled={pending === "apply" || preview.sections.length === 0}
                 onClick={() => void apply()}
               >
-                {busy ? <Spinner data-icon="inline-start" /> : null}
+                {pending === "apply" ? <Spinner data-icon="inline-start" /> : null}
                 Apply bundle
               </Button>
             </div>

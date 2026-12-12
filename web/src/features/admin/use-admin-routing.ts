@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { PROVIDER_QUERIES, refreshSettingsQueries } from "@/features/settings/query-invalidation";
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 
@@ -8,7 +9,7 @@ export const adminRoutingKey = ["admin", "routing"] as const;
 export function useAdminRouting(enabled = true) {
   return useQuery({
     queryKey: adminRoutingKey,
-    queryFn: () => unwrap(api.GET("/api/admin/routing")),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/admin/routing", { signal })),
     enabled,
   });
 }
@@ -18,6 +19,10 @@ export function useSaveAdminRouting() {
   return useMutation({
     mutationFn: (body: components["schemas"]["RoutingUpdate"]) =>
       unwrap(api.PUT("/api/admin/routing", { body })),
-    onSuccess: (data) => queryClient.setQueryData(adminRoutingKey, data),
+    onSuccess: async (data) => {
+      await queryClient.cancelQueries({ queryKey: adminRoutingKey });
+      queryClient.setQueryData(adminRoutingKey, data);
+      void refreshSettingsQueries(queryClient, ...PROVIDER_QUERIES);
+    },
   });
 }

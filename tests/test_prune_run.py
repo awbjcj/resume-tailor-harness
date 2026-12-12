@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
+import pytest
 from sqlmodel import Session, SQLModel, create_engine
 
 from resume_tailor_harness.tracking.prune_config import PruneConfig
@@ -87,23 +89,31 @@ def test_prune_archives_share_one_commit_and_timestamp():
             )
         session.commit()
 
-        commits = []
-        original_commit = session.commit
-
-        def counting_commit():
-            commits.append(1)
-            original_commit()
-
-        session.commit = counting_commit  # type: ignore[method-assign]
-        try:
+        with patch.object(session, "commit", wraps=session.commit) as commit:
             prune_run(session, cfg)
-        finally:
-            session.commit = original_commit  # type: ignore[method-assign]
 
-        assert len(commits) <= 2
+        commit.assert_called_once()
         stamps = {
             job.archived_at
             for job in session.exec(select(Job)).all()
-            if job.archived_at
         }
-        assert len(stamps) <= 1
+        assert len(stamps) == 1 and None not in stamps
+
+
+def test_expiration_failure_does_not_partially_commit_the_prune(monkeypatch):
+    from resume_tailor_harness.tracking import repository
+
+    def fail_delete(*args, **kwargs):
+        raise RuntimeError("expiration failed")
+
+    with _session() as session:
+        rejected = save_job(session, Job(source="m", status=JobStatus.rejected.value))
+        old = save_job(session, Job(source="m", archived_at=NOW - timedelta(days=45)))
+        monkeypatch.setattr(repository, "delete_job_row", fail_delete)
+        with pytest.raises(RuntimeError, match="expiration failed"):
+            prune_run(session, PruneConfig(), now=NOW)
+        session.rollback()
+        session.refresh(rejected)
+        session.refresh(old)
+        assert rejected.archived_at is None
+        assert old.archived_at is not None

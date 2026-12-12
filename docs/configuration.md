@@ -147,7 +147,7 @@ The model settings offer one built-in text model per provider and tier.
 | Provider | Cheap | Mid | Premium |
 | --- | --- | --- | --- |
 | Anthropic | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Opus 5.5 |
-| OpenAI | GPT-6 Luna | GPT-6.2 Sol | GPT-6.2 Astra |
+| OpenAI | GPT-6 Luna | GPT-6.2 Sol | GPT-6.3 Astra |
 | Gemini | Gemini 4 Hydrogen | Gemini 4 Neon | Gemini 4 Carbon |
 | DeepSeek | DeepSeek V4.1 Flash | DeepSeek V4 Pro | DeepSeek V4 Pro |
 
@@ -162,7 +162,9 @@ Sub2API group. If the group offers Gemini 3.8 Flash, it fills the cheap or mid
 tier when the corresponding Gemini 4 model is unavailable. Setup uses an
 available model when the group has no option for a tier.
 
-GPT-6.2 Sol and Astra accept `low`, `medium`, `high`, `xhigh`, and `max`.
+Saved OpenAI premium settings using `openai:gpt-6.2-astra` upgrade to
+`openai:gpt-6.3-astra`. GPT-6.2 Sol and [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+accept `low`, `medium`, `high`, `xhigh`, and `max`.
 Agents without reasoning send `low`. Standard rates change above 272,000 input
 tokens. [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
 

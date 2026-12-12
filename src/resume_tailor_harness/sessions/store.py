@@ -74,15 +74,26 @@ class SessionStore(Generic[M]):
     def path(self, root: Path | str, session_id: str) -> Path:
         if not valid_session_id(session_id):
             raise ValueError(f"unknown session: {session_id}")
-        return confined_path(root, f"session-{session_id}.json")
+        filename = f"session-{session_id}.json"
+        path = confined_path(root, filename)
+        if path.name != filename:
+            raise ValueError(f"invalid {self.label} session: {filename}")
+        return path
 
     def read(self, root: Path | str, path: Path) -> dict:
         """Read a session file only after re-confining it to its owning root."""
         safe_path = confined_path(root, path.name)
         try:
             raw = json.loads(safe_path.read_text(encoding="utf-8"))
-            return self.model.model_validate(raw).model_dump(mode="json")
-        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            session = self.model.model_validate(raw)
+            # Mutations and bulk deletes use this id to select the target file.
+            if (
+                not valid_session_id(session.session_id)
+                or path.name != f"session-{session.session_id}.json"
+            ):
+                raise ValueError("session id does not match its filename")
+            return session.model_dump(mode="json")
+        except (OSError, ValueError) as exc:
             raise ValueError(f"invalid {self.label} session: {safe_path}") from exc
 
     def write(self, root: Path | str, session: dict) -> None:
@@ -135,6 +146,8 @@ class SessionStore(Generic[M]):
         with self.lock():
             session = self.load(root, session_id)
             fn(session)
+            if session.get("session_id") != session_id:
+                raise ValueError("cannot change a session id")
             self.write(root, session)
             return self.load(root, session_id)
 

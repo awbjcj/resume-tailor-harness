@@ -116,7 +116,7 @@ def _validate(payload: dict[str, Any]) -> None:
     if timezone:
         try:
             ZoneInfo(timezone)
-        except ZoneInfoNotFoundError as error:
+        except (ValueError, ZoneInfoNotFoundError) as error:
             raise EventValidationError(f"Unknown IANA timezone '{timezone}'") from error
 
 
@@ -256,25 +256,15 @@ def update_event(
         return None
     try:
         old_kind = event.kind
-        sequence_supplied = "sequence" in payload
-        sequence_override = payload.get("sequence") if sequence_supplied else None
-        if sequence_override is not None and (
-            not isinstance(sequence_override, int)
-            or isinstance(sequence_override, bool)
-            or sequence_override < 1
-        ):
-            raise EventValidationError("sequence must be a positive integer")
-        merged = {field: getattr(event, field) for field in _WRITABLE}
-        merged.update(
-            {k: v for k, v in payload.items() if k in _WRITABLE and k != "sequence"}
-        )
+        current = {field: getattr(event, field) for field in _WRITABLE}
+        changes = {k: v for k, v in payload.items() if k in _WRITABLE}
+        _validate(current | changes)
         if payload.get("occurred_at") is not None:
-            merged["occurred_at"] = payload["occurred_at"].astimezone(timezone.utc)
-        _validate(merged)
-        for field, value in merged.items():
+            changes["occurred_at"] = payload["occurred_at"].astimezone(timezone.utc)
+        if "sequence" in changes:
+            event.sequence_override = changes.pop("sequence")
+        for field, value in changes.items():
             setattr(event, field, value)
-        if sequence_supplied:
-            event.sequence_override = sequence_override
         event.updated_at = utcnow()
         session.add(event)
         session.flush()

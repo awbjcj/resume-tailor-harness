@@ -108,7 +108,11 @@ def _cover_letter_entry(cover_letter: CoverLetter) -> dict[str, Any]:
         "createdAt": cover_letter.created_at.isoformat()
         if cover_letter.created_at
         else None,
-        "file": cover_letter_pdf_name(cover_letter),
+        "file": (
+            Path(cover_letter.pdf_path).name
+            if cover_letter.pdf_path
+            else cover_letter_pdf_name(cover_letter)
+        ),
         "contentFile": cover_letter_json_name(cover_letter),
     }
 
@@ -176,8 +180,14 @@ def _prune_previous_exports(
             job = manifest.get("job") if isinstance(manifest, dict) else None
             if not isinstance(job, dict) or job.get("id") != job_id:
                 continue
-            versions = manifest.get("resumeVersions", [])
-            if isinstance(versions, list):
+            changed = False
+            for collection, selection in (
+                ("resumeVersions", "resumeVersionId"),
+                ("coverLetters", "coverLetterId"),
+            ):
+                versions = manifest.get(collection)
+                if not isinstance(versions, list):
+                    continue
                 kept = []
                 removed_ids = []
                 for entry in versions:
@@ -187,14 +197,16 @@ def _prune_previous_exports(
                     else:
                         kept.append(entry)
                 if removed_ids:
-                    manifest["resumeVersions"] = kept
+                    manifest[collection] = kept
+                    changed = True
                     applied = manifest.get("applied")
                     if (
                         isinstance(applied, dict)
-                        and applied.get("resumeVersionId") in removed_ids
+                        and applied.get(selection) in removed_ids
                     ):
-                        applied["resumeVersionId"] = None
-                    _write_json(manifest_path, manifest)
+                        applied[selection] = None
+            if changed:
+                _write_json(manifest_path, manifest)
         for filename in removed:
             (directory / filename).unlink(missing_ok=True)
 
@@ -204,7 +216,7 @@ def export_job_artifacts(
     job_id: int,
     base: str | Path = "output",
     *,
-    removed_resume_sidecars: Sequence[str] = (),
+    removed_sidecars: Sequence[str] = (),
     existing_only: bool = False,
 ) -> Path | None:
     # Callers export committed rows. Serialize the snapshot and file writes so
@@ -221,7 +233,9 @@ def export_job_artifacts(
 
         root = artifact_path(resolve_tenant_path(base))
         out = artifact_path(root / job_slug(job))
-        removed = set(removed_resume_sidecars) - {resume_json_name(v) for v in versions}
+        removed = set(removed_sidecars)
+        removed.difference_update(resume_json_name(v) for v in versions)
+        removed.difference_update(cover_letter_json_name(c) for c in cover_letters)
         if removed:
             if any(Path(name).name != name for name in removed):
                 raise TenantPathError("invalid export filename")

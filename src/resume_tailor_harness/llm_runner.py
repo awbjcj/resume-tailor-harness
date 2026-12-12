@@ -1236,16 +1236,7 @@ def provider_capabilities(model_id: str) -> ProviderCapabilities:
     if provider == "openai" and folded.startswith(("gpt-", "o1", "o3", "o4")):
         return ProviderCapabilities(
             folded.startswith(("gpt-5", "o1", "o3", "o4"))
-            or folded
-            in {
-                "gpt-6.2-astra",
-                "gpt-6.2-sol",
-                "gpt-6.1-terra",
-                "gpt-6.1-sol",
-                "gpt-6-astra",
-                "gpt-6-sol",
-                "gpt-6-luna",
-            },
+            or bool(model_reasoning_efforts(f"openai:{folded}")),
             True,
             True,
         )
@@ -2044,9 +2035,11 @@ def _anthropic_max_tokens(model: str, *, reasoning: bool) -> int:
     return min(want, ceiling) if ceiling else want
 
 
-def _configured_model_option(model_id: str, suffix: str) -> str | None:
+def _configured_model_option(
+    model_id: str, suffix: str, settings: Settings | None
+) -> str | None:
     """Resolve per-tier tuning for ``model_id`` from effective settings."""
-    settings = get_settings()
+    settings = settings or get_settings()
     for tier in ("premium", "mid", "cheap"):
         if getattr(settings, f"{tier}_model", None) == model_id:
             value = getattr(settings, f"{tier}_{suffix}", None)
@@ -2055,8 +2048,8 @@ def _configured_model_option(model_id: str, suffix: str) -> str | None:
     return None
 
 
-def _reasoning_effort_for(model_id: str, provider: str) -> str:
-    configured = _configured_model_option(model_id, "reasoning_effort")
+def _reasoning_effort_for(model_id: str, provider: str, settings: Settings | None) -> str:
+    configured = _configured_model_option(model_id, "reasoning_effort", settings)
     if configured and configured in model_reasoning_efforts(model_id):
         return configured
     if provider == "anthropic" and split_provider(model_id)[1] == "claude-haiku-5-5":
@@ -2067,7 +2060,9 @@ def _reasoning_effort_for(model_id: str, provider: str) -> str:
 _EFFORT_ORDER = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
 
-def _responses_effort(model_id: str, provider: str, *, reasoning: bool) -> str | None:
+def _responses_effort(
+    model_id: str, provider: str, *, reasoning: bool, settings: Settings | None = None
+) -> str | None:
     """Resolve the explicit ``reasoning.effort`` for a catalogued Responses model.
 
     Shared by OpenAI and DeepSeek because both speak the Responses API. For
@@ -2082,7 +2077,7 @@ def _responses_effort(model_id: str, provider: str, *, reasoning: bool) -> str |
     if not reasoning:
         return min(efforts, key=_EFFORT_ORDER.index)
 
-    selected = _reasoning_effort_for(model_id, provider)
+    selected = _reasoning_effort_for(model_id, provider, settings)
     if selected in efforts:
         return selected
     target = _EFFORT_ORDER.index(selected)
@@ -2177,71 +2172,35 @@ def _endpoint_kwargs(provider: str, base_url: str | None) -> dict[str, Any]:
     return {}
 
 
-def _build_openai_responses(
-    model_id: str, *, api_key: str | None, reasoning: bool, base_url: str | None = None
+def _build_responses(
+    model_id: str,
+    *,
+    api_key: str | None,
+    reasoning: bool,
+    base_url: str | None,
+    settings: Settings | None,
 ) -> Any:
-    """Build an OpenAI model with the shared Responses request policy."""
-    OpenAIResponses = _compatible_openai_responses_class()
-    effort = _responses_effort(model_id, "openai", reasoning=reasoning)
-    return OpenAIResponses(
-        id=split_provider(model_id)[1],
+    """Apply the shared Responses policy to the provider's own adapter."""
+    provider, model = split_provider(model_id)
+    adapter = (
+        _compatible_deepseek_responses_class()
+        if provider == "deepseek"
+        else _compatible_openai_responses_class()
+    )
+    effort = _responses_effort(model_id, provider, reasoning=reasoning, settings=settings)
+    return adapter(
+        id=model,
         api_key=api_key,
-        **_endpoint_kwargs("openai", base_url),
-        # Agno's reasoning_effort Literal omits valid Responses values.
+        # Omit a missing override to retain DeepSeek's own endpoint.
+        **_endpoint_kwargs(provider, base_url),
+        # Agno's typed reasoning_effort omits valid values. An effort without
+        # a summary also makes it echo the visible answer as reasoning.
         reasoning={"effort": effort} if effort is not None else None,
-        # Ask for a summary whenever a reasoning config is sent, including at
-        # effort "none". Agno's Responses adapter treats "reasoning requested
-        # but no summary requested" as "the visible output text *is* the
-        # reasoning" and copies every output_text delta into reasoning_content.
-        # Because a catalogued id always carries an explicit effort, that fired
-        # on every OpenAI agent: the reply was duplicated into the reasoning
-        # channel token by token, alternating the two event kinds on each delta
-        # so the chat rendered one disclosure and one markdown block per token.
-        # Verified live on gpt-5.6-terra -- accepted at every effort, drops the
-        # duplication to zero, and a real reasoning call streams genuine
-        # summaries (752 reasoning tokens) instead of an echo of its answer.
-        # An uncatalogued id sends no reasoning config, so it asks for nothing.
         reasoning_summary="auto" if effort is not None else None,
         max_output_tokens=_openai_max_output_tokens(reasoning=reasoning),
         # AgentRunner owns retries so every attempt re-enters shared admission.
         max_retries=0,
         # Agno requests encrypted reasoning for stateless tool-call replay.
-        store=False,
-    )
-
-
-def _build_deepseek_responses(
-    model_id: str, *, api_key: str | None, reasoning: bool, base_url: str | None = None
-) -> Any:
-    """Build a DeepSeek model on the Responses API.
-
-    DeepSeek is the fourth provider with the "unset means provider decides"
-    trap, and on Responses the fix is a first-class parameter rather than the
-    ``extra_body={"thinking": {"type": "disabled"}}`` side-channel the Chat
-    Completions adapter needed: ``reasoning.effort`` is *both* the toggle and
-    the dial, and ``none`` disables thinking. Verified live -- omitting
-    ``reasoning`` entirely spent 46 reasoning tokens, ``effort="none"`` spends
-    zero and emits no reasoning output item at all.
-    """
-    DeepSeekResponses = _compatible_deepseek_responses_class()
-    effort = _responses_effort(model_id, "deepseek", reasoning=reasoning)
-    return DeepSeekResponses(
-        id=split_provider(model_id)[1],
-        api_key=api_key,
-        # Omitted when not routed, so the class default (api.deepseek.com)
-        # stands -- passing base_url=None explicitly would null it instead.
-        **_endpoint_kwargs("deepseek", base_url),
-        reasoning={"effort": effort} if effort is not None else None,
-        # Same rule as OpenAI: whenever a reasoning config is sent, ask for a
-        # summary, or agno's streaming branch relabels every visible output_text
-        # delta as reasoning. DeepSeek accepts the field and never generates a
-        # summary (verified: `summary` is always `[]`), which is exactly why the
-        # non-streaming echo needs its own override in the model class.
-        reasoning_summary="auto" if effort is not None else None,
-        max_output_tokens=_openai_max_output_tokens(reasoning=reasoning),
-        max_retries=0,
-        # Documented as unsupported and always reported back as false. Sent
-        # anyway so the value we ask for matches the value we get.
         store=False,
     )
 
@@ -2293,6 +2252,7 @@ def build_model(
     return _build_model_from_route(
         model_id,
         route,
+        settings=settings,
         api_key=api_key,
         cache_system_prompt=cache_system_prompt,
         reasoning=reasoning,
@@ -2303,6 +2263,7 @@ def _build_model_from_route(
     model_id: str,
     route: "SpendDecision",
     *,
+    settings: Settings | None,
     api_key: str | None = None,
     cache_system_prompt: bool = False,
     reasoning: bool = False,
@@ -2310,13 +2271,19 @@ def _build_model_from_route(
     """Build from one already-resolved spend decision without re-evaluation."""
     provider, model = split_provider(model_id)
     reasoning = reasoning and provider_capabilities(model_id).supports_reasoning
-    reasoning_effort = _reasoning_effort_for(model_id, provider) if reasoning else None
     key = api_key or route.api_key or None
     base_url = route.sdk_base_url
-    if provider == "openai":
-        return _build_openai_responses(
-            model_id, api_key=key, reasoning=reasoning, base_url=base_url
+    if provider in {"openai", "deepseek"}:
+        return _build_responses(
+            model_id,
+            api_key=key,
+            reasoning=reasoning,
+            base_url=base_url,
+            settings=settings,
         )
+    reasoning_effort = (
+        _reasoning_effort_for(model_id, provider, settings) if reasoning else None
+    )
     if provider == "gemini":
         Gemini = _compatible_gemini_class()
         options = _endpoint_kwargs("gemini", base_url)
@@ -2365,10 +2332,6 @@ def _build_model_from_route(
             include_thoughts=reasoning,
             **options,
         )
-    if provider == "deepseek":
-        return _build_deepseek_responses(
-            model_id, api_key=key, reasoning=reasoning, base_url=base_url
-        )
     Claude = _compatible_claude_class()
 
     thinking, output_config = _anthropic_thinking(model, reasoning=reasoning)
@@ -2406,45 +2369,29 @@ def build_search_equipped(
     plan = plan_search(model_id, search_mode)
     if plan.strategy == "none":
         raise ValueError("advisor web search is disabled by search_mode=off")
-    route = resolve_route(model_id, settings=resolved_settings)
-    api_key = route.api_key or None
-    base_url = route.sdk_base_url
-    reasoning = reasoning and provider_capabilities(model_id).supports_reasoning
-
-    if plan.strategy == "native_openai":
-        return (
-            _build_openai_responses(
-                model_id, api_key=api_key, reasoning=reasoning, base_url=base_url
-            ),
-            [OPENAI_WEB_SEARCH_TOOL],
-        )
-    if plan.strategy == "native_deepseek":
-        from resume_tailor_harness.deepseek_search import DeepSeekSearchTools
-
-        search = DeepSeekSearchTools(settings=resolved_settings)
-        return (
-            _build_deepseek_responses(
-                model_id, api_key=api_key, reasoning=reasoning, base_url=base_url
-            ),
-            # Preserve caller-owned search budgets/backends in auto mode.
-            [tool_search]
-            if tool_search is not None and search_mode != "native"
-            else [search.web_search, search.fetch_web],
-        )
-    if plan.strategy == "native_gemini":
-        # Sub2API implements GenerateContent, not /interactions. Reuse the
-        # same native model for search so tools, thinking and routing agree.
-        model = _build_model_from_route(model_id, route, reasoning=reasoning)
-        model.search = True
-        return model, []
-
-    model = _build_model_from_route(
+    model = build_model(
         model_id,
-        route,
-        api_key=api_key,
+        settings=resolved_settings,
         cache_system_prompt=cache_system_prompt,
         reasoning=reasoning,
     )
+
+    if plan.strategy == "native_openai":
+        return model, [OPENAI_WEB_SEARCH_TOOL]
+    if plan.strategy == "native_deepseek":
+        # Preserve caller-owned search budgets/backends in auto mode.
+        if tool_search is not None and search_mode != "native":
+            return model, [tool_search]
+        from resume_tailor_harness.deepseek_search import DeepSeekSearchTools
+
+        search = DeepSeekSearchTools(settings=resolved_settings)
+        return model, [search.web_search, search.fetch_web]
+    if plan.strategy == "native_gemini":
+        # Sub2API implements GenerateContent, not /interactions. Reuse the
+        # same native model for search so tools, thinking and routing agree.
+        model.search = True
+        return model, []
+
     if plan.strategy == "native_anthropic":
         return model, [anthropic_web_search_tool(model_id)]
     if plan.strategy == "tool":

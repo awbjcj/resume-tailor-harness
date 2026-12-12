@@ -48,9 +48,8 @@ from resume_tailor_harness.profile.importance import (
     score_profile,
 )
 
-# Bump whenever synthesis or entailment instructions change so cached
-# synthesis fragments re-run.
-SYNTHESIS_PROMPT_VERSION = 4
+# Reverify cached fragments when synthesis instructions or evidence checks change.
+SYNTHESIS_PROMPT_VERSION = 5
 
 
 class SynthesizedClaim(ExtensibleModel):
@@ -211,7 +210,7 @@ def _proper_nouns(text: str) -> set[str]:
     nouns: set[str] = set()
     for sentence in _SENTENCE_SPLIT.split(text):
         for match in list(_WORD.finditer(sentence))[1:]:
-            word = match.group()
+            word = match.group().rstrip(".")
             if word[0].isupper():
                 nouns.add(word)
     return nouns
@@ -220,11 +219,15 @@ def _proper_nouns(text: str) -> set[str]:
 def _tech_failures(tech: list[str], source_text: str) -> dict[str, str]:
     """Bad tech token -> failure reason (deterministic, entry-level check)."""
     source_folded = _normalize_ws(source_text).casefold()
-    return {
-        token: f"tech {token!r} not in source"
-        for token in tech
-        if token.casefold() not in source_folded
-    }
+    failures = {}
+    for token in tech:
+        name = _normalize_ws(token).casefold()
+        # Keep punctuation in names such as C++ and C# distinct from C.
+        if not name or not re.search(
+            rf"(?<![a-z0-9_+#]){re.escape(name)}(?![a-z0-9_+#])", source_folded
+        ):
+            failures[token] = f"tech {token!r} not in source"
+    return failures
 
 
 def deterministic_failures(
@@ -234,7 +237,7 @@ def deterministic_failures(
     reasons: list[str] = []
     source_folded = _normalize_ws(source_text).casefold()
 
-    if not claim.support:
+    if not any(excerpt.strip() for excerpt in claim.support):
         reasons.append("no supporting excerpt")
     for excerpt in claim.support:
         if _normalize_ws(excerpt).casefold() not in source_folded:
@@ -308,7 +311,11 @@ def _apply_verdicts(
     failures: dict[tuple[int, int], str],
 ) -> None:
     content = expect_schema(result, ClaimVerdicts, source="synthesis entailment")
-    verdicts = {verdict.index: verdict for verdict in content.verdicts}
+    # A repeated index must never turn a rejection into approval by ordering.
+    verdicts: dict[int, ClaimVerdict] = {}
+    for verdict in content.verdicts:
+        if verdict.verdict == "unsupported" or verdict.index not in verdicts:
+            verdicts[verdict.index] = verdict
     for index, (key, _) in enumerate(pending):
         verdict = verdicts.get(index)
         if verdict is None or verdict.verdict != "supported":

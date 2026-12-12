@@ -111,6 +111,49 @@ def test_distinct_inline_postings_do_not_merge_on_board_url():
         assert len(session.exec(select(Job)).all()) == 2
 
 
+@pytest.mark.parametrize("status", ["raw", "extracted"])
+def test_archived_inline_postings_do_not_capture_new_observations(status):
+    from resume_tailor_harness.tracking.repository import archive_job, restore_job
+    from resume_tailor_harness.tracking.tables import Job
+
+    engine = make_engine("sqlite://")
+    init_db(engine)
+    with Session(engine) as session:
+        store = ScrapeStore(session)
+        item = Observation(
+            source_id="board",
+            revision=1,
+            job_key="one",
+            accepted=True,
+            facts=JobFacts(
+                source_url="https://example.com/jobs",
+                title="Engineer",
+                jd_text="Build software for our team.",
+            ),
+        )
+        first_id = ingest_observation(session, item, store, inline=True)
+        assert first_id is not None
+        first = session.get(Job, first_id)
+        assert first is not None
+        first.status = status
+        archive_job(session, first_id)
+
+        def replay(observation_id):
+            new = item.model_copy(update={"id": observation_id})
+            return ingest_observation(session, new, store, inline=True)
+
+        active_id = replay("second")
+        assert active_id is not None and active_id != first_id
+        assert replay("third") == active_id
+        assert first.archived_at is not None
+
+        restore_job(session, first_id)
+        assert first.archived_at is None and first.status == status
+        assert replay("after-restore") == active_id
+        archive_job(session, active_id)
+        assert replay("original-only") == first_id
+
+
 def test_explicit_override_projects_latest_source_facts_for_a_progressed_job():
     from resume_tailor_harness.services.scrape_corrections import set_job_override
     from resume_tailor_harness.tracking.tables import Job, JobStatus

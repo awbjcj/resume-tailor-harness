@@ -60,6 +60,7 @@ def _validation_details(exc: RequestValidationError) -> list[dict[str, Any]]:
 def install_error_handlers(app: FastAPI) -> None:
     from resume_tailor_harness.mailboxes.models import MailboxError
     from resume_tailor_harness.gmail.errors import GmailApiError
+    from resume_tailor_harness.setup.env_writer import InvalidEnvValue
     from resume_tailor_harness.tenancy.limits import CostRateUnavailableError
     from resume_tailor_harness.tenancy.quotas import (
         CostQuotaExceededError,
@@ -100,32 +101,45 @@ def install_error_handlers(app: FastAPI) -> None:
             headers={"Cache-Control": "no-store"},
         )
 
+    @app.exception_handler(InvalidEnvValue)
+    async def _invalid_env(_: Request, exc: InvalidEnvValue) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content=_envelope("INVALID_SETTING", str(exc)),
+            headers={"Cache-Control": "no-store"},
+        )
+
     @app.exception_handler(RequestValidationError)
     async def _validation(
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        path = request.url.path
+        # Never echo rejected credentials. Mailbox forms use field locations
+        # to highlight errors, but do not need the input or validator context.
+        if (
+            "/application-account" in path
+            or path
+            in {
+                "/api/admin/routing",
+                "/api/admin/routing/decisions",
+                "/api/secrets",
+                "/api/setup/provider",
+            }
+            or path.startswith("/api/auth/")
+        ):
+            details = None
+        elif "/mailboxes" in path:
+            details = [
+                {"loc": error["loc"], "type": error["type"]} for error in exc.errors()
+            ]
+        else:
+            details = _validation_details(exc)
         return JSONResponse(
             status_code=422,
             # Validation details can contain submitted personal answers. The
             # route's Response headers do not survive exception handling.
             headers={"Cache-Control": "no-store"},
-            content=_envelope(
-                "VALIDATION_ERROR",
-                "Request validation failed",
-                # Pydantic errors include raw input (including rejected secrets).
-                None
-                if (
-                    "/application-account" in request.url.path
-                    or request.url.path
-                    in {"/api/admin/routing/decisions", "/api/setup/provider"}
-                )
-                else [
-                    {"loc": error["loc"], "type": error["type"]}
-                    for error in exc.errors()
-                ]
-                if "/mailboxes" in request.url.path
-                else _validation_details(exc),
-            ),
+            content=_envelope("VALIDATION_ERROR", "Request validation failed", details),
         )
 
     @app.exception_handler(StarletteHTTPException)

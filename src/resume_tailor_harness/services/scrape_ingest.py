@@ -11,6 +11,10 @@ from resume_tailor_harness.discovery.scraper.tables import (
     ScrapeOverrideRow,
 )
 from resume_tailor_harness.models.job import EmploymentType, JobCriteria, SalaryRange
+from resume_tailor_harness.tracking.repository import (
+    find_active_by_source_identity,
+    find_existing,
+)
 from resume_tailor_harness.tracking.tables import Job
 
 
@@ -153,11 +157,8 @@ def find_observed_job(
     inline: bool = False,
 ) -> Job | None:
     if inline:
-        return session.exec(
-            select(Job).where(col(Job.source_identity) == observation.job_key)
-        ).first()
+        return find_active_by_source_identity(session, observation.job_key)
     from resume_tailor_harness.discovery.merge import IncomingJob
-    from resume_tailor_harness.tracking.repository import find_existing
 
     facts = store.effective_facts(observation)
     incoming = IncomingJob.clean(

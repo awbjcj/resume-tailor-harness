@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router-dom";
 
+import { QueryFeedback } from "@/components/QueryFeedback";
 import { Field, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import {
   findCatalogModel,
@@ -16,27 +17,11 @@ import { SettingsPage, SettingsSection } from "../SettingsPage";
 
 const AI_KEYS = new Set(["anthropicApiKey", "openaiApiKey", "geminiApiKey", "deepseekApiKey"]);
 
-type ModelsDoc = {
-  cheapModel: string;
-  midModel: string;
-  premiumModel: string;
-  cheapReasoningEffort: string | null;
-  midReasoningEffort: string | null;
-  premiumReasoningEffort: string | null;
-};
-
-type ModelField = {
-  tier: "cheap" | "mid" | "premium";
-  key: "cheapModel" | "midModel" | "premiumModel";
-  effortKey: "cheapReasoningEffort" | "midReasoningEffort" | "premiumReasoningEffort";
-  label: string;
-};
-
-const MODEL_FIELDS: ModelField[] = [
+const MODEL_FIELDS = [
   { tier: "cheap", key: "cheapModel", effortKey: "cheapReasoningEffort", label: "Cheap tier model" },
   { tier: "mid", key: "midModel", effortKey: "midReasoningEffort", label: "Mid tier model" },
   { tier: "premium", key: "premiumModel", effortKey: "premiumReasoningEffort", label: "Premium tier model" },
-];
+] as const;
 
 export function KeysSettingsPage() {
   const secrets = useSecrets();
@@ -44,7 +29,7 @@ export function KeysSettingsPage() {
   const models = useConfig("/api/config/models");
   const saveModels = useSaveConfig("/api/config/models");
   const catalog = useModelCatalog();
-  const { draft, setDraft, dirty, reset } = useDraft(models.data as ModelsDoc | undefined);
+  const { draft, setDraft, dirty, reset } = useDraft(models.data);
   const location = useLocation();
 
   // Preserve OAuth links created before Gmail moved to email settings.
@@ -65,52 +50,43 @@ export function KeysSettingsPage() {
           onSave={(patch) => saveSecrets.mutateAsync(patch)} />
       </SettingsSection>
       <SettingsSection title="Model tiers" description="Pick a model for each tier, then save all your model choices below.">
+        {catalog.error && <QueryFeedback error={catalog.error} onRetry={catalog.refetch} />}
         <FieldSet disabled={saveModels.isPending}>
-        <FieldGroup className="gap-6">
-          {MODEL_FIELDS.map((f) => {
-            const model = findCatalogModel(catalog.data, draft[f.key]);
-            return (
-              <Field key={f.key}>
-                <FieldLabel htmlFor={f.key}>{f.label}</FieldLabel>
+          <FieldGroup className="gap-6">
+            {MODEL_FIELDS.map(({ tier, key, effortKey, label }) => (
+              <Field key={key}>
+                <FieldLabel htmlFor={key}>{label}</FieldLabel>
                 <ModelPicker
-                  id={f.key}
-                  value={draft[f.key]}
+                  id={key}
+                  value={draft[key]}
                   catalog={catalog.data}
-                  tier={f.tier}
+                  tier={tier}
                   onChange={(value) => {
                     const next = findCatalogModel(catalog.data, value);
+                    const effort = draft[effortKey];
                     setDraft({
                       ...draft,
-                      [f.key]: value,
-                      [f.effortKey]: next?.reasoningEfforts.includes(
-                        draft[f.effortKey] ?? "",
-                      )
-                        ? draft[f.effortKey]
-                        : null,
+                      [key]: value,
+                      [effortKey]: effort && next?.reasoningEfforts.includes(effort) ? effort : null,
                     });
                   }}
                 />
-                {model && (
-                  <ModelTuningControls
-                    modelId={draft[f.key]}
-                    reasoningEffort={draft[f.effortKey]}
-                    catalog={catalog.data}
-                    onReasoningEffortChange={(value) =>
-                      setDraft({ ...draft, [f.effortKey]: value })
-                    }
-                  />
-                )}
+                <ModelTuningControls
+                  modelId={draft[key]}
+                  reasoningEffort={draft[effortKey] ?? null}
+                  catalog={catalog.data}
+                  onReasoningEffortChange={(value) => setDraft({ ...draft, [effortKey]: value })}
+                />
               </Field>
-            );
-          })}
-        </FieldGroup>
+            ))}
+          </FieldGroup>
         </FieldSet>
       </SettingsSection>
       {serviceKeys.length > 0 && <SettingsSection title="Discovery & service access" description="Use these keys to connect job sites and other services. Save each key on its own.">
         <SecretsForm statuses={serviceKeys} saving={saveSecrets.isPending} onSave={(patch) => saveSecrets.mutateAsync(patch)} />
       </SettingsSection>}
       <SaveBar dirty={dirty} saving={saveModels.isPending} canSave={MODEL_FIELDS.every((field) => draft[field.key].trim().length > 0)}
-        onSave={() => saveModels.mutate(draft as never, { onSuccess: (saved) => setDraft(saved as ModelsDoc) })}
+        onSave={() => saveModels.mutate(draft, { onSuccess: setDraft })}
         onDiscard={reset} />
     </SettingsPage>
   );

@@ -21,6 +21,7 @@ from resume_tailor_harness.discovery.merge import (
 )
 from resume_tailor_harness.tracking.repository import (
     company_rename_collides,
+    find_active_by_source_identity,
     find_existing,
     has_progress,
 )
@@ -84,9 +85,7 @@ def save_or_upgrade(
         stale_company=stale_company,
     )
     if source_identity:
-        existing = session.execute(
-            select(Job).where(col(Job.source_identity) == source_identity)
-        ).scalar_one_or_none()
+        existing = find_active_by_source_identity(session, source_identity)
     else:
         existing = find_existing(
             session,
@@ -125,13 +124,7 @@ def save_or_upgrade(
         action = Skip()
     if isinstance(action, Insert) and not allow_insert:
         return None, IngestOutcome.quota_skipped
-    result, outcome = _apply(
-        session, existing, incoming, action, False if source_identity else commit
-    )
-    if source_identity and result is not None:
-        result.source_identity = source_identity
-        _persist(session, result, commit)
-    return result, outcome
+    return _apply(session, existing, incoming, action, commit, source_identity)
 
 
 def _apply(
@@ -140,6 +133,7 @@ def _apply(
     incoming: IncomingJob,
     action: MergeAction,
     commit: bool,
+    source_identity: str | None,
 ) -> tuple[Job | None, IngestOutcome]:
     """Carry out the pure merge decision against the database."""
     if isinstance(action, Skip):
@@ -147,6 +141,7 @@ def _apply(
     if isinstance(action, Insert):
         job = Job(
             source=incoming.source,
+            source_identity=source_identity,
             jd_text=incoming.jd_text,
             url=incoming.url,
             company=incoming.company,

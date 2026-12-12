@@ -463,6 +463,12 @@ def test_september_22_model_rates_are_priced_at_current_public_rates(tmp_path):
             (8_000_000, 400_000, 10_000_000, 40_000_000),
             (16_000_000, 800_000, 20_000_000, 60_000_000),
         ),
+        (
+            "gpt-6.3-astra",
+            datetime(2026, 12, 11, tzinfo=UTC),
+            (8_000_000, 400_000, 10_000_000, 40_000_000),
+            (16_000_000, 800_000, 20_000_000, 60_000_000),
+        ),
     ],
 )
 def test_openai_rates_preserve_release_and_context_boundaries(

@@ -13,6 +13,6 @@ export function setupModelsReady(status: SetupStatus) {
 export function useSetupStatus() {
   return useQuery({
     queryKey: ["setup-status"],
-    queryFn: () => unwrap(api.GET("/api/setup/status", {} as never)) as Promise<SetupStatus>,
+    queryFn: ({ signal }) => unwrap(api.GET("/api/setup/status", { signal })),
   });
 }

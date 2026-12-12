@@ -43,6 +43,28 @@ def _context(tmp_path, settings: Settings) -> UserContext:
     )
 
 
+@pytest.mark.parametrize("search", [None, "native", "tool"])
+def test_explicit_settings_apply_to_reasoning_as_well_as_routing(search):
+    settings = _settings(
+        openai_api_key="oai-direct",
+        premium_model="openai:gpt-6.2-astra",
+        premium_reasoning_effort="xhigh",
+    )
+    if search is None:
+        model = build_model(settings.premium_model, reasoning=True, settings=settings)
+    else:
+        model, _ = build_search_equipped(
+            settings.premium_model,
+            mode=search,
+            reasoning=True,
+            settings=settings,
+            tool_search=object(),
+        )
+    assert model.api_key == "oai-direct"
+    assert model.reasoning == {"effort": "xhigh"}
+    assert model.id == "gpt-6.3-astra"
+
+
 def test_build_model_keeps_each_gateway_key_and_endpoint_together():
     settings = _settings(
         sub2api_base_url=GATEWAY,

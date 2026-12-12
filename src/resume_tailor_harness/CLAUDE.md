@@ -61,7 +61,7 @@ different model or SDK version.
 - **Lazy SDK imports.** `build_model` imports the agno provider class _inside_ its
   branch, so a Claude-only run never imports `openai` or `google-genai`, and a
   missing optional SDK fails only when that provider is actually selected.
-- **OpenAI agents use `/v1/responses`.** `_build_openai_responses` is the only
+- **OpenAI agents use `/v1/responses`.** `_build_responses` is the only
   OpenAI construction site; both `build_model` and `build_search_equipped` use
   it so reasoning, output-budget, and state policies cannot drift. Responses
   allows reasoning and function tools in the same request.
@@ -70,7 +70,7 @@ different model or SDK version.
   and `max`. A catalogued non-reasoning model receives its lowest declared
   effort; an uncatalogued id omits `reasoning` because its vocabulary is
   unknown.
-- **GPT-6.1 Sol and GPT-6.2 Astra and Sol** accept
+- **GPT-6.1 Sol, GPT-6.2 Sol and GPT-6.3 Astra** accept
   `low`/`medium`/`high`/`xhigh`/`max`; non-reasoning agents use `low` because
   `none` and `minimal` are rejected. Tool calling uses Responses. Cached
   input costs 5% of ordinary input, with full-request pricing above 272K.
@@ -105,7 +105,7 @@ different model or SDK version.
   byte-identical `TextDelta`, alternating the two kinds on every token, so the
   chat rendered one "Show reasoning" disclosure plus one markdown block per
   token (239 SSE events on a coach turn where 16 suffice).
-  `_build_openai_responses` therefore sends `reasoning_summary="auto"` whenever
+  `_build_responses` therefore sends `reasoning_summary="auto"` whenever
   it sends `reasoning`, and nothing when the id is uncatalogued. Verified live
   on `gpt-5.6-terra`: accepted at every effort, duplication drops to zero, and a
   genuinely reasoning call streams real summaries (752 reasoning tokens) instead

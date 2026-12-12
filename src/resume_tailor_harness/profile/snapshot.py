@@ -19,7 +19,7 @@ def profile_snapshot(profile_dir: Path | str) -> dict:
     facts_path = root / "facts.json"
     if facts_path.exists():
         facts = load_facts(facts_path)
-        fact_ids = sorted(collect_fact_ids(facts))
+        fact_ids = sorted(collect_fact_ids(facts, include_inferred=True))
         bullets = {
             experience.id: {
                 "total": len(experience.bullets),

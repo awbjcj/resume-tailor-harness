@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter, defaultdict
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Literal, Sequence, cast
@@ -19,7 +20,11 @@ from sqlmodel import Session, select
 
 from resume_tailor_harness.db import workspace_write
 from resume_tailor_harness.profile.store import load_facts
-from resume_tailor_harness.render.export import export_job_artifacts, resume_json_name
+from resume_tailor_harness.render.export import (
+    cover_letter_json_name,
+    export_job_artifacts,
+    resume_json_name,
+)
 from resume_tailor_harness.services.pagination import Page, page_from_slice
 from resume_tailor_harness.services.application_materials import (
     MaterialSelectionError,
@@ -49,7 +54,6 @@ from resume_tailor_harness.tracking.repository import (
     delete_artifact_rows,
     delete_job,
     delete_job_row,
-    get_cover_letter,
     get_job,
     job_has_progress,
     progressed_job_ids,
@@ -184,23 +188,32 @@ def bulk_apply(
     status: str | None = None,
     dry_run: bool = True,
 ) -> BulkResult:
-    target_ids = _target_ids(
-        session,
-        board=board,
-        scope=scope,
-        board_filter=board_filter,
-        ids=ids,
-    )
+    with nullcontext() if dry_run else workspace_write(session):
+        target_ids = _target_ids(
+            session, board=board, scope=scope, board_filter=board_filter, ids=ids
+        )
+        return _apply_to_targets(session, target_ids, action, status, dry_run)
+
+
+def _apply_to_targets(
+    session: Session,
+    target_ids: list[int],
+    action: BulkAction,
+    status: str | None,
+    dry_run: bool,
+) -> BulkResult:
     id_col = cast(Any, Job.id)
-    jobs = {
-        job.id: job
-        for job in session.exec(select(Job).where(id_col.in_(target_ids))).all()
-    }
+    query = (
+        select(Job)
+        .where(id_col.in_(target_ids))
+        .execution_options(populate_existing=True)
+    )
+    jobs = {job.id: job for job in session.exec(query)}
     affected = 0
     skipped = 0
     reasons: Counter[str] = Counter()
     progress_guarded = action in {"delete", "approve", "setStatus"}
-    progressed = progressed_job_ids(session) if progress_guarded else set()
+    progressed = progressed_job_ids(session, target_ids) if progress_guarded else set()
 
     for job_id in target_ids:
         job = jobs.get(job_id)
@@ -231,19 +244,8 @@ def bulk_apply(
         elif action == "setStatus":
             if status is None:
                 raise ValueError("status is required for setStatus")
-            if (
-                job.status == JobStatus.rejected.value
-                and status not in _DISCOVERY_STAGE_STATUSES
-            ):
-                job.gate_override = True
-                # The prior rejection no longer applies once the job is
-                # promoted; a stale reason would otherwise linger and be matched
-                # by the triage reject-reason filter. Mirrors reprocess().
-                job.reject_reason = None
-                job.reject_category = None
-            elif status in _DISCOVERY_STAGE_STATUSES:
-                job.gate_override = False
-            job.status = status
+            for key, value in stage_changes(job.status, status).items():
+                setattr(job, key, value)
             session.add(job)
         else:
             raise ValueError(f"Unknown bulk action {action!r}")
@@ -324,16 +326,17 @@ def select_resume_version(
 def select_cover_letter(
     session: Session, job_id: int, cover_letter_id: int
 ) -> Application | None:
-    if get_job(session, job_id) is None:
-        return None
-    cover_letter = get_cover_letter(session, cover_letter_id)
-    if cover_letter is None or cover_letter.job_id != job_id:
-        return None
-    if not cover_letter.fact_check_passed:
-        raise MaterialSelectionError("This cover letter failed fact-check and cannot be selected for an application")
-    application = application_for_job(session, job_id) or Application(job_id=job_id)
-    application.cover_letter_id = cover_letter_id
-    return save_application(session, application)
+    with workspace_write(session):
+        if get_job(session, job_id) is None:
+            return None
+        cover_letter = session.get(CoverLetter, cover_letter_id, populate_existing=True)
+        if cover_letter is None or cover_letter.job_id != job_id:
+            return None
+        if not cover_letter.fact_check_passed:
+            raise MaterialSelectionError("This cover letter failed fact-check and cannot be selected for an application")
+        application = application_for_job(session, job_id) or Application(job_id=job_id)
+        application.cover_letter_id = cover_letter_id
+        return save_application(session, application)
 
 
 def _deselect(session: Session, job_id: int, field: str) -> Application | None:
@@ -358,7 +361,8 @@ def deselect_resume_version(session: Session, job_id: int) -> Application | None
 
 
 def deselect_cover_letter(session: Session, job_id: int) -> Application | None:
-    return _deselect(session, job_id, "cover_letter_id")
+    with workspace_write(session):
+        return _deselect(session, job_id, "cover_letter_id")
 
 
 # --- artifact deletion ---------------------------------------------------
@@ -416,27 +420,28 @@ def _delete_artifacts(
         return ArtifactDeleteResult(0, blocked, missing)
 
     rows = list(found.values())
-    if model is ResumeVersion:
-        _delete_resume_rows(session, cast(list[ResumeVersion], rows))
-    else:
-        delete_artifact_rows(session, cover_letters=cast(Any, rows))
-    return ArtifactDeleteResult(len(rows))
-
-
-def _delete_resume_rows(session: Session, rows: list[ResumeVersion]) -> None:
     sidecars: dict[int, list[str]] = defaultdict(list)
     if current_context() is not None:
         for row in rows:
-            sidecars[row.job_id].append(resume_json_name(row))
+            name = (
+                resume_json_name(row)
+                if isinstance(row, ResumeVersion)
+                else cover_letter_json_name(row)
+            )
+            sidecars[row.job_id].append(name)
 
-    delete_artifact_rows(session, versions=rows)
+    if model is ResumeVersion:
+        delete_artifact_rows(session, versions=cast(list[ResumeVersion], rows))
+    else:
+        delete_artifact_rows(session, cover_letters=cast(list[CoverLetter], rows))
     for job_id, names in sidecars.items():
         try:
             export_job_artifacts(
-                session, job_id, removed_resume_sidecars=names, existing_only=True
+                session, job_id, removed_sidecars=names, existing_only=True
             )
         except (OSError, SQLAlchemyError, TenantPathError):
             logger.warning("could not refresh exports for job %s", job_id, exc_info=True)
+    return ArtifactDeleteResult(len(rows))
 
 
 def delete_resume_versions(
@@ -451,6 +456,7 @@ def delete_resume_versions(
 
 def delete_cover_letters(session: Session, ids: Sequence[int]) -> ArtifactDeleteResult:
     """Delete cover letters not selected for their job's application."""
-    return _delete_artifacts(
-        session, CoverLetter, cast(Any, Application.cover_letter_id), ids
-    )
+    with workspace_write(session):
+        return _delete_artifacts(
+            session, CoverLetter, cast(Any, Application.cover_letter_id), ids
+        )

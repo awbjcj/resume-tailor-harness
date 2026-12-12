@@ -16,15 +16,19 @@ dashboard readiness as well as Job detail.
 `Job.archived_at` (orthogonal to `status`) soft-hides a job; every view filters
 `archived_at IS NULL` — including the dedupe lookup (`find_existing`), so an archived
 (trash-binned) duplicate never blocks re-ingesting the same job as a fresh active row.
+Restoring a previous copy preserves its application history. Inline observations
+with that source identity follow the newest active job, so a restore cannot
+redirect updates away from its replacement.
 `has_progress(session, job_id)` — status in
 {approved, tailored, rendered} OR any ResumeVersion/CoverLetter OR an
 Application carrying real investment OR an active WorkspaceNote — is
 the single gate for irreversible paths. `delete_job` refuses jobs with progress and
 cascades incidental children in FK-safe order otherwise.
 
-**An `Application` alone is not progress (ADR-0013.)** It counts only when
-`status != "ready"`, or notes are non-blank, or it owns any `ApplicationEvent`,
-or a resume/cover-letter pointer is set. `upsert_application` writes a row
+**An `Application` alone is not progress (ADR-0013.)** It counts when
+`status != "ready"`, a submission timestamp survives a status reset, notes
+are non-blank, it owns an event or notification, or a resume/cover-letter
+pointer is set. `upsert_application` writes a row
 unconditionally, so bare existence meant merely opening the Tracking tab
 locked the job forever. The predicate is one shared SQLAlchemy expression,
 `_application_investment_clause`, used verbatim by both `has_progress` and

@@ -268,3 +268,9 @@ class LlmRateCreate(CamelModel):
         if value.tzinfo is None:
             raise ValueError("effective timestamps must include a UTC offset")
         return value.astimezone(timezone.utc)
+
+    @model_validator(mode="after")
+    def check_rate_window(self) -> "LlmRateCreate":
+        if self.effective_to is not None and self.effective_to <= self.effective_from:
+            raise ValueError("The rate must end after it starts")
+        return self

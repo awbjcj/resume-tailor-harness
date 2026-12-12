@@ -122,7 +122,7 @@ def remove_superseded_versions(
             checkpoint()
         delete_artifact_rows(session, versions=rows)
     try:
-        export_job_artifacts(session, job_id, removed_resume_sidecars=sidecars)
+        export_job_artifacts(session, job_id, removed_sidecars=sidecars)
     except Exception:
         # The database deletion has committed. Report the deleted IDs even if
         # a derived export could not be refreshed.

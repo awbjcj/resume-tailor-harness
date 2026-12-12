@@ -183,3 +183,43 @@ def test_delete_job_cascades_children_and_refuses_progress():
             s.exec(select(ResumeVersion).where(ResumeVersion.job_id == kid)).first()
             is not None
         )
+
+
+def test_deleting_a_job_detaches_source_history_and_removes_job_only_research():
+    from sqlmodel import select
+
+    from resume_tailor_harness.discovery.scraper.tables import ScrapeObservationRow
+    from resume_tailor_harness.tracking.repository import delete_job
+    from resume_tailor_harness.tracking.tables import (
+        HiringContactIntelligenceRow,
+        RolePreparationBriefRow,
+    )
+
+    with _session() as session:
+        keep, remove = [
+            _require_id(save_job(session, Job(source="scrape", company=name)).id)
+            for name in ("Acme", "Example")
+        ]
+        for job_id in (keep, remove):
+            session.add(HiringContactIntelligenceRow(job_id=job_id))
+            session.add(RolePreparationBriefRow(job_id=job_id))
+            session.add(
+                ScrapeObservationRow(
+                    id=str(job_id),
+                    job_key=f"posting-{job_id}",
+                    job_id=job_id,
+                    source_id="board",
+                    applied=True,
+                    payload="{}",
+                )
+            )
+        session.commit()
+
+        assert delete_job(session, remove)
+        assert session.exec(select(HiringContactIntelligenceRow.job_id)).all() == [keep]
+        assert session.exec(select(RolePreparationBriefRow.job_id)).all() == [keep]
+        observations = session.exec(select(ScrapeObservationRow)).all()
+        assert {row.id: (row.job_id, row.applied) for row in observations} == {
+            str(keep): (keep, True),
+            str(remove): (None, False),
+        }

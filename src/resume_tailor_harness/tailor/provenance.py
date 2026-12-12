@@ -1,9 +1,19 @@
-from typing import Any, Literal
+from collections.abc import Iterator
+from typing import Any, NamedTuple
 
 from pydantic import Field
 
 from resume_tailor_harness.models.base import ExtensibleModel, FactItem
-from resume_tailor_harness.models.profile import ProfileFacts, Skill
+from resume_tailor_harness.models.profile import (
+    Award,
+    Certification,
+    Experience,
+    ProfileFacts,
+    Project,
+    Publication,
+    Skill,
+    Volunteer,
+)
 from resume_tailor_harness.models.resume import ResumeContent
 from resume_tailor_harness.models.review import ReviewCritique, ReviewIssue, Severity
 
@@ -47,43 +57,53 @@ def index_facts(facts: ProfileFacts) -> dict[str, Any]:
     return index
 
 
-ProvenanceUse = Literal["skill", "bullet", "entity"]
+class _Citation(NamedTuple):
+    fact_id: str
+    expected: type[FactItem] = FactItem
+    owner_id: str | None = None
 
 
-def _referenced_uses(content: ResumeContent) -> list[tuple[str, ProvenanceUse]]:
-    uses: list[tuple[str, ProvenanceUse]] = []
-    # "entity" use, so the inferred-skill branch below rejects an inferred
-    # pointer in the summary exactly as it does for a bullet.
-    uses.extend((fact_id, "entity") for fact_id in content.summary_provenance)
-    uses.extend(
-        (record.id, "entity") for record in (*content.education, *content.languages)
-    )
-    for exp in content.experience:
-        uses.append((exp.provenance, "entity"))
-        uses.extend((bullet.provenance, "bullet") for bullet in exp.bullets)
-    for proj in (*content.projects, *content.portfolio):
-        uses.append((proj.provenance, "entity"))
-        uses.extend((bullet.provenance, "bullet") for bullet in proj.bullets)
+def _referenced_uses(content: ResumeContent) -> Iterator[_Citation]:
+    for fact_id in content.summary_provenance:
+        yield _Citation(fact_id)
+    for record in (*content.education, *content.languages):
+        yield _Citation(record.id, type(record))
+    for owners, kind in (
+        (content.experience, Experience),
+        ((*content.projects, *content.portfolio), Project),
+        (content.volunteer, Volunteer),
+    ):
+        for owner in owners:
+            yield _Citation(owner.provenance, kind)
+            for bullet in owner.bullets:
+                yield _Citation(bullet.provenance, owner_id=owner.provenance)
     for skills in content.skills.values():
-        uses.extend((skill.provenance, "skill") for skill in skills)
-    uses.extend(
-        (publication.provenance, "entity") for publication in content.publications
-    )
-    uses.extend(
-        (certification.provenance, "entity") for certification in content.certifications
-    )
-    uses.extend((award.provenance, "entity") for award in content.awards)
-    for vol in content.volunteer:
-        uses.append((vol.provenance, "entity"))
-        uses.extend((bullet.provenance, "bullet") for bullet in vol.bullets)
+        for skill in skills:
+            yield _Citation(skill.provenance, Skill)
+    for publication in content.publications:
+        yield _Citation(publication.provenance, Publication)
+    for certificate in content.certifications:
+        yield _Citation(certificate.provenance, Certification)
+    for award in content.awards:
+        yield _Citation(award.provenance, Award)
     for section in content.additional_sections:
-        uses.extend((entry.id, "entity") for entry in section.entries)
-    return uses
+        for entry in section.entries:
+            yield _Citation(entry.id, type(entry))
+
+
+def _owns_evidence(owner: FactItem, fact_id: str) -> bool:
+    if owner.id == fact_id:
+        return True
+    if isinstance(owner, Experience):
+        return any(bullet.id == fact_id for bullet in owner.bullets)
+    if isinstance(owner, Project):
+        return any(highlight.id == fact_id for highlight in owner.highlights)
+    return False
 
 
 def referenced_ids(content: ResumeContent) -> set[str]:
     """Every provenance id the resume claims to draw from."""
-    return {fact_id for fact_id, _usage in _referenced_uses(content)}
+    return {use.fact_id for use in _referenced_uses(content)}
 
 
 def _inferred_skill_problems(
@@ -127,7 +147,7 @@ def renderable_skill_pointer(fact: Any, index: dict[str, Any]) -> bool:
 
 
 def check_provenance(content: ResumeContent, facts: ProfileFacts) -> ProvenanceReport:
-    """Validate existence and the restricted use of inferred skill pointers.
+    """Check that each citation resolves to the right fact and evidence owner.
 
     `summary_provenance` defaults to an empty list so a resume stored before the
     field existed still deserializes, but a *newly checked* round with prose in
@@ -138,10 +158,10 @@ def check_provenance(content: ResumeContent, facts: ProfileFacts) -> ProvenanceR
     stricter rule without breaking legacy deserialization.
     """
     index = index_facts(facts)
-    missing = sorted(
-        fact_id for fact_id in referenced_ids(content) if fact_id not in index
-    )
+    missing: set[str] = set()
     invalid: set[str] = set()
+    if content.contact != facts.contact:
+        invalid.add("contact: must match the verified profile verbatim")
     duplicate_projects = {p.provenance for p in content.projects} & {
         p.provenance for p in content.portfolio
     }
@@ -189,21 +209,26 @@ def check_provenance(content: ResumeContent, facts: ProfileFacts) -> ProvenanceR
                 )
     if content.summary and not content.summary_provenance:
         invalid.add("summary: nonempty summary has no summary_provenance ids")
-    for fact_id, usage in _referenced_uses(content):
+    for fact_id, expected, owner_id in _referenced_uses(content):
         fact = index.get(fact_id)
-        if fact is None or not getattr(fact, "inferred", False):
+        if fact is None:
+            missing.add(fact_id)
             continue
-        if usage != "skill":
+        if not isinstance(fact, expected):
+            invalid.add(f"{fact_id}: expected a {expected.__name__} fact")
+        elif owner_id in index and not _owns_evidence(index[owner_id], fact_id):
+            invalid.add(f"{fact_id}: bullet must cite evidence belonging to {owner_id}")
+        elif isinstance(fact, Skill) and fact.inferred:
+            if expected is Skill:
+                invalid.update(_inferred_skill_problems(fact_id, fact, index))
+                continue
             invalid.add(
                 f"{fact_id}: inferred provenance is only valid for a skills-section entry"
             )
-            continue
-        invalid.update(_inferred_skill_problems(fact_id, fact, index))
-    ordered_invalid = sorted(invalid)
     return ProvenanceReport(
-        ok=not missing and not ordered_invalid,
-        missing=missing,
-        invalid=ordered_invalid,
+        ok=not missing and not invalid,
+        missing=sorted(missing),
+        invalid=sorted(invalid),
     )
 
 
@@ -257,13 +282,12 @@ def renderable_profile(facts: ProfileFacts) -> ProfileFacts:
     The gate keeps indexing the *full* facts, so a forbidden id arriving by any
     other route still fails. This narrows the menu; it does not relax the rule.
     """
+    index = index_facts(facts)
     return facts.model_copy(
         update={
             "skills": {
                 category: [
-                    skill
-                    for skill in skills
-                    if not (skill.inferred and skill.category != "hard")
+                    skill for skill in skills if renderable_skill_pointer(skill, index)
                 ]
                 for category, skills in facts.skills.items()
             }

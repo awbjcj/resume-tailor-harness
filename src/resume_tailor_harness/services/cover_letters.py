@@ -11,7 +11,6 @@ from resume_tailor_harness.cover_letter.service import generate_cover_letter
 from resume_tailor_harness.career_skills.models import CoverLetterSkillName
 from resume_tailor_harness.profile.store import load_facts
 from resume_tailor_harness.progress import ProgressReporter
-from resume_tailor_harness.render.export import export_job_artifacts
 from resume_tailor_harness.services.agents import build_cover_letter_bundle
 from resume_tailor_harness.services.tailoring import resolve_targets
 from resume_tailor_harness.tracking.repository import jobs_by_status
@@ -78,7 +77,8 @@ def write_cover_letters(
             raise RuntimeError("Cover letter was not persisted")
         assert job.id is not None
         path = render_cover_letter(session, cover.id)
-        export_job_artifacts(session, job.id)
+        if path is None:
+            raise RuntimeError("Cover letter was removed during rendering")
         results.append(
             CoverLetterResult(
                 job_id=job.id,

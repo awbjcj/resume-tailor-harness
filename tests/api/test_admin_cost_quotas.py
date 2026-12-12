@@ -1,9 +1,11 @@
 from datetime import datetime, timezone
 
+import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from resume_tailor_harness.api.auth import hash_password
+from resume_tailor_harness.tenancy.costs import find_rate, seed_llm_rates
 from resume_tailor_harness.tenancy.system_db import LlmRate, OpenAICreditReservation, User
 
 
@@ -230,6 +232,63 @@ def test_admin_rate_catalog_exposes_decisions_separately_from_responses(mu_clien
         row["model"] == "gpt-6-luna" and row["outputMicrosPerMillion"] == 500_000
         for row in rows
     )
+
+
+def _temporary_rate(provider, model, maximum):
+    return {
+        "provider": provider,
+        "model": model,
+        "contextMaxTokens": maximum,
+        "effectiveFrom": "2027-01-01T00:00:00Z",
+        "effectiveTo": "2027-02-01T00:00:00Z",
+        "inputMicrosPerMillion": 1,
+        "outputMicrosPerMillion": 2,
+        "sourceUrl": "https://example.com/rates",
+        "reason": "temporary rate",
+    }
+
+
+def test_invalid_rate_windows_do_not_close_the_predecessor(mu_app, mu_client):
+    assert _login(mu_client).status_code == 200
+    body = _temporary_rate("openai", "gpt-6.3-astra", 272_000)
+    for end in ("2026-12-31T23:59:59Z", "2026-12-31T19:00:00-05:00"):
+        response = mu_client.post(
+            "/api/admin/llm-rates", json={**body, "effectiveTo": end}
+        )
+        assert response.status_code == 422
+    assert (
+        find_rate(
+            mu_app.state.system_engine,
+            "openai",
+            "gpt-6.3-astra",
+            now=datetime(2027, 1, 1, tzinfo=timezone.utc),
+        )
+        is not None
+    )
+
+
+@pytest.mark.parametrize(
+    "provider,model,maximum",
+    [
+        ("openai", "gpt-6.3-astra", 272_000),
+        ("gemini", "gemini-4-carbon", None),
+        ("anthropic", "claude-sonnet-5", None),
+    ],
+)
+def test_reseeding_does_not_restore_an_expired_rate(
+    mu_app, mu_client, provider, model, maximum
+):
+    assert _login(mu_client).status_code == 200
+    response = mu_client.post(
+        "/api/admin/llm-rates",
+        json=_temporary_rate(provider, model, maximum),
+    )
+    assert response.status_code == 201, response.text
+    engine = mu_app.state.system_engine
+    expiry = datetime(2027, 2, 1, tzinfo=timezone.utc)
+    assert find_rate(engine, provider, model, now=expiry) is None
+    seed_llm_rates(engine)
+    assert find_rate(engine, provider, model, now=expiry) is None
 
 
 def test_future_rate_version_closes_matching_open_version(mu_app, mu_client):

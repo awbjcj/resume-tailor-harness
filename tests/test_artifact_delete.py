@@ -103,6 +103,8 @@ def test_workspace_delete_removes_the_versions_exported_content_after_job_rename
         job_id = _job(session)
         remove = _version(session, job_id, round=1)
         keep = _version(session, job_id, round=1)
+        remove_letter = _letter(session, job_id)
+        keep_letter = _letter(session, job_id)
         out = export_job_artifacts(session, job_id)
         assert out is not None
         job = session.get(Job, job_id)
@@ -111,11 +113,15 @@ def test_workspace_delete_removes_the_versions_exported_content_after_job_rename
         save_job(session, job)
 
         assert board.delete_resume_versions(session, [remove]).deleted == 1
+        assert board.delete_cover_letters(session, [remove_letter]).deleted == 1
 
         assert not (out / f"resume-v{remove}-tailor.content.json").exists()
         assert (out / f"resume-v{keep}-tailor.content.json").is_file()
+        assert not (out / f"cover-letter-v{remove_letter}-draft.content.json").exists()
+        assert (out / f"cover-letter-v{keep_letter}-draft.content.json").is_file()
         manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
         assert [version["id"] for version in manifest["resumeVersions"]] == [keep]
+        assert [letter["id"] for letter in manifest["coverLetters"]] == [keep_letter]
 
 
 @pytest.mark.parametrize("symlink_alias", [False, True])

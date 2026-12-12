@@ -1,9 +1,12 @@
 from typing import cast
 
+import pytest
 from typer.testing import CliRunner
 
 from resume_tailor_harness import cli
 from resume_tailor_harness.db import get_session, init_db, make_engine
+from resume_tailor_harness.services.errors import StageFailure
+from resume_tailor_harness.tailor.service import TailorOutcome
 from resume_tailor_harness.tracking.repository import get_job
 from resume_tailor_harness.tracking.tables import Job, JobStatus, ResumeVersion
 
@@ -40,6 +43,40 @@ def test_approve_sets_status_approved(tmp_path):
         assert job.status == JobStatus.approved.value
 
 
+@pytest.mark.parametrize("status", ["tailored", "rendered"])
+def test_approve_does_not_demote_later_stages(tmp_path, status):
+    db_url = f"sqlite:///{tmp_path / 'jobs.db'}"
+    job_id = _seed(db_url, status)
+
+    result = runner.invoke(cli.app, ["approve", str(job_id), "--db-url", db_url])
+
+    assert result.exit_code == 0, result.output
+    assert status in result.output
+    with get_session(make_engine(db_url)) as session:
+        job = get_job(session, job_id)
+        assert job is not None and job.status == status
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_tailor_reports_failures_and_only_exits_nonzero_on_total_failure(
+    tmp_path, monkeypatch, partial
+):
+    db_url = f"sqlite:///{tmp_path / 'jobs.db'}"
+    job_id = _seed(db_url, JobStatus.approved.value)
+    outcome = TailorOutcome(
+        failures={job_id: StageFailure.from_exception(ValueError("invalid draft"))}
+    )
+    if partial:
+        other = _seed(db_url, JobStatus.approved.value)
+        outcome.versions[other] = [ResumeVersion(job_id=other, fact_check_passed=True)]
+    monkeypatch.setattr(cli, "tailor", lambda *args, **kwargs: outcome)
+
+    result = runner.invoke(cli.app, ["tailor", "--approved", "--db-url", db_url])
+
+    assert result.exit_code == (0 if partial else 1), result.output
+    assert f"Job #{job_id} failed: ValueError: invalid draft" in result.output
+
+
 def test_tailor_processes_a_job(tmp_path, monkeypatch):
     # The tailor command now delegates to the tailoring service; the CLI keeps
     # the not-found guard and formats the per-job summary line.
@@ -58,8 +95,6 @@ def test_tailor_processes_a_job(tmp_path, monkeypatch):
         facts_path=None,
         reporter=None,
     ):
-        from resume_tailor_harness.tailor.service import TailorOutcome
-
         return TailorOutcome(
             versions=cast(
                 dict[int, list[ResumeVersion]],

@@ -171,6 +171,24 @@ def test_delete_where_survives_an_unreadable_sibling(store, tmp_path):
     assert (tmp_path / "session-bad.json").exists()
 
 
+def test_misfiled_session_cannot_redirect_a_bulk_delete(store, tmp_path):
+    _seed(store, tmp_path, "keep")
+    bad = tmp_path / "session-misfiled.json"
+    bad.write_text(_Session(session_id="keep", payload="remove").model_dump_json())
+
+    assert store.delete_where(tmp_path, lambda row: row["payload"] == "remove") == 0
+    assert store.load(tmp_path, "keep")["payload"] == ""
+    with pytest.raises(ValueError, match="invalid probe session"):
+        store.load(tmp_path, "misfiled")
+
+
+def test_mutation_cannot_change_the_session_id(store, tmp_path):
+    _seed(store, tmp_path, "original")
+    with pytest.raises(ValueError, match="session id"):
+        store.mutate(tmp_path, "original", lambda row: row.update(session_id="other"))
+    assert not (tmp_path / "session-other.json").exists()
+
+
 def test_rename_trims_and_validates_title(store, tmp_path):
     _seed(store, tmp_path, "s1")
     renamed = store.rename(tmp_path, "s1", "  Interview practice  ")

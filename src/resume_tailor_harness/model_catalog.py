@@ -36,7 +36,7 @@ MODEL_CATALOG: dict[str, list[ModelCatalogEntry]] = {
         ),
         ModelCatalogEntry("openai:gpt-6.2-sol", "GPT-6.2 Sol", _EFFORT, ("mid",)),
         ModelCatalogEntry(
-            "openai:gpt-6.2-astra", "GPT-6.2 Astra", _EFFORT, ("premium",)
+            "openai:gpt-6.3-astra", "GPT-6.3 Astra", _EFFORT, ("premium",)
         ),
     ],
     "gemini": [
@@ -78,36 +78,6 @@ _ANTIGRAVITY_FLASH = ModelCatalogEntry(
 )
 _ANTIGRAVITY_DEFAULT_IDS = frozenset({"gemini-3.8-flash", "gemini-4-carbon"})
 
-_RETIRED_MODELS = {
-    "claude-haiku-4-5",
-    "claude-haiku-4-5-20251001",
-    "claude-sonnet-5",
-    "claude-opus-4-8",
-    "claude-opus-5",
-    "openai:gpt-5.4-mini",
-    "openai:gpt-5.5",
-    "openai:gpt-5.5-pro",
-    "openai:gpt-5.6-luna",
-    "openai:gpt-5.6-terra",
-    "openai:gpt-5.6-sol",
-    "openai:gpt-6-astra",
-    "openai:gpt-6-sol",
-    "openai:gpt-6.1-terra",
-    "openai:gpt-6.1-sol",
-    "gemini:gemini-3.1-flash-lite",
-    "gemini:gemini-3.5-flash-lite",
-    "gemini:gemini-3.5-flash",
-    "gemini:gemini-3.6-flash",
-    "gemini:gemini-3.7-flash",
-    "gemini:gemini-3.8-flash",
-    "gemini:gemini-3.1-pro-preview",
-    "gemini:gemini-4-argon",
-    "deepseek:deepseek-chat",
-    "deepseek:deepseek-reasoner",
-    "deepseek:deepseek-v4-flash",
-    "deepseek:deepseek-v4-flash-vision-exp",
-}
-
 # Explicit model clients and custom endpoints can still name older API models.
 # Keep their wire vocabulary separate from the selectable catalog.
 _LEGACY_EFFORTS = {
@@ -121,6 +91,7 @@ _LEGACY_EFFORTS = {
     "openai:gpt-6-sol": ("none", *_EFFORT),
     "openai:gpt-6.1-terra": ("none", *_EFFORT),
     "openai:gpt-6.1-sol": _EFFORT,
+    "openai:gpt-6.2-astra": _EFFORT,
     "gemini:gemini-3.1-flash-lite": _GEMINI_EFFORT,
     "gemini:gemini-3.1-pro-preview": _GEMINI_EFFORT,
     "gemini:gemini-3.5-flash-lite": ("minimal", *_GEMINI_EFFORT),
@@ -133,6 +104,15 @@ _LEGACY_EFFORTS = {
     "claude-opus-5": _EFFORT,
     "deepseek:deepseek-v4-flash": _DEEPSEEK_EFFORT,
     "deepseek:deepseek-v4-flash-vision-exp": _DEEPSEEK_EFFORT,
+}
+
+_RETIRED_MODELS = {
+    *_LEGACY_EFFORTS,
+    "claude-haiku-4-5",
+    "claude-haiku-4-5-20251001",
+    _ANTIGRAVITY_FLASH.id,
+    "deepseek:deepseek-chat",
+    "deepseek:deepseek-reasoner",
 }
 
 

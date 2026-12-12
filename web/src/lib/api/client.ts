@@ -86,12 +86,12 @@ export class ApiError extends Error {
   }
 }
 
-/** Unwrap an openapi-fetch result, throwing the API error-envelope message. */
-export async function unwrap<T>(
-  p: Promise<{ data?: T; error?: ErrorEnvelope | unknown }>,
-): Promise<T> {
-  const { data, error } = await p;
-  if (error) {
+type ApiResult<T> = { data?: T; error?: unknown; response?: Response };
+
+/** An HTTP error can have an empty body, just like a successful 204. */
+export async function unwrap<T>(p: Promise<ApiResult<T>>): Promise<T> {
+  const { data, error, response } = await p;
+  if (response?.ok === false || error) {
     const env = error as ErrorEnvelope;
     throw new ApiError(env?.error);
   }
@@ -124,7 +124,7 @@ interface PageEnvelope<T> {
  * are the remaining pages requested, so single-page boards cost one request.
  */
 export async function fetchAllPages<T>(
-  getPage: (page: number) => Promise<{ data?: unknown; error?: ErrorEnvelope | unknown }>,
+  getPage: (page: number) => Promise<ApiResult<unknown>>,
 ): Promise<T[]> {
   const first = (await unwrap(getPage(1))) as PageEnvelope<T>;
   const all = [...first.data];
