@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from sqlalchemy import or_, select as sql_select
+from sqlalchemy.orm import Session as SQLAlchemySession
 from sqlalchemy.sql.elements import ColumnElement
 from sqlmodel import Session, col, select
 
@@ -83,7 +84,7 @@ def application_progress_clause() -> ColumnElement[bool]:
 
 
 def _resume_candidates(
-    session: Session,
+    session: SQLAlchemySession,
     unresolved_ids: list[int],
     selected: dict[int, int],
 ) -> dict[int, list[_ResumeCandidate]]:
@@ -99,6 +100,7 @@ def _resume_candidates(
     if not version_filters:
         return {}
 
+    # SQLAlchemy types the full projection, including all eight columns.
     versions: dict[int, list[_ResumeCandidate]] = {}
     for (
         version_id,

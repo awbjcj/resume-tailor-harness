@@ -164,7 +164,7 @@ def accept_notification(
     try:
         # Claim before loading: the write serializes concurrent accept/sync
         # transactions and a stale identity-map object cannot bypass this gate.
-        claimed = session.execute(
+        claimed = session.exec(
             update(Notification)
             .where(
                 col(Notification.id) == notification_id,
@@ -198,7 +198,7 @@ def accept_notification(
                 for status in ApplicationStatus
                 if _is_forward(status.value, notification.proposed_status)
             ]
-            changed = session.execute(
+            changed = session.exec(
                 update(Application)
                 .where(
                     col(Application.id) == notification.application_id,
@@ -229,7 +229,7 @@ def accept_notification(
 
 
 def dismiss_notification(session: Session, notification_id: int) -> Notification | None:
-    claimed = session.execute(
+    claimed = session.exec(
         update(Notification)
         .where(
             col(Notification.id) == notification_id,
