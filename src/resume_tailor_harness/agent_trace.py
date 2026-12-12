@@ -11,10 +11,9 @@ per run, beside the run's own progress record, written with the same
 append-flush durability pattern ``RunStreamSink`` uses. No schema, no table, no
 API surface. Expand it only if it earns that.
 
-**Operational events only.** A row carries counts, identities, and a terminal
-status. It never carries prompt text, completion text, or reasoning content —
-the same rule ``_map_stream_event`` enforces when it refuses to forward a
-``reasoning_content`` equal to the visible answer.
+**Operational events only.** A row carries counts, identities, status and
+the exception type on failure. Provider error messages can echo prompt or
+response text, so never serialize them into the trace.
 """
 
 from __future__ import annotations
@@ -81,7 +80,7 @@ def record_agent_run(
     *,
     retries: int = 0,
     status: str = "ok",
-    error: str | None = None,
+    error: Exception | None = None,
 ) -> None:
     """Append one operational row. Never raises; a trace is not the work."""
     path = _current.get()
@@ -108,7 +107,7 @@ def record_agent_run(
             or _metric(metrics, "cache_creation_tokens"),
             "reasoningTokens": _metric(metrics, "reasoning_tokens"),
             "status": status,
-            "error": error,
+            "error": type(error).__name__ if error is not None else None,
         }
         line = json.dumps(row, default=str)
         with _lock:

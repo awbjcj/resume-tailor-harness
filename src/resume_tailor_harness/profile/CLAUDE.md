@@ -15,8 +15,6 @@ conflicting build is not joined unless its captured evidence coverage is known;
 skip/failure reasons stay recoverable in that session. Only explicit refresh
 requests authorize model work.
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/profile/`.
-
 - **Profile coaching is turn-per-run and evidence-locked.** Durable sessions follow
   ADR 0006, while the ADR 0005 amendment requires every draft note to retain
   verbatim quotes from the current user turn. The former batch interview API,
@@ -42,7 +40,7 @@ Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loa
   `sources/github--<repo>.md` documents with `origin="github"` and
   `mode="project"` during build phase 0 and `profile sync-github`. A markdown
   upload with `repo_url:` frontmatter, such as output from
-  `.claude/skills/project-dossier`, supersedes the auto-document for the same
+  `skills/project-dossier/SKILL.md`, supersedes the auto-document for the same
   normalized repository URL. Harvest also discovers root files named
   `*dossier*.md` (max 5 per repo, 30 KB each) whose `repo_url` frontmatter
   matches the repo; each becomes its own `github--<repo>--<stem>.md` project
@@ -65,8 +63,10 @@ Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loa
   does not create exclusions. Restore clears them for the next sync. An empty
   existing manifest is intentional and must not trigger legacy resume migration.
   Dossiers and synthesis documents may stay registered without a primary resume;
-  adding the next literal resume promotes it automatically. Profile builds require
-  a primary resume, while source management and GitHub sync do not.
+  adding the next literal resume promotes it automatically. Ordinary corpus
+  builds require a primary resume. Conversation-created profiles can rebuild
+  without one when `conversation.can_rebuild_without_resume` allows it.
+  Source management and GitHub sync require no primary resume.
   Source mutations and harvest commits share the per-tenant corpus lock;
   extraction publishes hash changes onto the latest manifest instead of saving
   a stale snapshot. `fragment_status=missing` means extraction has not run;

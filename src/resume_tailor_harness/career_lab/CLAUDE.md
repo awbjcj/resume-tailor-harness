@@ -14,8 +14,6 @@
   starts still create no session; interrupted existing turns may retain recovery
   metadata but never a half-committed user/assistant exchange.
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/career_lab/`.
-
 - **A Career Lab thread's `job_id` is an index, not its context.** A thread may
   be anchored to a job (started from the job modal's Career Lab tab) or
   un-anchored (started from the Career Lab page). `CareerLabSession.job_id`

@@ -87,11 +87,11 @@ and the service controls its evidence, tools, model tier, and persistence.
 | Role | Work it performs | Boundary |
 | --- | --- | --- |
 | Job analysis and Source Scout | Extract requirements, score fit, and propose job sources | Source proposals are rechecked before approval and saving |
-| Resume writer and reviser | Draft and revise against cited profile facts | Three deterministic gates and required fact verification govern acceptance |
+| Resume writer and reviser | Draft and revise against cited profile facts | Evidence checks, page fit when rendered, and configured reviewer gates govern acceptance |
 | Reviewer panel | Check facts, relevance, wording, and layout | By default, a failed fact check blocks the draft |
 | Cover-letter writer and reviser | Draft paragraphs grounded in profile evidence | Deterministic provenance checks; no reviewer panel |
 | Profile extraction and Coach | Build evidence records and draft missing-experience notes | Project extraction cannot emit employment or education; coach notes need approval |
-| Mock Interview and Career Lab | Rehearse roles, debrief answers, and prepare career drafts | Career Lab cannot submit applications, send messages, or update the profile |
+| Mock Interview and Career Lab | Rehearse roles, debrief answers, and prepare career drafts | No application submission or sending. Workspace edits require approval |
 | Employer and sponsorship research | Gather cited employer information and historical filing evidence | Research is advisory; historical filings do not establish current sponsorship |
 
 Taxonomy classification is a separate structured workflow: it canonicalizes
@@ -112,7 +112,7 @@ The app reads your resume and repositories and gives each fact an ID in
 For example, a project source can add project details and cannot add jobs or
 education.
 
-The app runs three checks on each draft before asking an AI model to review it.
+Each round combines three evidence checks with the AI reviews.
 
 | Gate               | Blocks the round when a draft…                       |
 | ------------------ | ---------------------------------------------------- |
@@ -120,11 +120,10 @@ The app runs three checks on each draft before asking an AI model to review it.
 | `skill-naming`     | claims a skill your profile does not establish       |
 | `numeric-evidence` | states a number your evidence does not support       |
 
-Those three names are **reserved**. Configuring a reviewer with one of them is a
-startup error, so editing the roster cannot shadow a gate. Gates and LLM
-critiques flow through one verdict constructor
-(`tailor/verdict.py::aggregate`), so "what makes a round pass" has exactly one
-definition, and any failed gate blocks the round no matter how well it scored.
+When a render configuration is available, `layout-fit` also checks the page
+budget. All four names are reserved. Configuring a reviewer with any of them
+fails validation. `tailor/verdict.py::aggregate` combines the checks and
+reviewer critiques. Any failed gate blocks the round regardless of score.
 
 The `fact-check` reviewer uses AI to compare the draft with the facts it cites.
 By default, a failed fact check stops the draft from passing. In the
@@ -157,8 +156,8 @@ Source Scout, Profile Coach, sponsorship research, and Career Lab use
 **read-only** tools inside their loops: search, probe, and inspect. Deterministic
 services write data after the loop and require your approval. The app checks tool
 results again before presenting them as validated. Scout _proposes_ sources;
-Coach _drafts_ notes that you edit before saving; Career Lab produces drafts
-only. It cannot apply, upload, send, or update your profile.
+Coach _drafts_ notes that you edit before saving. Career Lab can draft text
+and preview workspace edits. It cannot apply, upload or send on your behalf.
 
 ### 4. Least-privilege prompting
 
@@ -428,7 +427,7 @@ or check how your applications are going.
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
 | **Profile Coach**        | Captures evidence you have not written down. It asks one question at a time and drafts only what you said. |
 | **Mock Interviews**      | Lets you rehearse for a specific tailored role and gives you a scored debrief.                    |
-| **Career Lab**           | Supports negotiation prep, career pivots, and portfolio writing. Each turn uses one verified skill, and every output stays a draft. |
+| **Career Lab**           | Supports negotiation prep, career pivots, and portfolio writing. Each drafting turn uses one verified skill. Clarifications need no skill. |
 | **Match-gap**            | Ranks skills your target jobs demand that your profile does not yet show.                         |
 | **Sponsorship evidence** | Uses historical filings as a research signal. It does not promise current sponsorship.            |
 | **Company intelligence** | Creates a cited employer brief when you request one.                                              |
@@ -486,10 +485,11 @@ credit period when accounting is enabled. [Voice setup](docs/official-voice-inte
 
 **Career Lab** (`/career-lab`) is a draft workspace also available through
 the `career-lab` CLI command and the `/api/career-lab` REST resources.
-It routes each turn to one verified local career skill, keeps one active session
-per workspace, streams recoverable runs, and supports end, archive, unarchive,
-and delete actions. Every output remains a draft. It cannot apply, upload, send,
-or update a profile.
+Each job can have one active thread, plus one separate thread for work without
+a job. Drafting turns use one verified skill. The router can ask a clarifying
+question before selecting a skill. Runs support recovery, and you can end,
+archive, unarchive or delete sessions. Drafts cannot submit applications or
+send messages. Proposed workspace changes require your approval in a review card.
 
 ![Career Lab: one verified skill at a time, with draft-only output](docs/screenshots/career-lab.png)
 
@@ -625,15 +625,17 @@ Checkout and card management are hosted by Stripe; signed payment webhooks apply
 credit and paid subscription terms to the existing quota ledger. Billing stays
 disabled in local mode and until deployment credentials and price IDs are set.
 
-`REGISTRATION_MODE` (`invite` by default, or `closed`/`open`) controls whether
-an invite is required at all. Every administrator, free member, and subscriber
-can use the platform's shared LLM keys. Configure those keys as Railway
-environment variables; they are selected before a workspace key. Once the
-applicable account or platform allowance is exhausted, calls automatically use
-that user's key for the provider when one is configured.
-`GLOBAL_DAILY_SIGNUP_LIMIT` and `GLOBAL_WEEKLY_TOKEN_BUDGET` cap total
-verification emails and total shared-key spend platform-wide, regardless of
-how many accounts exist. See [Deploying to Railway](docs/deploy-railway.md)
+`REGISTRATION_MODE` accepts `closed`, `invite` or `open`. The application
+default is `invite`. A hosted container defaults to `open` when the variable is
+unset. Set it explicitly on Railway. `GLOBAL_DAILY_SIGNUP_LIMIT` limits signup
+activity over a rolling 24 hours.
+
+For direct providers the app prefers an eligible shared key, then a configured
+personal key. A subscription gateway uses its own credentials and endpoint.
+Hosted mode defaults to `COST_QUOTA_ENFORCEMENT=enforce`. The platform cap is
+`GLOBAL_MONTHLY_COST_QUOTA_MICROS` and applies to admins too.
+`GLOBAL_WEEKLY_TOKEN_BUDGET` is the legacy guard for `shadow` mode only.
+See [Deploying to Railway](docs/deploy-railway.md)
 for the full variable list and recommended production posture.
 
 ### Gmail setup (for `sync-status`, sync, reminders, and email drafts)
@@ -714,8 +716,8 @@ uv run resume-tailor-harness sync-status --apply        # applies them
 ## Command reference
 
 Run `uv run resume-tailor-harness --help` for the full command list. For one
-command, run `… <command> --help`. Every command accepts `--db-url` for a
-different database, which is useful for testing.
+command, run `… <command> --help`. Commands that support a different database
+list `--db-url` in their help.
 
 ### `profile build`: create your fact-lock profile
 
@@ -824,11 +826,12 @@ uv run resume-tailor-harness approve 7
 ### `tailor`: draft and review loop
 
 Tailors one job (`--job-id`) or every approved job (`--approved`). Each round is
-saved as a `ResumeVersion`. The three deterministic gates and the reviewer panel
+saved as a `ResumeVersion`. Deterministic checks and the reviewer panel
 judge the round. The loop revises until a draft passes or it uses all
 `max_rounds` quality passes.
 
-Every round must pass `provenance`, `skill-naming`, and `numeric-evidence`.
+Every round must pass `provenance`, `skill-naming` and `numeric-evidence`.
+When a layout preview is generated, `layout-fit` must pass too.
 The **fact-check** reviewer can also block a round when its **Gate** is on.
 If only the provenance check fails, the app can try again without using a
 quality round. You still pay for any model calls. The writer, reviser, and

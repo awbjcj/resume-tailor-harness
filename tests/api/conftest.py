@@ -28,9 +28,7 @@ from resume_tailor_harness.mail.mailer import NullMailer
 
 
 @pytest.fixture(autouse=True)
-def _isolate_default_app_settings(monkeypatch):
-    for field_name in Settings.model_fields:
-        monkeypatch.delenv(field_name.upper(), raising=False)
+def _isolate_default_app_settings(monkeypatch, _isolate_settings):
     isolated_settings = Settings(_env_file=None)  # type: ignore[call-arg]
     monkeypatch.setattr(app_module, "get_settings", lambda: isolated_settings)
 

@@ -13,7 +13,7 @@ checks your change must pass.
 ```bash
 uv run --no-project scripts/bootstrap.py
 make setup           # equivalent short alias
-make setup-browser   # optional: Playwright Chromium, only for live scraping
+make setup-browser   # optional: Playwright Chromium, for browser fixtures and scraping
 ```
 
 ## Running the app
@@ -25,23 +25,33 @@ make dev                     # equivalent short alias
 
 ## Before you open a PR
 
-Run the full local gate — it mirrors CI exactly:
+`make verify` runs Ruff, ESLint, the **API subset** of pytest, Vitest and the
+production web build. Use `make test-py` for the full Python suite. Without
+Make, run the checks from the repository root after setup.
 
 ```bash
-make verify          # lint + tests + web build
+uv run ruff check src tests evals sdk/python/src
+uv run pyright --warnings
+uv run pytest tests
+npm --prefix web run lint
+npm --prefix web run test:run
+npm --prefix web run build
 ```
 
-Or individually:
+Tests use offline fixtures and need no provider keys. Keep live calls out of
+the suite. Browser-specific checks may need an installed Chromium. The
+[public browser workflow](workflows/public-browser.yml) runs the opt-in fixtures.
+`make eval` runs live evaluations and may incur charges.
 
-```bash
-make lint            # ruff (Python) + eslint (web)
-make test            # pytest (API) + vitest (web)
-make build           # web production build
-```
+## Runtime skills
 
-The Python suite is **fully offline** — agents and the browser are faked, so it
-needs no API key and no network. Please keep new tests offline; use fixtures, not
-live endpoints.
+`skills/` contains approved application procedures. Editor skill installers
+can replace Windows directories with junctions into `.agents/skills/`, which
+escape the configured root. Inspect affected paths before running
+`uv run python scripts/repair_skill_junctions.py`. The script replaces those
+junctions with independent copies and leaves the targets in place. Keep the
+manifest and hash checks enabled and verify with
+`uv run pytest -n 0 tests/test_career_skill_registry.py`.
 
 ## Ground rules
 
@@ -53,15 +63,25 @@ live endpoints.
 
 ## CI
 
-PRs and pushes into `main` run the full CI gate: `python-quality`,
-`web-quality` (including the production build), and a non-blocking security
-audit (`pip-audit` + `npm audit`). Matching PRs into `main` also run the public
-browser fixtures. Fix failures — don't skip tests or disable lint rules to get
-green. CodeQL analysis is active through GitHub's default code scanning setup.
-This public repository's standard hosted runners do not consume the account's
-included Actions minutes.
+[Main CI](workflows/ci-main.yml) runs on pushes and PRs to `main`. Its
+[shared workflow](workflows/_reusable-ci.yml) runs the full Python and web
+checks above, Railway infrastructure tests, and blocking dependency audits.
+Pyright warnings fail CI. The audits use the committed locks and fail on
+Python findings or high/critical npm findings. To check the Railway definition
+locally, run `npm --prefix .railway ci --ignore-scripts` and `npm --prefix .railway test`.
+
+Matching PRs also exercise [context recovery](workflows/context-regressions.yml)
+on `dev`, [public browser fixtures](workflows/public-browser.yml) on `main`,
+and [release tooling](workflows/release-checks.yml) on both branches.
 
 ## Branch protection
 
-`main` requires passing CI and at least one review. Please branch from `dev`
-and open a PR back into `dev` rather than targeting `main` directly.
+Follow [the branch rules](../AGENTS.md#branching). Dependabot also targets
+`dev`. The [PR source check](workflows/require-dev-base.yml) checks the head
+branch name on PRs into `main`. Review the actual source repository as well.
+
+A rebase merge can give the promoted commits new hashes. After a push to
+`main`, [the sync job](workflows/sync-dev-with-main.yml) joins the histories
+only if both trees already match, then pushes a normal fast-forward to `dev`.
+If the trees differ, reconcile them manually. In particular, merge urgent
+hotfixes back into `dev` immediately. Never force the branches into sync.

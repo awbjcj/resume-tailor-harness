@@ -28,9 +28,9 @@ class Settings(BaseSettings):
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
 
-    anthropic_api_key: str = ""
+    anthropic_api_key: str = Field(default="", repr=False)
     anthropic_base_url: str = "https://api.anthropic.com"
-    openai_api_key: str = ""
+    openai_api_key: str = Field(default="", repr=False)
     openai_base_url: str = "https://api.openai.com/v1"
     # Separate, deployment-owned opt-in. Decisions always use api.openai.com,
     # never the general provider route or a member's key.
@@ -47,8 +47,8 @@ class Settings(BaseSettings):
     openai_credit_cycle_start: str = ""
     openai_credit_cycle_end: str = ""
     openai_credit_project_cap_micros: int = Field(default=15_000_000, gt=0, le=15_000_000)
-    gemini_api_key: str = ""
-    deepseek_api_key: str = ""
+    gemini_api_key: str = Field(default="", repr=False)
+    deepseek_api_key: str = Field(default="", repr=False)
 
     # -- subscription routing (see llm_routing.py) --------------------------
     # Default sub2api gateway origin plus optional per-provider sub2api base
@@ -59,10 +59,10 @@ class Settings(BaseSettings):
     sub2api_openai_base_url: str = ""
     sub2api_gemini_base_url: str = ""
     sub2api_deepseek_base_url: str = ""
-    sub2api_anthropic_key: str = ""
-    sub2api_openai_key: str = ""
-    sub2api_gemini_key: str = ""
-    sub2api_deepseek_key: str = ""
+    sub2api_anthropic_key: str = Field(default="", repr=False)
+    sub2api_openai_key: str = Field(default="", repr=False)
+    sub2api_gemini_key: str = Field(default="", repr=False)
+    sub2api_deepseek_key: str = Field(default="", repr=False)
     # "auto" means subscription when that provider has a gateway key, else the
     # direct API. It is the default because it makes the fallback a property of
     # configuration -- a provider with no subscription simply has no key -- so
@@ -71,13 +71,13 @@ class Settings(BaseSettings):
     openai_route_mode: RouteMode = "auto"
     gemini_route_mode: RouteMode = "auto"
     deepseek_route_mode: RouteMode = "auto"
-    github_token: str = ""
+    github_token: str = Field(default="", repr=False)
     adzuna_app_id: str = ""
-    adzuna_app_key: str = ""
+    adzuna_app_key: str = Field(default="", repr=False)
     linkedin_email: str = ""
-    linkedin_password: str = ""
+    linkedin_password: str = Field(default="", repr=False)
     linkedin_user_data_dir: str = ".linkedin_profile"
-    db_url: str = "sqlite:///data/resume_tailor_harness.db"
+    db_url: str = Field(default="sqlite:///data/resume_tailor_harness.db", repr=False)
     cheap_model: str = "claude-haiku-5-5"
     mid_model: str = "openai:gpt-6.2-sol"
     premium_model: str = "claude-opus-5-5"
@@ -87,12 +87,11 @@ class Settings(BaseSettings):
     transcribe_model: str = "gemini:gemini-3.5-flash-lite"
     speech_model: str = "openai:gpt-realtime-2.1-mini"
     speech_voice: str = "marin"
-    api_token: str = (
-        ""  # when non-empty, the API requires Authorization: Bearer <token>
-    )
+    # Legacy in-memory guard. Hosted workspaces use sessions/PATs.
+    api_token: str = Field(default="", repr=False)
     auth_username: str = ""
-    auth_password_hash: str = ""
-    session_secret: str = ""
+    auth_password_hash: str = Field(default="", repr=False)
+    session_secret: str = Field(default="", repr=False)
     # Comma-separated Fernet keys, newest first. Kept outside workspace exports.
     application_vault_keys: str = Field(default="", repr=False)
     secure_cookies: bool = False
@@ -227,7 +226,7 @@ class Settings(BaseSettings):
     # Gmail integration (platform OAuth client; users may override the client
     # via their workspace secrets.env — str fields join the overlay for free).
     google_oauth_client_id: str = ""
-    google_oauth_client_secret: str = ""
+    google_oauth_client_secret: str = Field(default="", repr=False)
     workspace_allow_non_agent_rest: bool = True
     workspace_agent_oauth_client_id: str = ""
     workspace_agent_oauth_client_secret: str = Field(default="", repr=False)
@@ -263,12 +262,12 @@ class Settings(BaseSettings):
     # fails with ENETUNREACH regardless of credentials -- leave HTTPS as the
     # only path that can work. `mail_from` is the backend-neutral sender and
     # falls back to `smtp_from` so an SMTP-era deploy needs no renaming.
-    resend_api_key: str = ""
+    resend_api_key: str = Field(default="", repr=False)
     mail_from: str = ""
     smtp_host: str = ""
     smtp_port: int = Field(default=587, ge=1, le=65535)
     smtp_username: str = ""
-    smtp_password: str = ""
+    smtp_password: str = Field(default="", repr=False)
     smtp_from: str = ""
     smtp_starttls: bool = True
     app_base_url: str = ""

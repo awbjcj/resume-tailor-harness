@@ -20,9 +20,9 @@ const items = [
   },
   {
     key: "reviewer-fact-check",
-    title: "Fact-check gate",
+    title: "Fact-check reviewer",
     stage: "review",
-    description: "Hard integrity gate.",
+    description: "Checks claims against profile evidence. Blocks unsupported claims by default.",
     instructions: ["Verify every claim."],
     guidance: "Check each claim against cited facts.",
     editable: true,
@@ -70,6 +70,7 @@ describe("AgentPromptsPage", () => {
 
     expect(screen.getByText("内置指令以原文显示。")).toBeInTheDocument();
     expect(screen.getByText("依据个人资料中的事实撰写针对职位的简历。")).toBeInTheDocument();
+    expect(screen.getByText("事实核查评审员")).toBeInTheDocument();
     await userEvent.click(screen.getByText("简历写作助手"));
     expect(screen.getByText("Rule one.")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /简历写作助手/ })).toHaveValue("");
@@ -119,9 +120,9 @@ describe("AgentPromptsPage", () => {
 
   it("saves the fact-check procedure while showing its evidence rules", async () => {
     render(<AgentPromptsPage />, { wrapper: withQueryClient });
-    await userEvent.click(screen.getByText("Fact-check gate"));
+    await userEvent.click(screen.getByText("Fact-check reviewer"));
     expect(screen.getByText("Verify every claim.")).toBeInTheDocument();
-    const guidance = screen.getByLabelText("Your guidance for Fact-check gate");
+    const guidance = screen.getByLabelText("Your guidance for Fact-check reviewer");
     await userEvent.clear(guidance);
     await userEvent.type(guidance, "Check metrics first.");
     await userEvent.click(screen.getByRole("button", { name: "Save guidance" }));
@@ -147,7 +148,7 @@ describe("AgentPromptsPage", () => {
     const user = userEvent.setup();
     render(<AgentPromptsPage />, { wrapper: withQueryClient });
 
-    await user.click(screen.getByText("Fact-check gate"));
+    await user.click(screen.getByText("Fact-check reviewer"));
     await user.click(screen.getByRole("button", { name: /reset this agent/i }));
     expect(save).toHaveBeenCalledWith({ key: "reviewer-fact-check", guidance: "" }, expect.objectContaining({ onSuccess: expect.any(Function) }));
   });

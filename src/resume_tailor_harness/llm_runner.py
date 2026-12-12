@@ -508,7 +508,7 @@ class AgentRunner:
             except Exception as exc:
                 if attempt >= settings.llm_retries or not is_transient(exc):
                     record_agent_run(
-                        self, None, retries=attempt, status="error", error=str(exc)
+                        self, None, retries=attempt, status="error", error=exc
                     )
                     raise
                 time.sleep(_retry_delay(settings, attempt, exc))
@@ -568,7 +568,7 @@ class AgentRunner:
             except Exception as exc:
                 if attempt >= settings.llm_retries or not is_transient(exc):
                     record_agent_run(
-                        self, None, retries=attempt, status="error", error=str(exc)
+                        self, None, retries=attempt, status="error", error=exc
                     )
                     raise
                 await asyncio.sleep(_retry_delay(settings, attempt, exc))
@@ -706,7 +706,7 @@ class AgentRunner:
                     )
                 if emitted or attempt >= settings.llm_retries or not retryable:
                     record_agent_run(
-                        self, None, retries=attempt, status="error", error=str(exc)
+                        self, None, retries=attempt, status="error", error=exc
                     )
                     yield failure_event
                     return

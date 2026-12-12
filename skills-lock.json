@@ -203,7 +203,7 @@
     "mock-interview-coach": {
       "source": "https://github.com/awbjcj/resume-tailor-harness",
       "sourceType": "local",
-      "reviewedRef": "fb34e2f26f597bcd90306d9f949ac25a96f6469d",
+      "reviewedRef": "9e18b56812c0676a9a80117d5dd3743dce1c5d71",
       "skillPath": "skills/mock-interview-coach/SKILL.md",
       "computedHash": "cec77351bce214d86e13f03a93a425f85236be924c47bf9a1f399f3e179b3375",
       "localVersion": "2026-08-02",
@@ -258,7 +258,7 @@
     "project-dossier": {
       "source": "https://github.com/awbjcj/resume-tailor-harness",
       "sourceType": "local",
-      "reviewedRef": "57a1db26c67dd3835d84510fe615ff42329986a8",
+      "reviewedRef": "dd98ccf9cdba186d3ad1ef26f5baeb30a9ae0132",
       "skillPath": "skills/project-dossier/SKILL.md",
       "computedHash": "ba9b31c47d7323d62315ab58ba6182ad2cfe53daa645a7f9cb571462605bb244",
       "localVersion": "2026-11-01",
@@ -401,7 +401,7 @@
     "workspace-management": {
       "source": "local",
       "sourceType": "local",
-      "reviewedRef": "workspace-management-v1",
+      "reviewedRef": "9e18b56812c0676a9a80117d5dd3743dce1c5d71",
       "skillPath": "skills/workspace-management/SKILL.md",
       "computedHash": "b0aa4c01a30827c2e327f9b24364b958136792e9470914739c544d778d67a31c",
       "localVersion": "2026-11-01",

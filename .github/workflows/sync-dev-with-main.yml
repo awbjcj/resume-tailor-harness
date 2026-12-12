@@ -1,9 +1,8 @@
 name: Sync dev with main
 
-# main only receives rebase-merges (see CLAUDE.md > Branching), which replay
-# each commit with a fresh SHA onto main's tip without touching the source
-# branch. After a normal dev -> main promotion, dev and main hold identical
-# content under different commit hashes. This job joins those histories with an
+# A rebase merge replays each commit with a fresh SHA on main. After a
+# dev -> main promotion, dev and main can have identical content under
+# different commit hashes. This job joins those histories with an
 # empty merge commit whenever their trees already match. The update remains a
 # normal fast-forward of dev, so it respects the branch's no-force-push rule.
 #

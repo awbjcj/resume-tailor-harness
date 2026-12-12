@@ -1,7 +1,5 @@
 # API layer developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/api/`.
-
 ## API layer (`api/`)
 
 The FastAPI app is a thin adapter over the domain code, alongside the CLI — both
@@ -108,14 +106,13 @@ logic lives in routers. Start it with `resume-tailor-harness serve`; `create_app
 
 ## Auth, runs, and job-scoped surfaces
 
-- **A per-job surface must recognise a bulk run covering that job.** Per-job
-  launchers tag runs with `meta.jobId`; the Pipeline bulk actions tag them with
-  `meta.jobIds`. `artifact-runs.ts::runCoversJob` is the one predicate that
-  reads both — checking only `jobId` made a bulk cover-letter run invisible to
-  the job's own Cover letters tab, which offered a second Generate for a job
-  already being generated for, and `POST /api/cover-letters` has no singleton
-  key, so it really ran twice. An approved-scope bulk run resolves its targets
-  server-side and carries neither key; it is invisible here by necessity.
+- **A per-job surface must recognise a bulk run covering that job.**
+  `web/src/features/job/artifact-lifecycle.ts` checks both `meta.jobId` and
+  `meta.jobIds` in `runCoversJob` and `indexArtifactRuns`. Tailor and cover-letter
+  launches resolve approved-scope targets before submission and persist those
+  IDs in `meta.jobIds`. Cover-letter generation also reserves one singleton
+  key per job and rejects overlapping active launches with 409.
+  See `tests/api/test_runs_launch.py`.
 - **Email identity is authoritative in multi-user auth.** Verified email is the
   login identifier; the legacy username fallback is accepted only while a user
   has no email. Registration, reset, and email-adoption codes are single-use,

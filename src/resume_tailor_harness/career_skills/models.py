@@ -21,6 +21,8 @@ class AgentFamily(StrEnum):
 
 
 class SkillRef(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     name: str
     version: str
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")

@@ -1,12 +1,13 @@
 # Core package developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/`.
-
 ## LLM providers (`llm_runner.py`)
 
-Every LLM agent is built through one seam — `build_model(model_id)` in
-`llm_runner.py` — which is the **only** place that knows about provider SDKs. No
-builder imports a concrete agno model class directly.
+Build Agno agents through `llm_runner.py` (`build_model` or
+`build_search_equipped`). Keep concrete Agno provider imports out of agent
+builders. Direct SDK calls still need funding, admission and usage accounting.
+The live observations below describe the tested model snapshots. Check
+`model_catalog.py`, `config.py` and the adapter before applying them to a
+different model or SDK version.
 
 - **Provider admission is global to the process.** `llm_limits.py` shares a
   FIFO across threads and event loops, independent of tenant, agent, provider
@@ -23,24 +24,28 @@ builder imports a concrete agno model class directly.
   may themselves need provider capacity. Agent SDK retries are disabled and
   `AgentRunner` owns exponential/jittered retries. This is not a distributed
   limiter; separate processes must share the allowance at the gateway.
-- **Malformed structured output gets validator feedback.** After Agno's
-  parser, `structured_output.py` revalidates the final assistant's original
-  text (even if Agno produced a typed object) and recovers complete documents with known
-  presentation/syntax noise and validates the original schema. It never
-  completes a truncated document or merges separate JSON values. Retries add
-  bounded field/type feedback to the original prompt without mutating the
-  shared agent. Errored runs bypass parsing; incomplete runs remain failures
-  even if their content happens to validate. Structured streams use the same
-  validator and only retry before visible output. Usage is recorded per attempt.
+- **Malformed structured output gets validator feedback.** A successful run
+  can still yield invalid content. `structured_output.py` revalidates the final
+  assistant text even if Agno produced a typed object. It handles known syntax
+  noise on complete documents, never completes truncated text or merges separate
+  JSON values, and checks the original schema. Incomplete responses remain
+  failures even if their content validates.
+  `_recover_structured_output` signals `_UnparsedRetry` to `AgentRunner`, which
+  adds bounded field/type feedback without mutating the shared agent. On
+  non-streaming exhaustion the caller's `expect_schema` receives the last
+  response for model, status and token diagnostics. Structured streams retry
+  only before visible output. Usage is recorded per attempt.
+  Errored runs bypass parse recovery. Provider adapters capture exceptions
+  before Agno reduces them to text, so `is_transient` can still identify
+  retryable errors. Agents without an `output_schema` skip schema validation.
 
 - **Provider-prefixed model ids.** `split_provider` reads a `provider:model`
   prefix: `openai:` / `gemini:` / `deepseek:` route to that provider; a bare id
   (or an unknown prefix, e.g. a Workday `tenant:site`) defaults to **Anthropic**,
   so legacy Claude ids pass through unchanged.
-- **Per-provider keys.** `resolve_api_key(model_id)` maps the resolved provider to
-  its `Settings` field (`anthropic_api_key` / `openai_api_key` / `gemini_api_key`
-  / `deepseek_api_key`). `relevance.py`'s "no key → return `None`" guard uses it,
-  so it is provider-aware.
+- **Per-provider keys.** `resolve_api_key(model_id)` reads the key selected by
+  `SpendGate.select`. `discovery/relevance.py` uses it to skip building an agent
+  when no key is available. Use `resolve_route` when the endpoint is needed too.
 - **Subscription routing stays inside the spend decision.** Deployment-level
   `SUB2API_BASE_URL` (default), optional per-provider `SUB2API_<PROVIDER>_BASE_URL`
   overrides, one `SUB2API_<PROVIDER>_KEY` per provider, and each
@@ -112,9 +117,8 @@ builder imports a concrete agno model class directly.
   `model_for_tier` reads `Settings.{cheap,mid,premium}_model`. Settings map
   retired built-in IDs to supported replacements on load and clear any
   incompatible effort. The mid-tier default is `openai:gpt-6.2-sol`.
-- **Dependency note.** Agno is on 3.1.3 or newer within major version 3.
-  The Gemini SDK range is `>=2.5.0,<3.4.0`, as declared in `pyproject.toml`
-  and the lockfile (currently 2.28.0). The `test_llm_runner` suites cover
+- **Dependency note.** Check `pyproject.toml` for supported SDK ranges and
+  `uv.lock` for resolved versions. The `test_llm_runner` suites cover
   offline model construction and request configuration; they do not establish
   live provider compatibility. Dependency changes require further validation.
   DeepSeek and OpenAI both ride the `openai` SDK. The Responses compatibility
@@ -133,9 +137,10 @@ builder imports a concrete agno model class directly.
   budget outright**: `thinking_budget=0` fails the whole request with `400
 INVALID_ARGUMENT` before generating anything, and agno then hands back the
   error body as a plain `str` — surfacing as "Expected ResumeContent, got str"
-  rather than as an HTTP error. `build_model` therefore bounds Gemini 3 with
-  `thinking_level` (`low` when not reasoning, `high` when reasoning) and keeps
-  `thinking_budget=0` only for pre-3 ids. Verified live against
+  rather than as an HTTP error. For Gemini 3 and 4, use `thinking_level`
+  (`low` without reasoning, configured effort or `high` with reasoning).
+  For non-reasoning Gemini 2.5, `thinking_budget` is 0 for Flash and 128 for
+  Pro. Leave other pre-3 models at provider defaults. Verified live against
   `gemini-3.6-flash`: `thinking_level="low"` reports no thought tokens;
   `thinking_budget=0` is a hard 400.
 - **A Gemini model's thinking vocabulary is per-snapshot, and the catalog tuple
@@ -235,47 +240,18 @@ INVALID_ARGUMENT` before generating anything, and agno then hands back the
   models with no `null` member yields no legal scalar sibling. So DeepSeek gets
   the same schema OpenAI gets, and `expect_schema` + pydantic remain the real
   gate — which is where enforcement actually lives for this provider.
-- **An unparsed structured response is retried, in `AgentRunner`.** agno does not
-  raise when it cannot coerce a response into `output_schema` — it leaves
-  `RunOutput.content` a raw `str` on a run the provider reports as a *success*, so
-  nothing in the transient-error path could see it and one bad body went straight
-  to the caller's fallback. `_unparsed_structured_output` detects it where the
-  retry budget already lives. On exhaustion the **last response is returned, never
-  raised**, so the call site's own `expect_schema` still owns the error and its
-  model/status/token diagnostics. An agent with no `output_schema` is untouched —
-  prose must never look like a failed parse.
-  Runs with an explicit non-completed status are excluded from parse retries: Agno returns
-  provider rejection text as `content` with `status=ERROR`, and retrying that
-  as a parsing failure repeats the same invalid request. The original response
-  remains available to `expect_schema` for diagnostics and caller fallback.
-  Provider adapters capture the original exception before Agno reduces it to
-  text, so an errored run still retries known transient failures via
-  `is_transient`; exhaustion returns the original diagnostic response.
-- **A persona model may simply ignore the `---METADATA---` sentinel, and that is
-  not a failure.** `sessions/turns.py::persona_output` splits prose from
-  formatter input on that marker. Claude emits it; **DeepSeek v4 never does** —
-  verified against the live coach prompt with thinking both on and off, the run
-  completing normally (no truncation), so there is nothing to retry. Because the
-  formatter is an LLM that extracts a turn from raw notes either way, a missing
-  marker **degrades** (the whole response becomes both the visible reply and the
-  formatter's notes) and logs a warning; it must never raise. Marker matching
-  tolerates surrounding emphasis and padding but _requires_ the `METADATA`
-  token — DeepSeek writes a bare `---` rule as a section break, so matching the
-  rules alone would truncate a reply mid-turn. `ProseEmitter` withholds only a
-  trailing prefix that can still complete into one of these boundaries; ordinary
-  prose flushes with zero fixed character lag. The candidate scan is capped by
-  `MARKER_MAX_LEN`.
-- **Formatter payload is never displayable, sentinel or not.** Degrading on a
-  missing sentinel is only safe when there is nothing to hide — true of DeepSeek
-  (it emits no metadata at all), false for a model that writes the block and
-  forgets the marker, which dumps `action:` / `topic_updates:` / `draft:` into
-  the chat window. `_BOUNDARY` therefore cuts at the sentinel **or** at the
-  metadata block's own opening key, and the degradation branch fires only when
-  neither exists. The block guard is deliberately narrow — a bare lowercase
-  schema key at the start of a line, preceded by a blank line and followed by a
-  colon — because truncating a reply is worse than the leak it prevents: a coach
-  writes `**Action:** …` and `the draft: …` mid-sentence and neither may cut the
-  turn.
+- **Keep formatter notes out of visible prose.** In `sessions/turns.py`,
+  `persona_output` validates the final response and passes the complete notes
+  to the formatter. For streamed prose `_BOUNDARY` recognizes a decorated
+  `---METADATA---` marker, a known schema key followed by a colon after a blank
+  line (case-insensitive), or an uppercase Scout `PROPOSE |` or `AVOID |` row
+  after a blank line. A bare horizontal rule or an inline `the draft: …`
+  must never truncate a reply. `ProseEmitter` holds back only possible boundary
+  prefixes, scanning up to `MARKER_MAX_LEN`. See `tests/test_turn_prose.py`.
+  When a complete stream contains no boundary, log a warning and use the
+  whole reply as both prose and notes. DeepSeek v4 exhibited this with
+  thinking both on and off in the coach test. Missing markers alone are
+  insufficient grounds to discard a complete reply.
 - **The NDJSON log is durability; a notifier is only the low-latency wakeup.**
   `RunStreamSink` keeps one append handle open, flushes every complete row, and
   wakes process-local SSE subscribers after the flush. Readers clear their event
@@ -299,10 +275,10 @@ INVALID_ARGUMENT` before generating anything, and agno then hands back the
   per-profile context into a global system prompt or assume it is cached.
 - **Anthropic has the same "unset means provider decides" trap, and it is
   generation-specific.** Omitting `thinking` runs **adaptive** on Sonnet 5/5.5 and
-  Opus 5, and runs **without** thinking on Opus 4.8/4.7 and older — so leaving
-  it unset silently bought thinking on every non-reasoning agent using the
-  default `mid_model`. Because `max_tokens` caps thinking **plus** response
-  text, that truncated large structured outputs into the same unparsed-`str`
+  Opus 5, and runs **without** thinking on Opus 4.8/4.7 and older. When Sonnet 5
+  was the mid-tier default, this silently enabled thinking on non-reasoning
+  agents. Because `max_tokens` caps thinking **plus** response text,
+  this truncated large structured outputs into the same unparsed-`str`
   symptom as the Gemini bug. `_anthropic_thinking` therefore sends
   `{"type": "disabled"}` for non-reasoning 4.6+ ids except Sonnet 5.5, which
   uses `{"type": "between_tools"}` with `output_config.effort="low"` to remove
@@ -380,19 +356,21 @@ model` heuristic was right only for the catalog and 400'd for any pre-4.6 id
   was willing to produce and truncated large structured responses mid-string —
   and a body cut that way parses as nothing, so the call was paid for in full
   and yielded zero. The ceiling's job is to bound a runaway, not to budget
-  legitimate output: 32000 non-reasoning, **64000** reasoning. The reasoning
-  figure is the larger one because on OpenAI — unlike Anthropic, where
-  `thinking` has its own budget — reasoning tokens are spent out of this same
-  allowance, so the same visible answer needs more headroom.
+  legitimate output: 32000 non-reasoning, **64000** reasoning. OpenAI
+  reasoning tokens share the visible answer's output allowance.
 
-To add a provider: extend `PROVIDERS`, add its key to `Settings`, and add a branch
-to `build_model` with a lazy import. Nothing else changes.
+When adding a provider, start with `provider_registry.py::PROVIDER_SPECS`
+(`PROVIDERS` is derived) and `Settings`. Check credential and endpoint routing
+in `tenancy/spend.py`, model capabilities, catalog and rates, then wire the
+lazy SDK adapter into `_build_model_from_route`. Test funding, admission,
+usage recording and supported call paths, including search where applicable.
 
 ---
 
 ## Deployment
 
-- **Railway is a single-volume, single-owner deployment.** Session cookies and
+- **Railway hosts multiple tenants on one volume and one replica.** Keep the
+  owner/admin account distinct from member workspaces. Session cookies and
   bearer tokens share the API guard; `/app/data` owns DB/config/output/secrets;
   browser-only sources return explicit degradation failures in cloud. Admin
   import validates and stages the archive, then uses rollback-safe child swaps

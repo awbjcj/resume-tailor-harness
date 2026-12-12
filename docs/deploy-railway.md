@@ -31,14 +31,13 @@ tenant isolation independent from the auth-free local container default.
    | `AUTH_USERNAME`                    | Owner login name                                                                                |
    | `AUTH_PASSWORD_HASH`               | Output from `hash-password`                                                                     |
    | `SESSION_SECRET`                   | The generated 64-character secret                                                               |
-   | `API_TOKEN`                        | Optional bearer token for scripts                                                               |
    | `APP_BASE_URL`                     | Canonical HTTPS origin, for example `https://resume.example.com`                                |
    | `ALLOWED_HOSTS`                    | Canonical host, for example `resume.example.com`                                                |
    | `BROWSER_ENABLED`                  | `false` (also the image default)                                                                |
    | `REGISTRATION_MODE`                | `open` for public registration; use `invite` for a controlled launch                            |
    | `SECURE_COOKIES`                   | `true` (enforced by the image; startup fails without HTTPS `APP_BASE_URL`)                       |
    | `DISABLE_API_DOCS`                 | `true` (also the image default)                                                                 |
-   | `GLOBAL_DAILY_SIGNUP_LIMIT`        | Maximum verification emails started per rolling day                                             |
+   | `GLOBAL_DAILY_SIGNUP_LIMIT`        | Maximum signup requests per rolling day                                                         |
    | `COST_QUOTA_ENFORCEMENT`           | `enforce` (hosted default): allowance and credits govern shared models, including Sub2API; explicit `shadow` retains the legacy token guard |
    | `GLOBAL_MONTHLY_COST_QUOTA_MICROS` | Shared-key UTC calendar-month cap in USD micro-units; defaults to `$500`                        |
    | `GLOBAL_WEEKLY_TOKEN_BUDGET`       | Deprecated stage-one token circuit breaker; used only while cost quotas are in `shadow` mode    |
@@ -182,6 +181,13 @@ and [sync and migration guide](gmail-sync.md).
 
 ## Seed data
 
+These commands replace the entire data root, including all users. Back up the
+destination first. For the examples below, set `API_TOKEN` in the calling
+shell to an **admin personal access token issued by the destination**.
+Setting the server's `API_TOKEN` variable does not create a hosted user or PAT.
+Keep this token out of the checkout's `.env` because the packer includes that
+file. Check the destination and archive before importing.
+
 PowerShell:
 
 ```powershell
@@ -193,7 +199,7 @@ curl.exe -H "Authorization: Bearer $env:API_TOKEN" -F "file=@seed.tar.gz" `
 POSIX shell:
 
 ```sh
-.venv/Scripts/python.exe scripts/pack_data.py --out seed.tar.gz
+uv run python scripts/pack_data.py --out seed.tar.gz
 curl -H "Authorization: Bearer $API_TOKEN" -F "file=@seed.tar.gz" \
   "https://YOUR-APP.up.railway.app/api/admin/import?confirm=REPLACE"
 ```
@@ -209,15 +215,17 @@ curl.exe -H "Authorization: Bearer $env:API_TOKEN" `
   "https://YOUR-APP.up.railway.app/api/admin/export"
 ```
 
-Restore with the import command above. Archives include `.env`; treat them as
-secret material.
+Restore with the import command above, using the backup archive as the upload.
+Backups may include `.env`, workspace credentials and personal data. Treat them
+as secret material.
 
 ## Round-trip browser pull
 
 Tesla, LinkedIn, learned scrape recipes, and Adzuna detail enrichment need a
 local browser. To update the cloud snapshot:
 
-1. Export a backup and extract it into a temporary directory.
+1. Export a backup and extract it into a temporary directory. Use a clean,
+   isolated checkout for the following steps to avoid overwriting local state.
 2. Copy the temporary directory's `config/`, `output/`, and `.env` to those
    same paths at the repository root. Copy every other top-level member into
    local `data/`. Do not extract the whole archive with `-C data`, because that

@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from resume_tailor_harness import decisions
+from resume_tailor_harness.agent_trace import agent_trace, read_trace
 from resume_tailor_harness.config import Settings
 from resume_tailor_harness.decisions import ChoiceQuestion, DecisionClient
 from resume_tailor_harness.tenancy.usage import UsageSettlementError
@@ -145,7 +146,7 @@ async def test_default_or_unconfigured_client_never_sends(
 
 @pytest.mark.parametrize("status", [401, 429, 500, 307])
 async def test_provider_failure_opens_operation_circuit_without_retries(
-    transport, status
+    transport, status, tmp_path
 ):
     install, calls, receipts, _ = transport
     install(
@@ -157,9 +158,14 @@ async def test_provider_failure_opens_operation_circuit_without_retries(
     )
     client = DecisionClient(enabled_settings())
     questions = [ChoiceQuestion("python", "Classify", {"a": "A"})]
-    assert await client.choose(questions) == {}
-    assert await client.choose(questions) == {}
+    path = tmp_path / "decisions.agents.ndjson"
+    with agent_trace(path):
+        assert await client.choose(questions) == {}
+        assert await client.choose(questions) == {}
     assert len(calls) == 1 and not receipts
+    [row] = read_trace(path)
+    assert row["status"] == "fallback"
+    assert row["error"] == "HTTPStatusError"
 
 
 @pytest.mark.parametrize(

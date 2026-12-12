@@ -420,10 +420,14 @@ def build_interviewer_agent(
         Agent(
             model=model,
             description="Conduct one mock interview turn in character.",
-            tools=workspace_tools() or None,
+            tools=workspace_tools(interviewer=True) or None,
             tool_call_limit=15,
             instructions=with_guidance(
-                "interviewer", [*persona_instructions(style), *workspace_instructions()]
+                "interviewer",
+                [
+                    *persona_instructions(style),
+                    *workspace_instructions(interviewer=True),
+                ],
             ),
             **skill_kwargs(resolved_skill),
             **retry_kwargs(),

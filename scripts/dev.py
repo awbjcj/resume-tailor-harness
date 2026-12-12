@@ -107,10 +107,8 @@ def run(*, api_host: str, api_port: int, web_host: str, web_port: int) -> int:
         frontend_environment["VITE_API_PROXY_TARGET"] = api_proxy_target(
             api_host, api_port
         )
-        processes = [
-            _spawn(backend_command),
-            _spawn(frontend_command, environment=frontend_environment),
-        ]
+        processes.append(_spawn(backend_command))
+        processes.append(_spawn(frontend_command, environment=frontend_environment))
         print(f"Backend: http://{api_host}:{api_port}")
         print(f"Frontend: http://{web_host}:{web_port}")
         print("Press Ctrl+C to stop both processes.")

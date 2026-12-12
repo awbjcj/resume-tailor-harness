@@ -207,7 +207,7 @@ the account mapping. For saved `minimal` thinking settings, the harness sends
 | --- | --- | --- |
 | `DB_URL` | `sqlite:///data/resume_tailor_harness.db` | SQLAlchemy database URL. The supported Railway topology uses one SQLite replica and one persistent volume. |
 | `APP_MODE` | `auto` in Docker | Container runtime mode: `local`, `hosted`, or `auto`. Outside the container, use the `serve --mode` option. |
-| `API_TOKEN` | empty | Optional bearer token for scripts in hosted mode. Local mode ignores API/account authentication. |
+| `API_TOKEN` | empty | Legacy token for the in-memory API guard. For a persistent hosted workspace use a personal access token issued by that server. Local mode ignores API/account authentication. |
 | `PUBLIC_BROWSER_ENABLED` | `true` | Enables isolated public-page analysis and approved board re-pulls. Requires sandboxed Chromium. |
 | `BROWSER_ENABLED` | `true` | Enables browser-backed connectors. The Docker image sets this to `false`. |
 | `STREAM_ENABLED` | `true` | Enables streamed conversational turns; `false` uses the blocking fallback. |
@@ -230,7 +230,7 @@ the account mapping. For saved `minimal` thinking settings, the harness sends
 | `SECURE_COOKIES` | `false` | Forces secure session cookies. The Docker image enforces `true` in hosted mode so canonical HTTPS validation cannot be bypassed. |
 | `DISABLE_API_DOCS` | `false` | Disables `/docs`, `/redoc`, and `/openapi.json`. The Docker image defaults this to `true` only in hosted mode. |
 | `REGISTRATION_MODE` | `invite` | `closed`, `invite`, or `open`. The Docker image defaults this to `open` only in hosted mode. |
-| `GLOBAL_DAILY_SIGNUP_LIMIT` | `50` | Platform-wide rolling daily verification-email limit; integer at least 1. |
+| `GLOBAL_DAILY_SIGNUP_LIMIT` | `50` | Rolling 24-hour limit on registration requests, including eligible new Google sign-ins. Integer at least 1. |
 | `GLOBAL_WEEKLY_TOKEN_BUDGET` | `50000000` | Legacy shared-key weekly token circuit breaker; non-negative integer, used while cost enforcement is in shadow mode. |
 | `COST_QUOTA_ENFORCEMENT` | `shadow` | Local/library default. Hosted mode defaults to `enforce` when unset; explicit `shadow` dual-records USD with the legacy token guard, while `enforce` makes cost quotas authoritative. |
 | `SPEND_GATE_TTL_SECONDS` | `30.0` | Seconds a spend decision may be reused; non-negative number, with `0` disabling reuse. |
@@ -341,7 +341,7 @@ for supported prices, customer portal configuration and signed webhooks.
 | `FOLLOW_UP_DAYS` | `14` | Age at which stale-application reminders are proposed; non-negative integer, with `0` disabling reminders. |
 | `INTERVIEW_REMINDER_HOURS` | `24` | Lead time for upcoming-interview reminders; non-negative integer, with `0` disabling these reminders. |
 | `OFFER_DEADLINE_REMINDER_DAYS` | `2` | Lead time for offer-deadline reminders; non-negative integer, with `0` disabling these reminders. |
-| `GMAIL_MAX_MESSAGES` | `50` | Messages per resumable Gmail sync page (clamped to 500); also the legacy CLI/draft recent-message limit. Integer at least 1. |
+| `GMAIL_MAX_MESSAGES` | `50` | Positive page size, capped at 50 threads for Gmail MCP and 100 items for other mailboxes. Also limits recent draft context. `sync-status` uses its own `--max-results`. |
 | `GMAIL_SYNC_MAX_PAGES` | `20` | Maximum processing pages per web/scheduled sync, 1–200. Remaining work resumes on the next sync. |
 | `GMAIL_MAX_AI_CALLS` | `20` | Maximum optional AI classifications per sync, 0–200. `0` uses deterministic rules only. |
 | `RESEND_API_KEY` | empty | Resend HTTPS mail credential. When present, Resend wins over SMTP. |

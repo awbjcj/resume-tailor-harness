@@ -28,9 +28,9 @@ invariant), truthfulness check
 ## LLM providers
 
 **Model seam** (`build_model`):
-The single constructor every agent builder calls to turn a model id into an agno
-model. The only code that knows about provider SDKs; builders never import a
-concrete model class. Lazy per-branch imports keep unused provider SDKs unloaded.
+The shared model constructor in `llm_runner.py`. Agent builders use this
+or the search-equipped builder instead of importing concrete Agno models.
+Direct SDK calls also exist for dedicated services such as audio.
 _Avoid_: model factory loop, client builder (it builds one model, not a client)
 
 **Provider-prefixed model id**:
@@ -81,9 +81,10 @@ explain sponsorship uncertainty but can never change a current job's
 _Avoid_: sponsorship status, current sponsor signal
 
 **Career Lab session**:
-A durable, streamed, turn-per-run workspace for approved career procedures that
-do not belong to Tailor, Cover Letter, Interview, Coach, or Scout. Each assistant
-turn records exactly one SkillRef and remains draft-only.
+A conversation for career drafts and workspace proposals. A workspace can
+have one active thread per job plus one unanchored thread. Each drafting
+turn records one `SkillRef`. Router clarifications have no skill or artifact.
+Proposals require separate approval before the underlying data changes.
 _Avoid_: general agent chat, super-agent session
 
 ## Discovery & connectors
@@ -132,22 +133,22 @@ _Avoid_: error (an error aborts; a failure is isolated and recorded)
 
 **RawJob**:
 A single opening as a connector emits it, ready for ingest — source, url,
-company, title, location, jd*text, posted_at.
-\_Avoid*: posting, listing, record
+company, title, location, `jd_text`, posted_at.
+_Avoid_: posting, listing, record
 
 **Host identity**:
 A URL's ATS resolved by host and path alone, with no network — `identify_host`.
 `detect_ats` is host identity first, then an L2 HTML sniff for embedded ATSes.
-url*ingest uses host identity on a page it already holds, so the sniff never
+`url_ingest` uses host identity on a page it already holds, so the sniff never
 re-fetches it.
-\_Avoid*: detection (reserve for the full `detect_ats`, sniff included)
+_Avoid_: detection (reserve for the full `detect_ats`, sniff included)
 
 **Posting reader**:
 A `reader(html) -> ExtractedJob` for one ATS's single posting page, registered in
-url*ingest's `_READERS` by host identity. The single-posting counterpart to a
+`url_ingest`'s `_READERS` by host identity. The single-posting counterpart to a
 Producer (which maps a board's whole list). LinkedIn has one but stays off the
 registry — it is a scraper target, not an ATS.
-\_Avoid*: parser, scraper, extractor
+_Avoid_: parser, scraper, extractor
 
 **RelevanceGate**:
 The title-and-JD filter applied to the harvested union; `title_relevance_gate`
@@ -184,15 +185,11 @@ fact-lock invariant rides here, not in a separate bool.
 _Avoid_: hard gate (the gate is the policy; this is one critique that carries it)
 
 **Deterministic gate**:
-A gate decided in-process without an LLM. Three of them, named by
-`DETERMINISTIC_GATES` in `verdict.py`: **provenance** (every cited id resolves to
-a real fact), **skill-naming** (no skill the profile does not establish), and
-**numeric-evidence** (no metric the evidence does not support). Each is emitted
-as a gate critique by its own module and `aggregate` gates on it alongside the
-configured reviewer gates. Because each is mechanically provable, they are
-computed for the round they belong to rather than being rediscovered by a
-premium fact-check round — their issues reach the reviser immediately. Their
-names are reserved: configuring a reviewer with one is a `ReviewConfig` error.
+A check decided in-process without an LLM. `provenance` checks cited fact
+IDs, `skill-naming` checks skill claims and `numeric-evidence` checks metrics.
+When a layout preview is available, `layout-fit` checks the page budget.
+`DETERMINISTIC_GATES` in `tailor/verdict.py` includes all four reserved names.
+`aggregate` combines their results with the configured reviewer gates.
 _Avoid_: pre-check, structural check (it is a first-class gate, not a precondition)
 
 ## Ingest & source priority
@@ -211,17 +208,18 @@ _Avoid_: dedupe (dedupe is the key + the match; this is the post-match policy)
 
 **MergeAction**:
 The typed result of the Merge decision, carrying the writes the applier performs:
-`Insert`, `Skip`, `UpgradeUrlOnly`, `Rebase`. The applier holds no policy.
+`Insert`, `Skip`, `UpgradeUrlOnly`, `Rebase`, `RefreshText` or `RefreshCompany`.
+See `discovery/merge.py` for richer posting text and company correction rules.
 _Avoid_: outcome (reserve IngestOutcome for the inserted/upgraded/skipped tag)
 
 **Location guard**:
 The location-compatibility check inside matching (`find_existing`): a candidate
 row only matches when `locations_compatible` holds — blank on either side is a
 wildcard; otherwise the normalized city segments (text before the first comma)
-must be token-subset-related. Guards the identical-JD, dedup*key, and
+must be token-subset-related. Guards the identical-JD, `dedup_key`, and
 keyless-fingerprint branches; never the URL branch. Splits multi-location
 same-title reqs into sibling rows without changing `compute_dedup_key`.
-\_Avoid*: location filter (filtering is a pipeline stage), dedupe rule (the key
+_Avoid_: location filter (filtering is a pipeline stage), dedupe rule (the key
 is unchanged; this guards the match)
 
 ## Runs & skill classification
@@ -262,9 +260,8 @@ The deep custody seam for every turn-per-run session kind (ADR 0006) —
 `sessions/store.py`. One `SessionStore` per kind owns id validation, the
 `session-<id>.json` naming, the process-wide mutation lock, validated atomic
 read/write, listing/active filtering, delta-under-lock mutation, and the
-archive/unarchive/delete lifecycle. The Coach session store and the Mock
-Interview store are its two adapters; kind-specific turn schemas and creation
-invariants stay in the kind's module.
+archive/unarchive/delete lifecycle. Coach, Mock Interview, Career Lab and
+Scout each define their own turn schemas and creation rules.
 _Avoid_: session manager (it manages files, not conversations), base store
 (it is the seam, not a superclass grab-bag)
 
@@ -383,7 +380,8 @@ The sanctioned path for browser-requiring connectors once the cloud instance
 owns the Data root: export, run the local browser pull against the snapshot,
 import it back — without mutating the cloud in between. Admins round-trip the
 whole Data root; a user round-trips their own slice via Workspace export.
-Re-pulls are safe because ingest dedupe makes equal-tier duplicates no-ops.
+Re-pulls deduplicate matches. A match can still refresh richer posting
+text or correct a stale company name under the ingest rules.
 _Avoid_: sync (nothing merges; a whole custody unit moves), hybrid pull
 
 **Workspace export**:
@@ -426,9 +424,9 @@ _Avoid_: token budget (legacy shadow-mode term), resource quota
 The single seam that answers both "which key funds this call?" (`select`, never
 raises) and "may I spend?" (`open`, raises) from one evaluation. Before it, the
 two questions were derived independently — twice per call, from three modules —
-and could disagree. One decision is cached per model on the active
-`UserContext`, with headroom decremented at settlement and immediate
-invalidation on exhaustion; the TTL only bounds external-policy staleness.
+and could disagree. Enforcement mode checks current eligibility on
+each call. Only shadow mode reuses a time-limited decision per model in the
+active `UserContext`. Admission rechecks the selected funding after queuing.
 Settlement (the `UsageEvent`, its line items, and any cost charge) is a
 separate write.
 _Avoid_: cost check (that names only half of it), key resolver
@@ -439,10 +437,10 @@ active-job count, concurrent runs. Protects the shared instance, not the bill.
 _Avoid_: budget, rate limit (rate limiting is auth brute-force protection)
 
 **Personal access token (PAT)**:
-A long-lived, revocable, role-equivalent bearer secret a user mints for
-scripting the API; shown once, stored hashed, header-only. The PAT _is_ the
-user.
-_Avoid_: API token (that named the removed static shared secret), key
+A revocable personal bearer credential for scripting the API, shown once,
+stored hashed and accepted in a header. It identifies its owner. Some actions,
+including approval of workspace proposals, require a browser session.
+_Avoid_: conflating a PAT with the legacy `API_TOKEN` setting
 
 **Link token**:
 A short-lived signed token carried in a query param for surfaces that cannot

@@ -1,7 +1,5 @@
 # Taxonomy developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/taxonomy/`.
-
 - **An unresolved country silently drops the region too, so the country table
   is load-bearing.** `build_location` assigns `region` only when a country
   resolved (deliberate — see
@@ -47,9 +45,12 @@ Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loa
   rows render as Other.
 - **Skill taxonomy is three-level and correction-locked.** The fixed 20-slug category
   vocabulary lives in `taxonomy/vocabulary.py` (shared by the profile matrix group axis
-  and the constellation); LLM-clustered domains parent to exactly one category with a
-  deterministic per-category cap (`Settings.domains_per_category_cap`, default 12)
-  enforced in `classification._project_domains`, never trusted to the model. User edits
+  and the constellation). Each domain has one category.
+  `Settings.domains_per_category_target` (default 12) is advisory on both
+  regroup passes. `services/match_gap.py` enables category growth and requires
+  two members for a new domain on the first pass, one in recovery.
+  `classification._admit_new_domains` enforces those checks. The old
+  `domains_per_category_cap` setting remains a compatibility alias. User edits
   (move/rename/merge/add/remove/alias) write intent entries to
   `data/taxonomy/taxonomy_corrections.json` via `services/taxonomy.py` and are replayed
   last by `apply_taxonomy_corrections` on every load — corrections beat LLM output;

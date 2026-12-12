@@ -16,18 +16,6 @@ from resume_tailor_harness.taxonomy.custody import TaxonomyConflictError
 from resume_tailor_harness.taxonomy.state import taxonomy_state_path
 
 
-def _hold_cross_process_mutation(
-    cluster_path: str,
-    corrections_path: str,
-    entered,
-    release,
-) -> None:
-    custody = TaxonomyCustody(cluster_path, corrections_path)
-    with custody.mutation():
-        entered.set()
-        release.wait(timeout=10)
-
-
 def _enter_cross_process_mutation(
     cluster_path: str,
     corrections_path: str,
@@ -115,39 +103,28 @@ def test_same_workspace_mutations_serialize_across_processes(tmp_path):
     context = multiprocessing.get_context("spawn")
     cluster_path = str(tmp_path / "one" / "cluster_map.json")
     corrections_path = str(tmp_path / "one" / "taxonomy_corrections.json")
-    entered = context.Event()
-    release = context.Event()
+    holder = TaxonomyCustody(cluster_path, corrections_path)
     ready = context.Event()
     acquired = context.Event()
-    holder = context.Process(
-        target=_hold_cross_process_mutation,
-        args=(cluster_path, corrections_path, entered, release),
-    )
     follower = context.Process(
         target=_enter_cross_process_mutation,
         args=(cluster_path, corrections_path, ready, acquired),
     )
 
-    holder.start()
+    # Let the parent own the lock so slow spawn/imports cannot outlast the holder.
     try:
-        assert entered.wait(timeout=5)
-        follower.start()
-        assert ready.wait(timeout=5)
-        assert not acquired.wait(timeout=0.2)
-        release.set()
-        assert acquired.wait(timeout=5)
+        with holder.mutation():
+            follower.start()
+            assert ready.wait(timeout=30), f"follower not ready ({follower.exitcode=})"
+            assert not acquired.wait(timeout=0.2)
+        assert acquired.wait(timeout=10), f"follower failed to acquire ({follower.exitcode=})"
     finally:
-        release.set()
-        holder.join(timeout=5)
-        follower.join(timeout=5)
-        if holder.is_alive():
-            holder.terminate()
-            holder.join(timeout=2)
-        if follower.is_alive():
-            follower.terminate()
-            follower.join(timeout=2)
+        if follower.pid is not None:
+            follower.join(timeout=10)
+            if follower.is_alive():
+                follower.terminate()
+                follower.join(timeout=2)
 
-    assert holder.exitcode == 0
     assert follower.exitcode == 0
 
 

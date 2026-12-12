@@ -735,10 +735,10 @@ def progressed_job_ids(
     session: Session,
     job_ids: Collection[int] | None = None,
 ) -> set[int]:
-    """Job ids owning any child row, resolved in one query per child table.
+    """Job ids with invested child rows, resolved in one query per child table.
 
-    Mirrors has_progress()'s child-existence check, but batched so a whole-table
-    prune scan costs three queries instead of ~4 per job (an N+1 over every job).
+    Mirrors the child checks in has_progress() without a query per job.
+    Callers separately check the job's own status.
     `Application` additionally carries the ADR-0013 investment clause, shared
     verbatim with `has_progress` so the two can never disagree.
     """

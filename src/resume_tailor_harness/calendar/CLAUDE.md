@@ -1,10 +1,8 @@
 # Calendar export developer reference
 
-Loads only when working under `src/resume_tailor_harness/calendar/`. Two modules, split
-deliberately: `ics.py` knows RFC 5545 and nothing about the domain; `events.py`
-maps an `ApplicationEvent` onto a `CalendarEntry`. The split is what lets the
-serializer's folding and escaping rules be tested as pure text, with no ORM in
-scope.
+`ics.py` owns RFC 5545 serialization. `events.py` maps an `ApplicationEvent`
+onto a `CalendarEntry`. The split lets us test folding and escaping as pure
+text without the ORM.
 
 ## Hand-rolled, not `icalendar`
 
@@ -54,10 +52,9 @@ Both config values are `ge=0` with `0` disabling that reminder, matching
 ## `UID` is stable, and that is load-bearing
 
 `entry_for_event` derives `UID` from the event id
-(`application-event-{id}@resume-tailor-harness`). Re-importing a re-downloaded `.ics`
-therefore **updates** the existing calendar entry rather than duplicating it —
-which is the whole recovery path for a rescheduled interview, since there is no
-subscribable feed.
+(`application-event-{id}@resume-tailor-harness`). Keep it stable across
+reschedules so clients can recognize the same event. Whether another file
+import updates or duplicates an entry depends on the calendar client.
 
 ## No `webcal://` feed — deliberately
 

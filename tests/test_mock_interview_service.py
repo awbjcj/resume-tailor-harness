@@ -758,7 +758,7 @@ def test_workspace_request_keeps_practice_plan_and_does_not_count_as_answer(
         )
 
         def run(self, prompt):
-            tools = {f.__name__: f for f in toolkit.functions()}
+            tools = {f.__name__: f for f in toolkit.functions(interviewer=True)}
             tools["begin_workspace_request"]()
             return SimpleNamespace(content="You have no saved notes for this job.")
 

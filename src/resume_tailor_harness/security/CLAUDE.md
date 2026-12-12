@@ -1,7 +1,5 @@
 # Security boundary developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/security/`.
-
 ### Public network trust boundary (ADR-0008)
 
 Custom mailbox sockets use `security/mail_transport.py`: reuse
@@ -11,10 +9,10 @@ never authenticate before TLS; IMAP literals are size-limited. Microsoft Graph
 mailbox continuations are limited to the fixed Graph origin and inbox delta
 path, with redirects disabled so bearer tokens cannot follow another origin.
 
-A source-based threat model (`resume-tailor-harness-threat-model.md`,
-`security_best_practices_report.md`, repo root) drove mandatory chokepoints
-that every future user-influenced fetch, download, render, or archive import
-must go through — see ADR-0008.
+The historical threat model and review live in
+`docs/resume-tailor-harness-threat-model.md` and
+`docs/security_best_practices_report.md`. ADR-0008 defines the controls for
+user-influenced fetches, downloads, rendering and archive imports.
 
 - **One egress gateway for user-influenced URLs.** `security/outbound.py`'s
   `fetch_public_text`/`fetch_public_bytes`/`resolve_public_url` is the only place
@@ -32,7 +30,7 @@ must go through — see ADR-0008.
   bare `httpx.get`; `services/sources.py` re-exports its resolver rather than
   keeping its own copy. A bare `httpx.get`/`.get(follow_redirects=True)` on a
   user-supplied URL anywhere in the codebase is a regression.
-- **Browser traffic is parent-brokered and read-only.**
+- **The public scraper's browser worker is parent-brokered and read-only.**
   `security/browser_gateway.py::BrowserGateway` applies robots decisions,
   cross-worker host leases, pacing, request/byte limits, redirect revalidation,
   throttling, and a closed method policy before each request delegates to
@@ -73,10 +71,11 @@ must go through — see ADR-0008.
   proxy policy. `Settings.secure_cookies` forces the session cookie's `Secure`
   flag independent of `request.url.scheme` (also proxy-dependent);
   `Settings.allowed_hosts` wires `TrustedHostMiddleware`; `Settings.disable_api_docs`
-  hides `/docs`, `/redoc`, and `/openapi.json`. The Dockerfile sets
-  `SECURE_COOKIES=true` and `DISABLE_API_DOCS=true` by default and refuses to
-  start unless `APP_BASE_URL` is an HTTPS origin — a production deploy
-  additionally needs `ALLOWED_HOSTS` set (see `docs/deploy-railway.md`).
+  hides `/docs`, `/redoc`, and `/openapi.json`. In hosted mode the container
+  entrypoint (`container_runtime.py`) forces secure cookies and disables API
+  docs by default. Secure cookies require an HTTPS `APP_BASE_URL` at startup.
+  Set `ALLOWED_HOSTS` in production (see `docs/deploy-railway.md`). The local
+  container defaults both flags to false.
 - **Archive extraction is resource-bounded, not just path-validated.**
   `services/backup.py::_extract_validated` streams `tarfile` members instead of
   materializing `getmembers()`, and rejects an archive during the scan (before
@@ -89,13 +88,11 @@ must go through — see ADR-0008.
 
 ---
 
-## Threat-model gaps not yet implemented
+## Recheck the scope of historical findings
 
-The threat-model documents still record items **not yet implemented**: there is
-no explicit CSRF token/Origin check for cookie-authenticated mutations,
-Typst/document
-parsing/transcription still run in the API process rather than an isolated
-worker, user provider keys are plaintext in `secrets.env` rather than
-envelope-encrypted, and there is no dedicated security audit-event stream.
-Check `resume-tailor-harness-threat-model.md` and `security_best_practices_report.md`
-before assuming a related gap is already closed.
+Check the relevant routes and storage code before relying on a finding from
+the reports above. For example, `api/routers/application_accounts.py::_guard`
+checks Origin for cookie-authenticated mutations. This route-specific check
+does not establish application-wide CSRF protection. When changing sensitive
+paths, also verify process isolation for parsing, rendering and transcription,
+provider-key storage in `secrets.env`, and security audit-event coverage.

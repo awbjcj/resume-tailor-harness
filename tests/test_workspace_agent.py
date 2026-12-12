@@ -543,17 +543,38 @@ def test_builders_attach_read_preview_tools_only_when_bound_to_workspace(
     skill = CareerSkillRegistry.from_paths("skills", "skills-lock.json").require(
         "workspace-management", family=AgentFamily.CAREER_LAB, use="career_lab"
     )
-    with use_workspace_tools(
-        WorkspaceTools(workspace[0], workspace[1], workspace[2], "Manage jobs")
-    ):
+
+    def build_agents():
         lab.build_persona_agent(skill)
         coach.build_coach_agent([])
         interview.build_interviewer_agent(InterviewStyle())
+        interview.build_debrief_agent()
         scout.build_scout_agent(
             lambda name, url: "", company_intelligence_tool=lambda companies: ""
         )
+
+    build_agents()
     for kwargs in captured:
+        instructions = " ".join(kwargs["instructions"])
+        assert "preview_workspace_changes" not in instructions
+        assert "begin_workspace_request" not in instructions
+        assert "preview_workspace_changes" not in {
+            getattr(tool, "__name__", "") for tool in kwargs["tools"] or []
+        }
+    captured.clear()
+    with use_workspace_tools(
+        WorkspaceTools(workspace[0], workspace[1], workspace[2], "Manage jobs")
+    ):
+        build_agents()
+    _, _, interviewer, _, researcher = captured
+    for kwargs in captured:
+        instructions = " ".join(kwargs["instructions"])
+        assert "preview_workspace_changes" in instructions
+        assert "requires human approval" in instructions
+        assert "when public research tools are available" in instructions.lower()
+        assert ("begin_workspace_request" in instructions) == (kwargs is interviewer)
         names = {getattr(tool, "__name__", "") for tool in kwargs["tools"]}
+        assert ("begin_workspace_request" in names) == (kwargs is interviewer)
         assert {
             "find_saved_jobs",
             "read_job_workspace",
@@ -568,7 +589,10 @@ def test_builders_attach_read_preview_tools_only_when_bound_to_workspace(
             "exec_command",
         }
         assert kwargs["tool_call_limit"] == 15
-    assert native in captured[-1]["tools"]
+    assert native in researcher["tools"]
+    scout_prompt = " ".join(researcher["instructions"])
+    assert "The only tools" not in scout_prompt
+    assert "For broad source discovery" in scout_prompt
 
 
 def test_turn_publication_requires_successful_tenant_bound_conversation(workspace):

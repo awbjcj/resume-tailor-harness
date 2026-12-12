@@ -1,11 +1,11 @@
 # Agent prompts developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/prompts/`.
-
 - **Agent prompts are registry-projected; guidance is layered.**
-  `prompts/registry.py` imports the complete invariant instruction composition
-  from each production agent builder. Per-agent guidance lives in
-  `config/agent_guidance.yaml`, is capped at 4,000 characters, and is appended
+  `prompts/registry.py` projects the shared baseline from production builders.
+  Builders can add runtime context such as workspace tool rules, interview
+  style and the current reviewer roster. Keep those out of the static catalog.
+  Per-agent guidance in `config/agent_guidance.yaml` is capped at 4,000
+  characters and appended
   beneath immutable rules by `prompts/guidance.py:with_guidance`; it may steer
   tone, emphasis, or process, never facts. `reviewer-fact-check` also accepts
   procedure guidance; its evidence requirements remain immutable and its

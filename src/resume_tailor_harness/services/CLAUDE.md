@@ -1,7 +1,5 @@
 # Services layer developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/services/`.
-
 - **`ConfigStore.put` writes over a file's keys; it never replaces the file.**
   A Doc deliberately does not declare every key its YAML may hold — rendering
   keeps `template_path`/`output_dir` as runtime-only CLI fields (see

@@ -11,8 +11,6 @@ missing/confined-invalid PDF leads to render rather than Apply. Material eligibi
 is shared with Application preparation. Selection/render/status changes invalidate
 dashboard readiness as well as Job detail.
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/tracking/`.
-
 ### Archive, delete, prune and redo
 
 `Job.archived_at` (orthogonal to `status`) soft-hides a job; every view filters

@@ -345,14 +345,9 @@ class DecisionClient:
                         },
                     )
                     response.raise_for_status()
-        except (httpx.HTTPError, TimeoutError):
+        except (httpx.HTTPError, TimeoutError) as exc:
             self.failed = True
-            record_agent_run(
-                runner,
-                None,
-                status="fallback",
-                error="Decisions request failed; standard classifier retained",
-            )
+            record_agent_run(runner, None, status="fallback", error=exc)
             return {}
         finally:
             if credit_reservation is not None:

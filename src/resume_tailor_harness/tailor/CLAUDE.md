@@ -1,7 +1,5 @@
 # Tailoring pipeline developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/tailor/`.
-
 ### Fact-lock
 
 The selected rendering length resolves the effective authoring budget through
@@ -65,7 +63,7 @@ not same canonical token) are never claimable as the JD's own term.
   `config/review_deep.yaml` through CLI `tailor --deep` or API `deep: true`.
   Advisory critiques are split back into their configured named rows, and each
   `TailorRound` records draft/panel/revise wall-clock seconds.
-- **A round's score is a measurement or it is `None` — never `0`.**
+- **Missing scores use `None`. A measured zero is valid.**
   `PanelVerdict.aggregate_score` is the weighted mean over non-gate reviewers;
   with no weighted critique the mean is _unknown_, so it is `None` and `passed`
   falls back to `gate_passed`. It used to be `0`, and the panel used to be
@@ -94,10 +92,10 @@ not same canonical token) are never claimable as the JD's own term.
   about fit, so without the JD it was being asked to fix complaints it could not
   read. `compose_revise_input` orders stable context (profile, JD) before
   volatile context (revision base, latest reviewed attempt, latest verdict) to
-  keep the stable composition order intact across rounds. A revision builds on
-  `_best_base` — the best round so far by (gate-clean, score) — not the last, so
-  a regressed round cannot become the base for the next one. Feedback is always
-  taken from the immediately preceding round, however; if that round is not the
+  keep the stable composition order intact across rounds. `_best_base` chooses
+  the highest-scoring round that passed every gate, preferring the latest on
+  ties. If none passed the gates, it uses the latest round. Feedback always
+  comes from the immediately preceding round. If that round is not the
   selected base, its resume is included as diagnostic-only context. Reviewer
   pass/fail, score, summary, issues, suggestions, and failed-gate names all reach
   the reviser, and a failed gate with no issue detail remains an explicit
@@ -106,17 +104,16 @@ not same canonical token) are never claimable as the JD's own term.
   provenance ids does not consume one of `max_rounds`, up to
   `ReviewConfig.provenance_retry_budget` (default 1; `0` reproduces the old
   counting). `_is_citation_slip` requires provenance to be the sole failing gate
-  _and_ a real panel score, so a resume the panel also rejects still pays for its
-  round.
+  and a measured panel score. The score may be below the threshold.
 - **Gate failures are named, not conflated.** `ResumeVersion.fact_check_passed`
   is the AND of every gate, so it cannot say which one blocked — it labelled a
   provenance-only failure as "Fact-check failed" on rounds where fact-check never
   ran. `verdict.failing_gate_names` owns the rule and `ResumeVersionOut.failedGates`
   carries it to the UI.
-- **A mechanically-provable violation never costs a premium round.**
-  `skill-naming` and `numeric-evidence` join `provenance` in
-  `DETERMINISTIC_GATES` and run before the panel, so the reviser sees them in
-  the round they occurred. `skill-naming` legalizes a displayed name only from
+- **Deterministic checks and paid review share a verdict.** Both workflow
+  loops run the panel, then `state.record` prepends the factual checks for
+  aggregation. These checks give the reviser immediate feedback even when
+  reviewers miss a violation. `skill-naming` legalizes a displayed name only from
   the _cited fact's_ own name/aliases — the cluster map's alias table is
   deliberately not consulted, because it maps a token to a canonical cluster
   token, which is exactly the adjacent-skill rename fact-lock forbids. Only a
@@ -128,10 +125,11 @@ Web Services`) is advisory, since `CRAFT_WRITER` allows it and no alias table
   never claims while `$50K` and `95%` are. `_is_citation_slip` therefore denies
   the free provenance retry to a round that also failed a new gate, which is
   correct — neither is a citation slip.
-- **The three gate names are declared by the modules that emit them.**
-  `RESERVED_REVIEWER_NAMES` (`review_config.py`) imports `PROVENANCE_REVIEWER` /
-  `SKILL_NAMING_REVIEWER` / `NUMERIC_EVIDENCE_REVIEWER` rather than restating the
-  literals, and `DETERMINISTIC_GATES` is that frozenset. A configured reviewer
+- **Four reviewer names are reserved.** `RESERVED_REVIEWER_NAMES`
+  (`review_config.py`) imports the three factual gate names and
+  `LAYOUT_FIT_REVIEWER` from the modules that emit them. The panel adds the
+  layout check when supplied a render configuration. `DETERMINISTIC_GATES`
+  is that frozenset. A configured reviewer
   may not claim one of those names; `must-have-coverage` is deliberately _not_
   reserved, because it is also a legal configured reviewer — the deterministic
   measurement is kept out of gate and weighted-score selection by its runtime
@@ -172,12 +170,12 @@ Web Services`) is advisory, since `CRAFT_WRITER` allows it and no alias table
   `ats-keyword` rule that "MUST-HAVE COVERAGE is authoritative" in the very same
   prompt. Deterministic self-generated ground truth and attacker-influenced text
   need opposite framings.
-- **`score_threshold` and `match_plan_enabled` are unmeasured.** Both shipped
-  rosters now set `score_bands: true` on every advisory reviewer (five private
-  scales were being averaged against one fixed threshold) and
-  `early_stop_on_regression: true`. The threshold stays at 85 and the match plan
-  stays off until the eval arms in `evals/RESULTS.md` are actually run — see the
-  2026-07-27 baseline entry there.
+- **Use the shipped rosters for current defaults.** Both set
+  `score_threshold: 85`, `score_bands: true` for advisory reviewers and
+  `early_stop_on_regression: true`. `evidence_portfolio_enabled` is off in
+  `config/review.yaml.example` and on in `config/review_deep.yaml.example`.
+  `match_plan_enabled` is a legacy alias. Treat the comparisons in
+  `evals/RESULTS.md` as evidence about the configurations tested there.
 - **A cap without a floor reads as zero.** `LengthBudget` gives each selected
   evidence owner a source-clamped render range through `format_depth_plan`.
   The writer, reviser, and advisory reviewers receive that deterministic block;

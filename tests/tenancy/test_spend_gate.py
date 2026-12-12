@@ -261,6 +261,7 @@ def test_byok_short_circuits_before_any_query(tmp_path):
     with use_context(context):
         decision = SpendGate().open(MODEL)
     assert decision.api_key == "user-key"
+    assert "user-key" not in repr(decision)
     assert decision.own_key is True
     assert decision.reason == "byok"
 

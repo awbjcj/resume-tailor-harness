@@ -214,9 +214,9 @@ PROMPT_SPECS = (
     ),
     _spec(
         "reviewer-fact-check",
-        "Fact-check gate",
+        "Fact-check reviewer",
         "review",
-        "Hard gate for unsupported resume claims.",
+        "Checks claims against profile evidence. Blocks unsupported claims by default.",
         tailor_agents._reviewer_instructions("fact-check"),
     ),
     _spec(
