@@ -53,6 +53,14 @@ junctions with independent copies and leaves the targets in place. Keep the
 manifest and hash checks enabled and verify with
 `uv run pytest -n 0 tests/test_career_skill_registry.py`.
 
+When revising an approved procedure, keep its upstream attribution, family,
+allowed uses and visibility. Check examples against the candidate's evidence.
+A missing measurement calls for a concrete description of the work. Never
+estimate a result. Update `localVersion` and `computedHash` in `skills-lock.json`
+using SHA-256 of the UTF-8 text with LF line endings. Set `reviewedRef` to the
+commit containing the reviewed skill file and verify that the file at that
+revision reproduces the hash. Keep that commit in the branch history.
+
 ## Ground rules
 
 - **Fact-lock is sacred.** Every bullet a tailored resume produces must trace to a

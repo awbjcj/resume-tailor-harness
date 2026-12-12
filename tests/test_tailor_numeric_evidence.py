@@ -163,6 +163,17 @@ def test_number_absent_from_the_cited_fact_blocks():
     assert "40" in critique.issues[0].message
 
 
+def test_qualitative_evidence_does_not_authorize_estimates():
+    facts = _facts()
+    for text, allowed in (
+        ("Facilitated test procedures", True),
+        ("Facilitated about 20 test procedures", False),
+        ("Facilitated test procedures, saving approximately 5 hours", False),
+    ):
+        critique = numeric_evidence_critique(_bullet_resume(text, "b2"), facts)
+        assert critique.passed is allowed, text
+
+
 def test_a_currency_amount_is_checked_like_any_other_quantity():
     # "$50K saved" is the invented-outcome class the gate exists to catch; a
     # leading currency symbol must not carry it past the tokenizer unexamined.
