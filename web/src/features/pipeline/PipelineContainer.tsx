@@ -1,5 +1,6 @@
 import "@/i18n/interaction-copy-selection";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FilePenLine, Mail } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -155,10 +156,16 @@ export function PipelineContainer() {
     <>
       <PageHeader
         title="Pipeline"
-        className="mb-6"
+        className="mb-5 items-center"
         actions={<>
-          <Button variant="outline" size="sm" onClick={() => setLaunchMode("tailor")}>Tailor approved…</Button>
-          <Button variant="outline" size="sm" onClick={() => setLaunchMode("coverLetter")}>Cover letters…</Button>
+          <Button size="sm" onClick={() => setLaunchMode("tailor")}>
+            <FilePenLine aria-hidden="true" />
+            Tailor approved…
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setLaunchMode("coverLetter")}>
+            <Mail aria-hidden="true" />
+            Cover letters…
+          </Button>
         </>}
       />
       <FilterDesk
@@ -204,7 +211,7 @@ export function PipelineContainer() {
                 if (value) setTargetStatus(value);
               }}
             >
-              <SelectTrigger size="sm" className="bg-card">
+              <SelectTrigger aria-label="Set status" size="sm" className="bg-card">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

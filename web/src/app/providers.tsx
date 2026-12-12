@@ -14,8 +14,8 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <TooltipProvider delay={300}>{children}</TooltipProvider>
+        <Toaster richColors position="top-right" />
       </ThemeProvider>
-      <Toaster richColors position="top-right" />
     </QueryClientProvider>
   );
 }

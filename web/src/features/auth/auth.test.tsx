@@ -102,6 +102,7 @@ describe("LoginPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Invalid username or password",
     );
+    expect(screen.getByLabelText(/^password$/i)).toHaveAccessibleDescription("Invalid username or password");
   });
 });
 
@@ -162,6 +163,7 @@ describe("RegisterPage", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
+    expect(screen.getByRole("status")).toHaveTextContent(/^Use at least 12 characters\.$/);
     await user.type(screen.getByLabelText(/^email$/i), "alice@example.com");
     await user.type(screen.getByLabelText(/^password$/i), "long-safe-password-42");
     await user.type(screen.getByLabelText(/invite code/i), "inv_example");

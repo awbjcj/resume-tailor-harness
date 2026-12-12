@@ -68,13 +68,13 @@ export function SavedViewsControl({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button type="button" variant="outline" size="xs">
+          <Button type="button" variant="outline" size="sm">
             <BookmarkIcon aria-hidden="true" />
             Views
           </Button>
         }
       />
-      <PopoverContent align="end" className="w-80">
+      <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
         <PopoverHeader>
           <PopoverTitle>Saved views</PopoverTitle>
           <PopoverDescription>

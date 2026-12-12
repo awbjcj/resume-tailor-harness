@@ -38,15 +38,15 @@ function TriageNote({ row }: { row: TriageNoteRow }) {
         : "Rejected";
     return (
       <div
-        className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap"
+        className="flex min-w-0 items-start gap-2 whitespace-normal"
         title={row.rejectReason}
       >
         <span
           aria-hidden
-          className="size-1.5 shrink-0 rounded-full bg-destructive"
+          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-destructive"
         />
         <span
-          className="min-w-0 truncate text-sm text-destructive"
+          className="line-clamp-3 min-w-0 text-sm text-destructive [overflow-wrap:anywhere]"
           aria-label={`${label}: ${row.rejectReason}`}
         >
           <span className="font-medium">{label}:</span> {row.rejectReason}
@@ -117,7 +117,7 @@ export function TriageContainer() {
     <>
       <PageHeader
         title="Triage"
-        className="mb-6"
+        className="mb-5"
       />
       <TriageFilters
         filter={filter}

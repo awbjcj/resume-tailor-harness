@@ -1,3 +1,4 @@
+import { History } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -60,9 +61,12 @@ export function OperationHistory({ activeRuns }: { activeRuns?: ReactNode }) {
   const clear = useClearOperationHistory();
   return (
     <section aria-labelledby={headingId}>
-      <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitle><h2 id={headingId}>{t("dashboard.recentRuns")}</h2></CardTitle>
+      <Card className="gap-2 @xl/dashboard:[--card-spacing:--spacing(5)]">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3 [&_button]:h-auto [&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal">
+          <CardTitle className="flex items-center gap-2">
+            <History className="size-[1.125rem] text-primary" aria-hidden="true" />
+            <h2 id={headingId}>{t("dashboard.recentRuns")}</h2>
+          </CardTitle>
           <ClearHistoryButton label={t("runHistory.clearOperations")} pending={clear.isPending}
             disabled={!history.data?.length} error={clear.error}
             onClear={(onSuccess) => clear.mutate(undefined, { onSuccess })} />

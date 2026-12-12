@@ -45,7 +45,7 @@ export function JobQuickActions({
       </Button>
       {allowDelete && (
         <ConfirmDialog
-          trigger={<Button size="icon-sm" variant="ghost" aria-label="Delete job"><Trash2 aria-hidden="true" /></Button>}
+          trigger={<Button size="icon-sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label="Delete job"><Trash2 aria-hidden="true" /></Button>}
           title="Delete this job?"
           description="Deletion is permanent. Jobs with progress cannot be deleted."
           confirmLabel="Delete"

@@ -78,24 +78,25 @@ export function PipelineStageSection({
   const countLabel = `${total.toLocaleString()} ${total === 1 ? "job" : "jobs"}`;
 
   return (
-    <section className="mb-6">
+    <section className="mb-4">
       <Collapsible open={open} onOpenChange={onOpenChange}>
         <CollapsibleTrigger
           data-tone={`stage-${stage}`}
           className={cn(
             buttonVariants({ variant: "ghost" }),
-            "tone-panel pipeline-stage-heading group h-auto min-h-11 w-full justify-between whitespace-normal rounded-xl px-4 py-3 text-left shadow-card hover:border-primary/25",
+            "tone-panel pipeline-stage-heading group h-auto min-h-12 w-full justify-between gap-3 whitespace-normal rounded-xl px-4 py-2.5 text-left hover:border-primary/40",
           )}
         >
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="min-w-0 text-base font-semibold text-foreground [overflow-wrap:anywhere]">
             {stageLabel}
           </h2>
-          <span className="ml-auto rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium tabular-nums text-muted-foreground">
+          <span className="mr-auto text-sm font-medium tabular-nums text-muted-foreground">
             {countLabel}
           </span>
           <ChevronDownIcon
             data-icon="inline-end"
-            className="text-muted-foreground transition-transform group-data-panel-open:rotate-180"
+            aria-hidden="true"
+            className="text-muted-foreground motion-safe:transition-transform group-data-panel-open:rotate-180"
           />
         </CollapsibleTrigger>
         <CollapsibleContent>
@@ -119,6 +120,7 @@ export function PipelineStageSection({
                   if (row) onOpen(row);
                 }}
                 actions={(row) => actions(row as PipelineItem)}
+                statusColumn={false}
                 extraColumn={{
                   header: "Details",
                   render: (row) => <PipelineDetails row={row} />,
@@ -126,7 +128,7 @@ export function PipelineStageSection({
               />
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 pt-4 xl:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4 pt-4">
               {rows.map((row) => (
                 <PipelineCard
                   key={row.jobId}

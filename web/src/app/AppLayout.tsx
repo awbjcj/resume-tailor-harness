@@ -5,6 +5,8 @@ import {
   BarChart3,
   BookOpen,
   Briefcase,
+  ChevronRight,
+  GitBranch,
   Inbox,
   Kanban,
   LayoutDashboard,
@@ -126,6 +128,33 @@ const ADMIN_ITEMS: NavItem[] = [
   { to: "/admin/routing", labelKey: "nav.providerRouting", icon: Network },
 ];
 
+const SECTIONS = [
+  ...NAV_GROUPS,
+  { labelKey: "nav.workspace", items: [...WORKSPACE_ITEMS, ...ADMIN_ITEMS] },
+] as const;
+
+function SectionName({ pathname }: { pathname: string }) {
+  const { t } = useTranslation();
+  for (const group of SECTIONS) {
+    const item = group.items.find(({ to, end }) =>
+      pathname === to || (!end && pathname.startsWith(`${to}/`)),
+    );
+    if (!item) continue;
+    return (
+      <div className="hidden min-w-0 items-center gap-2 text-sm font-medium @min-[26rem]/shell:flex">
+        {group.labelKey && (
+          <span className="hidden items-center gap-2 text-muted-foreground @xl/shell:flex">
+            {t(group.labelKey)}
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+          </span>
+        )}
+        <span className="truncate">{t(item.labelKey)}</span>
+      </div>
+    );
+  }
+  return null;
+}
+
 function NavMenuItem({ item, badge }: { item: NavItem; badge?: number }) {
   const { t } = useTranslation();
   // base-ui render prop keeps a single interactive element (the NavLink);
@@ -135,21 +164,18 @@ function NavMenuItem({ item, badge }: { item: NavItem; badge?: number }) {
     <SidebarMenuItem>
       <SidebarMenuButton
         className={cn(
-          "h-10 rounded-lg px-3 text-[0.95rem] transition-[background-color,color,box-shadow] duration-150 ease-out-strong",
+          "h-auto min-h-11 gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 md:min-h-9.5 [&_svg]:size-[1.125rem] [&>span:last-child]:whitespace-normal",
           badged && "pr-9",
         )}
         render={
           <NavLink to={item.to} end={item.end}>
             <item.icon className="size-4" aria-hidden="true" />
-            <span>{t(item.labelKey)}</span>
+            <span className="wrap-anywhere">{t(item.labelKey)}</span>
           </NavLink>
         }
       />
       {badged ? (
-        // The badge's own `peer-data-[size=default]:top-1.5` assumes an h-8
-        // button; ours is h-10, so centre it — `!` is needed to outrank that
-        // higher-specificity variant.
-        <SidebarMenuBadge className="top-1/2! -translate-y-1/2 bg-primary/15 text-primary">
+        <SidebarMenuBadge className="top-1/2! -translate-y-1/2 bg-sidebar-primary text-sidebar-primary-foreground">
           {badge}
           <span className="sr-only"> {t("nav.inProgress")}</span>
         </SidebarMenuBadge>
@@ -179,7 +205,13 @@ function WorkspaceSidebar({ children }: { children: ReactNode }) {
   // dismisses the drawer, while a blocked navigation leaves its context intact.
   return <Sidebar
     className="border-r border-sidebar-border/80 bg-sidebar"
-    mobileFinalFocus={() => navigated.current ? document.getElementById("main-content") : true}
+    mobileFinalFocus={() => {
+      if (!navigated.current) return true;
+      // Returning the landmark lets the dialog pick its first tabbable child.
+      // Focus it directly after the drawer closes, even on a slow route change.
+      document.getElementById("main-content")?.focus({ preventScroll: true });
+      return false;
+    }}
   >{children}</Sidebar>;
 }
 
@@ -233,66 +265,48 @@ export function AppLayout() {
       </a>
       <WorkspaceSidebar>
         <nav aria-label={t("shell.navigation")} className="command-panel flex min-h-0 flex-1 flex-col">
-          <SidebarHeader className="border-b border-sidebar-border/70 p-5 max-md:pe-14">
-            <div className="text-lg font-semibold leading-tight tracking-[-0.025em]">
-              Résumé Tailor Harness
+          <SidebarHeader className="min-h-16 flex-row items-center gap-3 border-b border-sidebar-border px-5 py-2 max-md:pe-14">
+            <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground">
+              <GitBranch className="size-5" aria-hidden="true" />
             </div>
-
+            <div className="min-w-0 wrap-anywhere leading-tight">
+              <div className="text-base font-bold tracking-tight text-foreground">{t("auth.brandName")}</div>
+              <div className="mt-0.5 text-xs font-medium tracking-wide text-muted-foreground">{t("auth.brandSuffix")}</div>
+            </div>
           </SidebarHeader>
-          <SidebarContent className="py-2">
-            {NAV_GROUPS.map((group, i) => (
-              <SidebarGroup key={group.labelKey ?? `group-${i}`} className="px-3">
+          <SidebarContent className="gap-3 px-3 py-4">
+            {SECTIONS.map((group) => (
+              <SidebarGroup
+                key={group.labelKey ?? "home"}
+                className={cn("p-0", group.labelKey === "nav.workspace" && "mt-auto border-t border-sidebar-border pt-3")}
+              >
                 {group.labelKey && (
-                  <SidebarGroupLabel className="px-3 text-xs font-semibold tracking-wide text-muted-foreground">
+                  <SidebarGroupLabel className="h-7 px-3 text-xs font-semibold tracking-[0.07em] text-muted-foreground uppercase">
                     {t(group.labelKey)}
                   </SidebarGroupLabel>
                 )}
                 <SidebarGroupContent>
-                  <SidebarMenu className="gap-1">
-                    {group.items.map((item) => (
+                  <SidebarMenu className="gap-0.5">
+                    {group.items.map((item) => me.data?.role !== "admin" && ADMIN_ITEMS.includes(item) ? null : (
                       <NavMenuItem key={item.to} item={item} badge={navBadges[item.to]} />
                     ))}
                   </SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
             ))}
-            <SidebarGroup className="mt-auto px-3">
-              <SidebarGroupLabel className="px-3 text-xs font-semibold tracking-wide text-muted-foreground">
-                {t("nav.workspace")}
-              </SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-1">
-                  {WORKSPACE_ITEMS.map((item) => (
-                    <NavMenuItem key={item.to} item={item} />
-                  ))}
-                  {me.data?.role === "admin"
-                    ? ADMIN_ITEMS.map((item) => (
-                        <NavMenuItem key={item.to} item={item} />
-                      ))
-                    : null}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
           </SidebarContent>
         </nav>
       </WorkspaceSidebar>
       <SidebarInset className="@container/shell">
-        {/* `app-chrome` is the hook that makes this translucent layer become an
-            opaque surface under prefers-reduced-transparency / prefers-contrast
-            (see index.css) — blur is a material here, not decoration. */}
-        <header ref={chrome} className="app-chrome sticky top-0 z-10 grid min-w-0 border-b bg-background/95 backdrop-blur-md @4xl/shell:grid-cols-[minmax(0,1fr)_auto] @4xl/shell:items-center">
-          <div className="flex min-h-14 min-w-0 flex-wrap items-center gap-3 px-[clamp(1rem,3vw,2.5rem)] py-2 @4xl/shell:col-start-2 @4xl/shell:row-start-1 @4xl/shell:pl-2">
-            <SidebarTrigger className="md:hidden" />
-            <div className="ml-auto flex max-w-full flex-wrap items-center gap-1">
-              <NotificationsBell />
-              <LanguageSwitcher persist />
-              <ThemeToggle />
-              <LogoutButton />
-            </div>
+        <header ref={chrome} className="app-chrome sticky top-0 z-10 grid min-h-14 min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center border-b bg-card px-3 @xl/shell:min-h-16 @xl/shell:px-4">
+          <SidebarTrigger className="col-start-1 row-start-1 me-1 size-11 text-muted-foreground @xl/shell:me-2 @xl/shell:size-9 [&_svg]:size-[1.125rem]" />
+          {showDiscoveryActions ? <RunActions /> : <SectionName pathname={pathname} />}
+          <div className="col-start-3 row-start-1 flex items-center gap-0.5 text-muted-foreground @xl/shell:gap-1">
+            <NotificationsBell />
+            <LanguageSwitcher persist />
+            <ThemeToggle />
+            <LogoutButton />
           </div>
-          {showDiscoveryActions && <div className="shell-action-rail min-w-0 border-t border-border/70 px-[clamp(1rem,3vw,2.5rem)] py-2 @4xl/shell:col-start-1 @4xl/shell:row-start-1 @4xl/shell:border-0 @4xl/shell:pr-2">
-            <RunActions className="w-max flex-nowrap justify-start" />
-          </div>}
         </header>
         <RunPanel />
         <ActiveInterviewBanner />
@@ -301,7 +315,7 @@ export function AppLayout() {
           ref={main}
           id="main-content"
           tabIndex={-1}
-          className="flex-1 scroll-mt-28 px-[clamp(1rem,3vw,2.5rem)] py-5 outline-none sm:py-6"
+          className="min-w-0 flex-1 scroll-mt-(--app-chrome-height) px-4 py-5 outline-none @xl/shell:px-6 @xl/shell:py-6 @5xl/shell:px-8 @5xl/shell:py-8 @7xl/shell:px-10"
         >
           <div className="mx-auto w-full max-w-[1680px]">
             <Outlet />

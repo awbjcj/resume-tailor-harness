@@ -834,11 +834,6 @@
     "en": "Applications",
     "zh-CN": "申请"
   },
-  "Applied": {
-    "key": "ui_0c79a9c22284",
-    "en": "Applied",
-    "zh-CN": "已申请"
-  },
   "Apply": {
     "key": "ui_31e392d1c037",
     "en": "Apply",
@@ -883,11 +878,6 @@
     "key": "ui_a9112387807c",
     "en": "Approve for tailoring",
     "zh-CN": "批准并用于定制简历"
-  },
-  "Approved": {
-    "key": "ui_87b42e40c2a2",
-    "en": "Approved",
-    "zh-CN": "已批准"
   },
   "Approved for tailoring": {
     "key": "ui_bf0b6a4078d7",
@@ -6089,11 +6079,6 @@
     "en": "PDF ready",
     "zh-CN": "PDF 已就绪"
   },
-  "PDFs to create": {
-    "key": "ui_b11233551925",
-    "en": "PDFs to create",
-    "zh-CN": "待生成的 PDF"
-  },
   "Page added": {
     "key": "ui_01e6af2b8c90",
     "en": "Page added",
@@ -6739,11 +6724,6 @@
     "en": "Rate version failed",
     "zh-CN": "费率版本保存失败"
   },
-  "Raw": {
-    "key": "ui_848123d14f84",
-    "en": "Raw",
-    "zh-CN": "原始"
-  },
   "Re-extract criteria & fit score": {
     "key": "ui_6bad8d8a0511",
     "en": "Re-extract criteria & fit score",
@@ -7228,11 +7208,6 @@
     "key": "ui_84bf2494960c",
     "en": "Render PDF",
     "zh-CN": "生成 PDF"
-  },
-  "Rendered": {
-    "key": "ui_331e25aab7ff",
-    "en": "Rendered",
-    "zh-CN": "已生成"
   },
   "Rendering": {
     "key": "ui_e2fe353986e6",
@@ -7918,11 +7893,6 @@
     "key": "ui_b735ff99e525",
     "en": "Runway",
     "zh-CN": "剩余额度"
-  },
-  "Résumé Tailor Harness": {
-    "key": "ui_a9535a6d3f05",
-    "en": "Résumé Tailor Harness",
-    "zh-CN": "Résumé Tailor Harness"
   },
   "Résumé Tailor Harness · First-run setup": {
     "key": "ui_39486d338cd3",
@@ -9173,11 +9143,6 @@
     "key": "ui_89099bc3bced",
     "en": "Tailor, review, and render your resume, then prepare your application and record it after submission is confirmed.",
     "zh-CN": "先定制、检查并生成简历 PDF，再准备申请。确认投递后记录。"
-  },
-  "Tailored": {
-    "key": "ui_03f7fdcb2a7f",
-    "en": "Tailored",
-    "zh-CN": "已定制"
   },
   "Tailoring": {
     "key": "ui_7d854f73f443",
@@ -10799,11 +10764,6 @@
     "en": "anchor for {{v0}}",
     "zh-CN": "{{v0}} 关联的经历"
   },
-  "approved and ready": {
-    "key": "ui_80308fac6555",
-    "en": "approved and ready",
-    "zh-CN": "已批准，可开始定制"
-  },
   "archive": {
     "key": "ui_0eb3e36bfb24",
     "en": "archive",
@@ -11059,11 +11019,6 @@
     "en": "new facts backed by evidence",
     "zh-CN": "新增的经历依据"
   },
-  "new jobs to sort": {
-    "key": "ui_8b9eef1e0d36",
-    "en": "new jobs to sort",
-    "zh-CN": "待整理的新职位"
-  },
   "no fit score": {
     "key": "ui_7f69a65ffef2",
     "en": "no fit score",
@@ -11134,11 +11089,6 @@
     "en": "questions",
     "zh-CN": "问题"
   },
-  "rendered resumes": {
-    "key": "ui_ef125b858a40",
-    "en": "rendered resumes",
-    "zh-CN": "已生成的简历"
-  },
   "research": {
     "key": "ui_66f62d1807d3",
     "en": "research",
@@ -11154,11 +11104,6 @@
     "en": "restore",
     "zh-CN": "恢复"
   },
-  "resumes needing checks": {
-    "key": "ui_d01f4f853159",
-    "en": "resumes needing checks",
-    "zh-CN": "需要核验的简历"
-  },
   "roster haven't been saved. Switching rosters will discard them.": {
     "key": "ui_695a4a32c412",
     "en": "roster haven't been saved. Switching rosters will discard them.",
@@ -11173,11 +11118,6 @@
     "key": "ui_d7cbbb688b2e",
     "en": "selected",
     "zh-CN": "已选择"
-  },
-  "shortlisted picks": {
-    "key": "ui_f1dd8be56a8f",
-    "en": "shortlisted picks",
-    "zh-CN": "候选职位"
   },
   "shown · administrators are quota-exempt": {
     "key": "ui_36e0b21ddd97",

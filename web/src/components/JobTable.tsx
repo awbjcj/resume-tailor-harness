@@ -80,25 +80,35 @@ export function JobTable({
   const { t } = useTranslation();
   const ordered = rows.map((row) => row.jobId);
   return (
-    <Table containerClassName="rounded-xl border bg-card shadow-card" className="min-w-[64rem] table-fixed [&_[data-slot=table-cell]]:px-3 [&_[data-slot=table-cell]]:py-3.5 [&_[data-slot=table-head]]:px-3">
-      <colgroup>
-        <col className="w-9" />
-        <col className="w-96" />
+    <Table
+      role="table"
+      containerClassName="@container/jobs rounded-xl border bg-card shadow-card"
+      className="min-w-0 table-fixed @max-[60rem]/jobs:block @[60rem]/jobs:[&_td]:px-3 @[60rem]/jobs:[&_td]:py-3.5 [&_th]:px-3"
+    >
+      <colgroup className="@max-[60rem]/jobs:hidden">
+        <col className="w-11" />
+        <col />
         {fitColumn && <col className="w-16" />}
         <col className="w-28" />
-        <col className="w-44" />
-        {statusColumn && <col className="w-40" />}
-        {extraColumn && <col className={fitColumn ? "w-72" : "w-80"} />}
-        {actions && <col className="w-32" />}
+        <col className="w-[14%]" />
+        {statusColumn && <col className="w-32" />}
+        {extraColumn && <col className="w-[22%]" />}
+        {actions && <col className="w-60" />}
       </colgroup>
-      <TableHeader className="bg-muted/70 [&_[data-slot=table-head]]:text-xs [&_[data-slot=table-head]]:font-semibold [&_[data-slot=table-head]]:text-muted-foreground">
-        <TableRow>
-          <TableHead>
-            <Checkbox
-              aria-label="Select all loaded jobs"
-              checked={allChecked}
-              onCheckedChange={(value) => onToggleAll?.(Boolean(value))}
-            />
+      {/* Reflow the same rows and controls on narrow boards so keyboard focus
+          and selection survive resizing or opening the navigation sidebar. */}
+      <TableHeader role="rowgroup" className="bg-muted/70 @max-[60rem]/jobs:block @max-[60rem]/jobs:[&_th:not(:first-child)]:sr-only [&_th]:text-xs [&_th]:font-semibold [&_th]:text-muted-foreground">
+        <TableRow role="row" className="@max-[60rem]/jobs:block">
+          <TableHead role="columnheader" className="@max-[60rem]/jobs:block @max-[60rem]/jobs:h-11">
+            <label className="flex h-full cursor-pointer items-center gap-3 whitespace-normal">
+              <Checkbox
+                className="@max-[60rem]/jobs:size-5 @max-[60rem]/jobs:after:-inset-y-3"
+                aria-label="Select all loaded jobs"
+                checked={allChecked}
+                onCheckedChange={(value) => onToggleAll?.(Boolean(value))}
+              />
+              <span aria-hidden="true" className="@[60rem]/jobs:hidden">Select all loaded jobs</span>
+            </label>
           </TableHead>
           <TableHead>{t("applicationTimeline.headers.role")}</TableHead>
           {fitColumn && <TableHead className="text-center">Fit</TableHead>}
@@ -109,15 +119,17 @@ export function JobTable({
           {actions && <TableHead className="text-right">Actions</TableHead>}
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody role="rowgroup" className="@max-[60rem]/jobs:block">
         {rows.map((row, index) => (
           <TableRow
             key={row.jobId}
+            role="row"
             data-selected={selection.isSelected(row.jobId)}
-            className="cursor-pointer focus-within:bg-accent/50 data-[selected=true]:bg-accent/70"
+            className="cursor-pointer focus-within:bg-accent/50 data-[selected=true]:bg-accent/70 @max-[60rem]/jobs:grid @max-[60rem]/jobs:grid-cols-[1.25rem_minmax(0,1fr)_auto] @max-[60rem]/jobs:gap-x-3 @max-[60rem]/jobs:gap-y-2 @max-[60rem]/jobs:p-3 @max-[60rem]/jobs:[&_td]:p-0"
           >
-            <TableCell onClick={(event) => event.stopPropagation()}>
+            <TableCell role="cell" onClick={(event) => event.stopPropagation()}>
               <Checkbox
+                className="@max-[60rem]/jobs:size-5 @max-[60rem]/jobs:after:-inset-y-3"
                 aria-label={`Select ${row.company ?? "job"} ${row.title ?? ""}`.trim()}
                 checked={selection.isSelected(row.jobId)}
                 onClick={(event) => {
@@ -132,15 +144,15 @@ export function JobTable({
                 }}
               />
             </TableCell>
-            <TableCell className="min-w-0">
+            <TableCell role="cell" className={fitColumn ? "min-w-0" : "col-span-2 min-w-0"}>
               <button
                 type="button"
-                className="block w-full min-w-0 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+                className="block w-full min-w-0 cursor-pointer rounded-sm text-left outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
                 onClick={() => onOpen(row.jobId)}
               >
                 <div className="flex min-w-0 flex-col gap-0.5 whitespace-normal">
                   <span
-                    className="break-words font-medium leading-snug"
+                    className="break-words font-semibold leading-snug"
                     title={row.title ?? undefined}
                   >
                     {row.title ?? "Untitled role"}
@@ -156,13 +168,14 @@ export function JobTable({
               </button>
             </TableCell>
             {fitColumn && (
-              <TableCell className="text-center" onClick={() => onOpen(row.jobId)}>
-                <Badge variant="secondary" className="min-w-9 justify-center tabular-nums">
+              <TableCell role="cell" className="text-right @[60rem]/jobs:text-center" onClick={() => onOpen(row.jobId)}>
+                <Badge variant="secondary" className="h-6 min-w-9 justify-center rounded-md bg-accent font-semibold tabular-nums text-accent-foreground">
+                  <span aria-hidden="true" className="@[60rem]/jobs:hidden">Fit</span>
                   {row.fitScore ?? "—"}
                 </Badge>
               </TableCell>
             )}
-            <TableCell className="min-w-0" onClick={() => onOpen(row.jobId)}>
+            <TableCell role="cell" className="col-start-3 row-start-2 min-w-0 @max-[60rem]/jobs:max-w-[32cqi] @max-[60rem]/jobs:text-right" onClick={() => onOpen(row.jobId)}>
               <Badge
                 variant="outline"
                 className="max-w-full font-normal"
@@ -172,28 +185,32 @@ export function JobTable({
               </Badge>
             </TableCell>
             <TableCell
-              className="min-w-0 truncate text-muted-foreground"
+              role="cell"
+              className="col-start-2 row-start-2 min-w-0 whitespace-normal text-muted-foreground [overflow-wrap:anywhere]"
               title={locationLabel(row) ?? undefined}
               onClick={() => onOpen(row.jobId)}
             >
               {locationLabel(row) ?? "—"}
             </TableCell>
             {statusColumn && (
-              <TableCell onClick={() => onOpen(row.jobId)}>
+              <TableCell role="cell" className="col-span-2 col-start-2" onClick={() => onOpen(row.jobId)}>
                 {row.status ? <StatusBadge status={row.status} /> : "—"}
               </TableCell>
             )}
             {extraColumn && (
               <TableCell
-                className="min-w-0 truncate text-muted-foreground"
+                role="cell"
+                className="col-span-2 col-start-2 min-w-0 whitespace-normal text-muted-foreground"
                 onClick={() => onOpen(row.jobId)}
               >
                 {extraColumn.render(row) ?? "—"}
               </TableCell>
             )}
             {actions && (
-              <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
-                <div className="flex justify-end gap-1">{actions(row)}</div>
+              <TableCell role="cell" className="col-span-full text-right text-muted-foreground" onClick={(event) => event.stopPropagation()}>
+                <div className="flex flex-wrap justify-end gap-1 @max-[60rem]/jobs:[&>*]:min-h-11 @max-[60rem]/jobs:[&>*]:min-w-11">
+                  {actions(row)}
+                </div>
               </TableCell>
             )}
           </TableRow>

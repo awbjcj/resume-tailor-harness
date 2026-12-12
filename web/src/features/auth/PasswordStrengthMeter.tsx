@@ -17,9 +17,9 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
   const label = t(strengthLabelKeys[score]);
   return (
     <div className="mt-2" data-slot="password-strength">
-      <Progress value={score * 25} aria-label={t("auth.passwordStrength.ariaLabel", { label })} />
+      <Progress value={score * 25} aria-hidden={!password || undefined} aria-label={t("auth.passwordStrength.ariaLabel", { label })} />
       <p className="mt-1.5 text-xs text-muted-foreground" role="status">
-        {label}: {t(hintKey)}
+        {password ? <>{label}: </> : null}{t(hintKey)}
       </p>
     </div>
   );
