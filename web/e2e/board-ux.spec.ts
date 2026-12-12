@@ -43,6 +43,47 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+for (const language of ["en", "zh-CN"] as const) {
+  test(`narrow board preserves filter drafts and keeps list actions in view in ${language}`, async ({ page }) => {
+    const zh = language === "zh-CN";
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript((value) => localStorage.setItem("resume-tailor-harness-language", value), language);
+    await page.goto(`/shortlist?q=${"Platform".repeat(12)}`);
+    const toggle = page.getByRole("button", { name: zh ? "筛选和排序" : "Filter and sort" });
+    const minFit = page.locator("#f-fit");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(minFit).toBeHidden();
+    await toggle.press("Enter");
+    await minFit.fill("65");
+    await toggle.press("Space");
+    await expect(minFit).toBeHidden();
+    await toggle.press("Enter");
+    await expect(minFit).toHaveValue("65");
+    await page.locator('button[form="board-filters"]').press("Enter");
+    await expect(page).toHaveURL(/fitMin=65/);
+
+    await page.getByRole("button", { name: zh ? "列表视图" : "List view" }).click();
+    const table = page.getByRole("table");
+    const archive = table.getByRole("button", { name: zh ? "归档职位" : "Archive job" });
+    await expect(archive).toBeVisible();
+    const rowSelection = table.getByRole("checkbox", { name: /Acme/ });
+    await rowSelection.press("Space");
+    await archive.focus();
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(rowSelection).toBeChecked();
+      await expect(archive).toBeFocused();
+      if (width < 1024) {
+        const target = await archive.boundingBox();
+        expect(target?.height).toBeGreaterThanOrEqual(44);
+        expect(target?.width).toBeGreaterThanOrEqual(44);
+      }
+      expect(await table.evaluate((el) => el.scrollWidth <= el.parentElement!.clientWidth + 1)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    }
+  });
+}
+
 test("switches board view, exposes quick actions, and opens import", async ({ page }) => {
   let archived: boolean | undefined;
   await page.route("**/api/jobs/7", async (route) => {

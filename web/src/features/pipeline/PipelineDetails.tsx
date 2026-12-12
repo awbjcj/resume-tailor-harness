@@ -1,7 +1,4 @@
-import { Fragment } from "react";
-
 import { fieldLabel, salaryLabel } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 type PipelineDetailsRow = {
   status?: string;
@@ -30,7 +27,7 @@ export function PipelineDetails({ row }: { row: PipelineDetailsRow }) {
         : "Rejected";
     return (
       <div
-        className="min-w-0 truncate text-sm text-destructive"
+        className="line-clamp-3 min-w-0 text-sm text-destructive [overflow-wrap:anywhere]"
         title={`${label}: ${row.rejectReason}`}
         aria-label={`${label}: ${row.rejectReason}`}
       >
@@ -79,24 +76,18 @@ export function PipelineDetails({ row }: { row: PipelineDetailsRow }) {
 
   return (
     <div
-      className="flex min-w-0 items-baseline gap-1.5 overflow-hidden whitespace-nowrap"
+      className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm [overflow-wrap:anywhere]"
       aria-label="Pipeline details"
     >
-      {details.map((detail, index) => (
-        <Fragment key={detail.label}>
-          {index > 0 && (
-            <span aria-hidden className="shrink-0 text-border">
-              •
-            </span>
-          )}
-          <span
-            className={cn("min-w-0 truncate text-sm", detail.className)}
-            title={`${detail.label}: ${detail.value}`}
-          >
-            <span className="sr-only">{detail.label}: </span>
-            {detail.value}
-          </span>
-        </Fragment>
+      {details.map((detail) => (
+        <span
+          key={detail.label}
+          className={detail.className}
+          title={`${detail.label}: ${detail.value}`}
+        >
+          <span className="sr-only">{detail.label}: </span>
+          {detail.value}
+        </span>
       ))}
     </div>
   );

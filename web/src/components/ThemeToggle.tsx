@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useTheme } from "@/app/theme";
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { setTheme } = useTheme();
   const { t } = useTranslation();
   return (
     <Tooltip>
@@ -16,7 +16,7 @@ export function ThemeToggle() {
             variant="ghost"
             size="icon"
             aria-label={t("shell.toggleTheme")}
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            onClick={() => setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark")}
           >
             <Sun className="h-4 w-4 dark:hidden" />
             <Moon className="hidden h-4 w-4 dark:block" />

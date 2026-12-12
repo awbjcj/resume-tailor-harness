@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, MonitorCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -61,11 +61,20 @@ export function DeskHealth() {
   // Fail-open: a broken status endpoint must not break the dashboard (spec §7).
   if (isPending || isError || !status) return null;
   const allOk = HEALTH_ITEMS.every((item) => item.ok(status));
+  const heading = (
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
+        <MonitorCheck className="size-[1.125rem] text-primary" aria-hidden="true" />
+        <h2>{t("dashboard.deskHealth")}</h2>
+      </CardTitle>
+    </CardHeader>
+  );
   if (allOk) return (
-    <Card className="justify-center py-4">
+    <Card className="gap-2">
+      {heading}
       <CardContent>
-        <p className="flex items-center gap-2 text-sm">
-          <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />
           {t("dashboard.deskReady")}
         </p>
       </CardContent>
@@ -73,11 +82,7 @@ export function DeskHealth() {
   );
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          {t("dashboard.deskHealth")}
-        </CardTitle>
-      </CardHeader>
+      {heading}
       <CardContent className="flex flex-col gap-2">
           <ul className="flex flex-col gap-2">
             {HEALTH_ITEMS.map((item) => {

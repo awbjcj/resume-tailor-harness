@@ -23,7 +23,10 @@ export function AuthLayout({
   const { t } = useTranslation();
   return (
     <div className="auth-shell dark">
-      <AuthWorkflowCanvas />
+      <div className="auth-canvas" data-slot="auth-brand" aria-hidden="true">
+        <div className="auth-canvas-grid" />
+        <div className="auth-canvas-vignette" />
+      </div>
       <header className="auth-header">
         <div className="auth-brand-header">
           <div className="auth-brand-mark"><GitBranch aria-hidden="true" /></div>
@@ -39,6 +42,7 @@ export function AuthLayout({
             <p className="auth-headline">{t("auth.brandHeadline")}<span>{t("auth.brandHeadlineAccent")}</span></p>
             <p className="auth-summary">{t("auth.brandSummary")}</p>
           </div>
+          <AuthWorkflowCanvas />
         </section>
         <div className="auth-form-layer">
           <Card className="auth-card">

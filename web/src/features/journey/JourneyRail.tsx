@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -32,36 +32,32 @@ function Node({
   return (
     <li
       aria-current={isCurrent ? "step" : undefined}
-      className="flex min-w-0 flex-1 items-start"
+      className="relative flex min-w-0 items-center gap-3 @md/journey:flex-col @md/journey:gap-2 @md/journey:text-center"
     >
       {index > 0 && (
         <span
           aria-hidden="true"
-          className={cn("mx-1 mt-4 h-px flex-1 sm:mx-2", connectorDone ? "bg-primary" : "bg-border")}
+          className={cn("absolute top-4 right-[calc(50%+1.25rem)] hidden h-px w-[calc(100%-2.5rem)] @md/journey:block", connectorDone ? "bg-primary" : "bg-border")}
         />
       )}
       <span
-        className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center"
+        aria-hidden="true"
+        className={cn(
+          "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums @md/journey:size-8 @md/journey:text-sm",
+          isDone && "border-accent bg-accent text-accent-foreground",
+          isCurrent && "border-primary bg-primary text-primary-foreground ring-4 ring-primary/15",
+          stage.state === "upcoming" && "border-input text-muted-foreground",
+        )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex size-9 items-center justify-center rounded-full border text-sm font-semibold tabular-nums transition-colors",
-            isDone && "border-primary bg-primary text-primary-foreground",
-            isCurrent && "border-primary text-primary ring-4 ring-primary/15",
-            stage.state === "upcoming" && "border-dashed border-muted-foreground text-muted-foreground",
-          )}
-        >
-          {isDone ? <Check className="size-4" /> : index + 1}
+        {isDone ? <Check className="size-4" /> : index + 1}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 wrap-anywhere @md/journey:flex-col">
+        <span className={cn("text-sm font-semibold @md/journey:text-xs", isCurrent ? "text-foreground" : "text-muted-foreground")}>
+          {stage.label}
         </span>
-        <span className="flex flex-col gap-0.5">
-          <span className={cn("text-xs font-semibold", isCurrent ? "text-foreground" : "text-muted-foreground")}>
-            {stage.label}
-          </span>
-          {isCurrent && stage.count != null && stage.count > 0 && (
-            <span className="text-[0.68rem] tabular-nums text-muted-foreground">{t("journey.waiting", { count: stage.count })}</span>
-          )}
-        </span>
+        {isCurrent && stage.count != null && stage.count > 0 && (
+          <span className="text-xs tabular-nums text-muted-foreground">{t("journey.waiting", { count: stage.count })}</span>
+        )}
       </span>
     </li>
   );
@@ -75,8 +71,8 @@ export function JourneyRail() {
   const current = journey.stages.find((s) => s.state === "current");
 
   return (
-    <section aria-label={t("journey.label")} className="rounded-lg border bg-card p-4 shadow-card sm:p-5">
-      <ol className="flex items-start">
+    <section aria-label={t("journey.label")} className="@container/journey overflow-hidden rounded-xl bg-card shadow-card ring-1 ring-border">
+      <ol className="grid gap-2 p-4 @md/journey:grid-cols-5 @md/journey:items-start @md/journey:gap-0 @md/journey:p-6">
         {journey.stages.map((stage, i) => (
           <Node
             key={stage.id}
@@ -87,11 +83,11 @@ export function JourneyRail() {
         ))}
       </ol>
       {current && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-4">
-          <ArrowRight className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-sm text-foreground">
-            <span className="font-medium">{t("journey.next")}</span> {current.hint}
-          </p>
+        <div className="flex flex-col gap-3 border-t bg-accent/40 p-4 @md/journey:flex-row @md/journey:items-center @md/journey:gap-6 @md/journey:px-6 [&>[data-slot=button]]:h-auto [&>[data-slot=button]]:min-h-11 [&>[data-slot=button]]:whitespace-normal">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold text-accent-foreground">{t("journey.next")} {current.label}</h2>
+            <p className="mt-1 max-w-prose text-sm leading-relaxed">{current.hint}</p>
+          </div>
           <StageAction cta={current.cta} />
         </div>
       )}

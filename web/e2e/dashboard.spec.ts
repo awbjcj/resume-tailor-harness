@@ -175,8 +175,30 @@ test("dashboard handles application decisions and follow-ups while the bell stay
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("phone setup shows every step label and reflows at double text size", async ({ page }) => {
+  await page.route("**/api/dashboard/summary", (route) =>
+    route.fulfill({ json: { statusCounts: {}, queues: {}, applied: 0 } }));
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto("/");
+  const journey = page.getByRole("region", { name: "Job-search journey" });
+  await expect(journey.getByRole("button", { name: "Pull jobs" })).toBeVisible();
+  const steps = journey.getByRole("list");
+  for (const size of ["100%", "200%"]) {
+    await page.addStyleTag({ content: `html { font-size: ${size} }` });
+    for (const name of ["Profile", "Sources", "Pull", "Shortlist", "Application"]) {
+      const label = steps.getByText(name, { exact: true });
+      await expect(label).toBeVisible();
+      // A visually hidden label still has a Playwright bounding box.
+      expect((await label.boundingBox())!.width).toBeGreaterThan(10);
+    }
+    expect(await journey.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+});
+
 test("mobile chrome keeps launch actions compact and horizontally contained", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
 
   const chrome = page.locator("header.app-chrome");
@@ -195,9 +217,55 @@ test("mobile chrome keeps launch actions compact and horizontally contained", as
     scrollWidth: element.scrollWidth,
   }));
   expect(railDimensions.scrollWidth).toBeGreaterThan(railDimensions.clientWidth);
+  const more = chrome.getByRole("button", { name: "Show more job actions" });
+  await more.press("Enter");
+  await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  if (await more.isVisible()) await more.press("Enter");
+  await expect(chrome.getByRole("button", { name: "Import file" })).toBeInViewport({ ratio: 0.99 });
+  await chrome.getByRole("button", { name: "Return to first job actions" }).press("Enter");
+  await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
   ).toBe(true);
+});
+
+test("desktop actions fit beside account controls and sidebar toggling preserves focus", async ({ page }) => {
+  await page.route("**/api/auth/me", (route) => route.fulfill({
+    json: { username: "owner", authRequired: true, role: "user" },
+  }));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const chrome = page.locator("header.app-chrome");
+  const toggle = chrome.getByRole("button", { name: "Toggle Sidebar" });
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(chrome.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(navigation).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1280, 1366, 1440, 1536]) {
+    await page.setViewportSize({ width, height: 800 });
+    const rail = chrome.locator(".shell-action-rail");
+    expect(await rail.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  }
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(navigation).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press("Control+b");
+  await expect(navigation).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+});
+
+test("theme toggle switches away from the system theme on the first click", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Toggle theme" });
+  const root = page.locator("html");
+  await expect(root).toHaveClass(/dark/);
+  await toggle.click();
+  await expect(root).not.toHaveClass(/dark/);
+  await page.reload();
+  await expect(toggle).toBeVisible();
+  await expect(root).not.toHaveClass(/dark/);
 });
 
 test("several recent runs use the full dashboard width beneath status", async ({ page }) => {
@@ -305,7 +373,8 @@ test("mobile navigation closes on arrival and returns focus on dismissal", async
   await toggle.press("Enter");
   await sheet.getByRole("link", { name: "Shortlist", exact: true }).press("Enter");
   await expect(page).toHaveURL(/\/shortlist$/);
-  await expect(sheet).toBeHidden();
+  // Wait for the close transition and focus restoration to finish.
+  await expect(page.getByRole("dialog", { name: "Sidebar", includeHidden: true })).not.toBeAttached();
   await expect(page.getByRole("main")).toBeFocused();
   await toggle.press("Enter");
   await sheet.getByRole("button", { name: "Close" }).press("Enter");

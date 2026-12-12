@@ -1,5 +1,5 @@
 import "@/i18n/interaction-copy-filters";
-import { SearchIcon } from "lucide-react";
+import { ChevronDown, SearchIcon, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -25,6 +25,7 @@ import type { Facets } from "@/features/board/use-board-query";
 import { SavedViewsControl } from "@/features/board/SavedViewsControl";
 import type { BoardName } from "@/features/board/use-saved-views";
 import { fieldLabel } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { industryLabel } from "@/lib/filters/industry-label";
 import { facetLabel } from "@/i18n/facet-labels";
 import {
@@ -53,7 +54,7 @@ const PRESET_LABEL_KEYS = {
 } as const;
 const STALE_DAYS = [7, 14, 30, 45, 90] as const;
 const CONTROL_LABEL_CLASS =
-  "text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground";
+  "text-xs font-medium text-muted-foreground";
 
 const REMOTE = ["remote", "hybrid", "onsite"];
 const SPONSORSHIP = ["offered", "silent", "denied"];
@@ -179,6 +180,7 @@ export function FilterDesk({
   defaultSort?: SortKey;
 }) {
   const { t, i18n } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
   const [primaryDraft, setPrimaryDraft] = useState(() =>
     primaryDraftFromFilter(filter),
   );
@@ -302,7 +304,7 @@ export function FilterDesk({
   return (
     <section
       aria-label="Filter and sort"
-      className="mb-6 @container/filters rounded-lg border bg-card p-4"
+      className="mb-4 @container/filters rounded-xl border bg-card p-3 shadow-card sm:p-4"
     >
       <form
         id="board-filters"
@@ -311,7 +313,13 @@ export function FilterDesk({
           applyPrimaryFilters();
         }}
       >
-        <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] items-end gap-3">
+        <FieldGroup className={cn(
+          "grid grid-cols-1 items-end gap-3 @sm/filters:grid-cols-2 @2xl/filters:grid-cols-3",
+          showStatus && filter.sort !== "composite"
+            ? "@[61rem]/filters:grid-cols-[0.85fr_1.35fr_1.2fr_0.95fr_0.95fr_0.95fr]"
+            : "@[61rem]/filters:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]",
+          "[&_[data-slot=field-label]]:text-xs [&_[data-slot=field-label]]:font-medium [&_[data-slot=field-label]]:tracking-normal [&_[data-slot=field-label]]:normal-case",
+        )}>
           {showStatus && (
             <Field className="min-w-0 gap-1.5">
               <FieldTitle className={CONTROL_LABEL_CLASS}>Status</FieldTitle>
@@ -330,7 +338,7 @@ export function FilterDesk({
             </Field>
           )}
 
-          <Field className="min-w-0 gap-1.5">
+          <Field className={cn("min-w-0 gap-1.5", !showStatus && "@max-2xl/filters:col-span-full")}>
             <FieldLabel htmlFor="f-q" className={CONTROL_LABEL_CLASS}>
               Search
             </FieldLabel>
@@ -352,99 +360,48 @@ export function FilterDesk({
             </div>
           </Field>
 
-          <MinFitInput
-            id="f-fit"
-            value={draft.fitMin}
-            onChange={(fitMin) => setPrimaryDraft({ ...draft, fitMin })}
-          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="col-span-full h-10 justify-start @2xl/filters:hidden"
+            aria-controls="board-thresholds board-facets"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <SlidersHorizontal aria-hidden="true" />
+            Filter and sort
+            <ChevronDown aria-hidden="true" className={cn("ml-auto motion-safe:transition-transform", expanded && "rotate-180")} />
+          </Button>
+          <div id="board-thresholds" className={expanded ? "contents" : "hidden @2xl/filters:contents"}>
+            <MinFitInput
+              id="f-fit"
+              value={draft.fitMin}
+              onChange={(fitMin) => setPrimaryDraft({ ...draft, fitMin })}
+            />
 
-          <SalaryThresholdInput
-            id="f-salary"
-            value={draft.salaryMin}
-            valid={salaryDraft.valid}
-            onChange={(salaryMin) => setPrimaryDraft({ ...draft, salaryMin })}
-          />
+            <SalaryThresholdInput
+              id="f-salary"
+              value={draft.salaryMin}
+              valid={salaryDraft.valid}
+              onChange={(salaryMin) => setPrimaryDraft({ ...draft, salaryMin })}
+            />
 
-          <Field className="min-w-0 gap-1.5">
-            <FieldLabel htmlFor="f-stale" className={CONTROL_LABEL_CLASS}>
-              {t("filters.posted.label")}
-            </FieldLabel>
-            <Select
-              items={staleItems}
-              value={
-                filter.staleDays == null ? "any" : String(filter.staleDays)
-              }
-              onValueChange={(value) =>
-                set({ staleDays: value === "any" ? null : Number(value) })
-              }
-            >
-              <SelectTrigger
-                id="f-stale"
-                size="compact"
-                className="w-full bg-background"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent
-                align="start"
-                alignItemWithTrigger={false}
-                className="w-max min-w-[var(--anchor-width)]"
-              >
-                <SelectGroup>
-                  {staleItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-
-          <Field className="min-w-0 gap-1.5">
-            <FieldLabel htmlFor="f-sort" className={CONTROL_LABEL_CLASS}>
-              {t("filters.sortBy")}
-            </FieldLabel>
-            <Select
-              items={sortItems}
-              value={filter.sort}
-              onValueChange={(value) => set({ sort: value as SortKey })}
-            >
-              <SelectTrigger
-                id="f-sort"
-                size="compact"
-                className="w-full bg-background"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent
-                align="start"
-                alignItemWithTrigger={false}
-                className="w-max min-w-[var(--anchor-width)]"
-              >
-                <SelectGroup>
-                  {sortItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-
-          {filter.sort === "composite" && (
             <Field className="min-w-0 gap-1.5">
-              <FieldLabel htmlFor="f-preset" className={CONTROL_LABEL_CLASS}>
-                {t("filters.preset")}
+              <FieldLabel htmlFor="f-stale" className={CONTROL_LABEL_CLASS}>
+                {t("filters.posted.label")}
               </FieldLabel>
               <Select
-                items={presetItems}
-                value={filter.preset}
-                onValueChange={(value) => set({ preset: value as Preset })}
+                items={staleItems}
+                value={
+                  filter.staleDays == null ? "any" : String(filter.staleDays)
+                }
+                onValueChange={(value) =>
+                  set({ staleDays: value === "any" ? null : Number(value) })
+                }
               >
                 <SelectTrigger
-                  id="f-preset"
+                  id="f-stale"
                   size="compact"
                   className="w-full bg-background"
                 >
@@ -456,7 +413,7 @@ export function FilterDesk({
                   className="w-max min-w-[var(--anchor-width)]"
                 >
                   <SelectGroup>
-                    {presetItems.map((item) => (
+                    {staleItems.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
                         {item.label}
                       </SelectItem>
@@ -465,12 +422,78 @@ export function FilterDesk({
                 </SelectContent>
               </Select>
             </Field>
-          )}
+
+            <Field className="min-w-0 gap-1.5">
+              <FieldLabel htmlFor="f-sort" className={CONTROL_LABEL_CLASS}>
+                {t("filters.sortBy")}
+              </FieldLabel>
+              <Select
+                items={sortItems}
+                value={filter.sort}
+                onValueChange={(value) => set({ sort: value as SortKey })}
+              >
+                <SelectTrigger
+                  id="f-sort"
+                  size="compact"
+                  className="w-full bg-background"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent
+                  align="start"
+                  alignItemWithTrigger={false}
+                  className="w-max min-w-[var(--anchor-width)]"
+                >
+                  <SelectGroup>
+                    {sortItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+
+            {filter.sort === "composite" && (
+              <Field className="min-w-0 gap-1.5">
+                <FieldLabel htmlFor="f-preset" className={CONTROL_LABEL_CLASS}>
+                  {t("filters.preset")}
+                </FieldLabel>
+                <Select
+                  items={presetItems}
+                  value={filter.preset}
+                  onValueChange={(value) => set({ preset: value as Preset })}
+                >
+                  <SelectTrigger
+                    id="f-preset"
+                    size="compact"
+                    className="w-full bg-background"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent
+                    align="start"
+                    alignItemWithTrigger={false}
+                    className="w-max min-w-[var(--anchor-width)]"
+                  >
+                    <SelectGroup>
+                      {presetItems.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            )}
+          </div>
         </FieldGroup>
       </form>
 
-      <div className="mt-3 grid items-end gap-3 border-t pt-3 @2xl/filters:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="mt-3 grid items-end gap-3 border-t pt-3 @3xl/filters:grid-cols-[minmax(0,1fr)_auto]">
+        <div id="board-facets" className={cn("min-w-0 flex-wrap items-center gap-2", expanded ? "flex" : "hidden @2xl/filters:flex")}>
           {facetSpecs.map(({ key, label, options, getLabel }) => {
             const counts = countsWithSelected(facets[key], filter[key]);
             for (const option of options ?? []) counts[option] ??= 0;
@@ -478,6 +501,7 @@ export function FilterDesk({
             return (
               <FacetPopover
                 key={key}
+                className="rounded-md bg-card text-sm font-medium"
                 label={label}
                 counts={counts}
                 selected={filter[key]}
@@ -489,8 +513,8 @@ export function FilterDesk({
             );
           })}
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="mr-auto text-sm font-medium tabular-nums text-muted-foreground">
             {t("interactionCopy.filters.matching", { count: total.toLocaleString() })}
           </span>
           {savedViewBoard && (
@@ -508,7 +532,7 @@ export function FilterDesk({
             className="shrink-0"
             disabled={!hasPrimaryDraftChanges || !salaryDraft.valid}
           >
-            <SearchIcon data-icon="inline-start" />
+            <SearchIcon data-icon="inline-start" aria-hidden="true" />
             Apply
           </Button>
         </div>

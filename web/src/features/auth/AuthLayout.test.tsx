@@ -20,7 +20,8 @@ describe("AuthLayout", () => {
     const visual = container.querySelector("[data-slot='auth-brand-visual']");
     const copy = container.querySelector("[data-slot='auth-brand-copy']");
     expect(story).toBeInTheDocument();
-    expect(visual).toBeInTheDocument();
+    expect(visual).toHaveAttribute("aria-hidden", "true");
+    expect(story).toContainElement(visual as SVGElement);
     expect(copy).toBeInTheDocument();
     expect(story).toContainElement(copy as HTMLElement);
     expect(container.querySelector("[data-slot='auth-brand'] img")).toBeNull();

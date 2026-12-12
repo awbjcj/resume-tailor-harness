@@ -10,7 +10,6 @@ import { FilterDesk } from "@/components/FilterDesk";
 import { JobCard } from "@/components/JobCard";
 import { JobTable } from "@/components/JobTable";
 import { JobModal } from "@/components/JobModal";
-import { MetricRow } from "@/components/MetricRow";
 import { PageHeader } from "@/components/PageHeader";
 import { PageFeedback } from "@/components/QueryFeedback";
 import { StaleQuickFilters } from "@/components/StaleQuickFilters";
@@ -85,14 +84,20 @@ export function ShortlistContainer() {
     <>
       <PageHeader
         title="Shortlist"
-        className="mb-6"
+        className="mb-5 items-center"
+        actions={rows.length > 0 ? (
+          <dl className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+            <div className="flex items-baseline gap-2">
+              <dt>Avg fit in view</dt>
+              <dd className="text-lg font-semibold tabular-nums text-foreground">{avg}</dd>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <dt>Sponsorship offered in view</dt>
+              <dd className="text-lg font-semibold tabular-nums text-foreground">{sponsored}</dd>
+            </div>
+          </dl>
+        ) : null}
       />
-      {rows.length > 0 && <MetricRow
-        items={[
-          ["Avg fit in view", String(avg)],
-          ["Sponsorship offered in view", String(sponsored)],
-        ]}
-      />}
       <FilterDesk
         filter={filters}
         facets={facets}
@@ -159,7 +164,7 @@ export function ShortlistContainer() {
               }
             />
           </BulkActionBar>
-          {view === "cards" ? <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+          {view === "cards" ? <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-4">
             {rows.map((row) => (
               <JobCard
                 key={row.jobId}
@@ -171,8 +176,14 @@ export function ShortlistContainer() {
                 }
                 onOpen={() => openJob(row.jobId)}
                 footer={
-                  <div className="flex items-center gap-2">
-                    <Button className="flex-1" onClick={() => approve.mutate(row.jobId)}>Approve for tailoring</Button>
+                  <div className="flex flex-wrap items-center justify-end gap-1 text-muted-foreground">
+                    <Button
+                      className="mr-auto h-auto min-h-10 min-w-0 flex-1 whitespace-normal px-3 py-2 text-sm"
+                      onClick={() => approve.mutate(row.jobId)}
+                      disabled={approve.isPending && approve.variables === row.jobId}
+                    >
+                      Approve for tailoring
+                    </Button>
                     <JobQuickActions jobId={row.jobId} url={row.url} />
                   </div>
                 }

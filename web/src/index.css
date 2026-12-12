@@ -194,31 +194,98 @@
 .shell-action-rail {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
+  scroll-padding-inline: 1rem;
   scrollbar-width: thin;
   scrollbar-color: var(--input) transparent;
 }
 
-/* The command panel uses the same teal/ink vocabulary as the auth artwork,
-   but stays code-native so navigation remains crisp at every density. */
-.command-panel {
-  background-color: var(--sidebar);
-  background-image:
-    radial-gradient(90% 24% at 18% 0%, color-mix(in oklab, var(--sidebar-primary), transparent 87%), transparent 72%),
-    linear-gradient(180deg, color-mix(in oklab, var(--sidebar), var(--sidebar-accent) 10%), var(--sidebar) 38%);
+.shell-action-rail[data-fade="right"]:not(:focus-within) {
+  mask-image: linear-gradient(to left, transparent, black 1rem);
+}
+.shell-action-rail[data-fade="left"]:not(:focus-within) {
+  mask-image: linear-gradient(to right, transparent, black 1rem);
+}
+
+.app-chrome {
+  grid-template-rows: minmax(3.5rem, auto);
+}
+
+/* Keep the launcher groups together without squeezing the utility controls. */
+@container shell (min-width: 64rem) and (max-width: 76rem) {
+  .shell-action-rail [role="group"] > button { padding-inline: 0.5rem; }
+}
+@container shell (width < 36rem) {
+  .app-chrome :where(button, select) { min-height: 2.75rem; }
+  .app-chrome button { min-width: 2.75rem; }
+}
+
+/* At large text sizes the buttons still need to fit on a small phone. Keep
+   the native language picker, using its icon in the space of one control. */
+@container shell (width < 19rem) {
+  .app-chrome {
+    grid-template-rows: minmax(56px, auto);
+    min-height: 56px;
+    padding-inline: 8px;
+  }
+  .app-chrome button,
+  .app-chrome select {
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
+  }
+  .app-chrome :is(button, select):not(.shell-action-rail *) {
+    width: 44px;
+    padding-inline: 0;
+  }
+  .app-chrome label svg {
+    left: 50%;
+    translate: -50%;
+  }
+  .app-chrome select { text-indent: 100%; }
+  .app-chrome option { text-indent: 0; }
+  .shell-action-rail button {
+    max-width: calc(100cqi - 96px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 6px 10px;
+  }
+  #main-content { padding-inline: 16px; }
+}
+
+@media (max-height: 30rem) {
+  .app-chrome { position: static; }
+}
+
+.command-panel { container: navigation / inline-size; }
+@container navigation (width < 13rem) {
+  [data-sidebar="header"] { padding-inline: 12px; }
+  [data-sidebar="header"] > :first-child { display: none; }
+  [data-sidebar="group-label"] { height: auto; padding: 6px; }
+  [data-sidebar="menu-button"] { padding-inline: 6px; gap: 8px; }
+}
+
+.command-panel [data-sidebar="menu-button"] svg {
+  color: var(--muted-foreground);
+}
+.command-panel [data-sidebar="menu-button"]:is([aria-current="page"], :hover) svg {
+  color: var(--sidebar-primary);
 }
 
 .command-panel [data-sidebar="menu-button"][aria-current="page"] {
-  background: color-mix(in oklab, var(--sidebar-accent), var(--sidebar) 12%);
+  background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
-  box-shadow:
-    inset 3px 0 0 var(--sidebar-primary),
-    inset 0 0 0 1px color-mix(in oklab, var(--sidebar-primary), transparent 82%),
-    0 8px 18px -16px color-mix(in oklab, var(--sidebar-primary), transparent 20%);
+  font-weight: 650;
+}
+.command-panel [data-sidebar="menu-button"][aria-current="page"] svg {
+  stroke-width: 2.4;
 }
 
 /* Ctrl/Cmd+B is a high-frequency keyboard action. Its result should be
    immediate, so desktop sidebar geometry never eases after the shortcut. */
 @media (min-width: 48rem) {
+  .command-shell [data-collapsible="offcanvas"] [data-slot="sidebar-container"] {
+    visibility: hidden;
+  }
   .command-shell [data-slot="sidebar-gap"],
   .command-shell [data-slot="sidebar-container"] {
     transition-duration: 0ms;
@@ -369,21 +436,21 @@
 
 :root {
     color-scheme: light;
-    --radius: 0.5rem;
-    --background: #f6f8fb;
-    --foreground: #182026;
+    --radius: 0.5625rem;
+    --background: #f5f7fa;
+    --foreground: #172534;
     --card: #ffffff;
-    --card-foreground: #182026;
+    --card-foreground: #172534;
     --popover: #ffffff;
-    --popover-foreground: #182026;
-    --primary: #08708a;
+    --popover-foreground: #172534;
+    --primary: #006e70;
     --primary-foreground: #ffffff;
-    --secondary: #eef4f7;
-    --secondary-foreground: #182026;
-    --muted: #eef4f7;
-    --muted-foreground: #566570;
-    --accent: #e6f7fa;
-    --accent-foreground: #075f76;
+    --secondary: #eef2f6;
+    --secondary-foreground: #223445;
+    --muted: #eef2f6;
+    --muted-foreground: #556476;
+    --accent: #e4f5f2;
+    --accent-foreground: #005e61;
     --destructive: #ac263e;
     --warning: #8a6500;
     --success: #1f7a4d;
@@ -396,44 +463,42 @@
     --adjacent: #8a6500;
     --covered: #65717c;
     --ready: #b06a00;
-    --border: rgba(24, 32, 38, 0.12);
-    --input: rgba(24, 32, 38, 0.14);
-    --ring: #0a94a8;
-    /* Two-part shadow: a tight contact edge plus a softer ambient spread, so a
-       card sits on the page rather than floating over a single blurred smudge. */
-    --card-shadow: 0 1px 2px rgba(24, 32, 38, 0.05), 0 2px 6px -2px rgba(24, 32, 38, 0.06);
+    --border: #dfe5eb;
+    --input: #c7d0d9;
+    --ring: #007b7f;
+    --card-shadow: 0 2px 3px -1px rgb(26 46 64 / 0.045);
     --card-shadow-raised: 0 1px 2px rgba(24, 32, 38, 0.06), 0 8px 20px -6px rgba(24, 32, 38, 0.12);
-    --chart-1: #08708a;
+    --chart-1: var(--primary);
     --chart-2: #16a085;
     --chart-3: #3867d6;
     --chart-4: #78b7d0;
     --chart-5: #8b95a1;
     --sidebar: #ffffff;
-    --sidebar-foreground: #1d252d;
-    --sidebar-primary: #08708a;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e6f7fa;
-    --sidebar-accent-foreground: #075f76;
-    --sidebar-border: rgba(24, 32, 38, 0.12);
-    --sidebar-ring: #0a94a8;
+    --sidebar-foreground: #334459;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: #ddf3f0;
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
 }
 
 .dark {
     color-scheme: dark;
-    --background: #121416;
+    --background: #10161d;
     --foreground: #eef4f7;
-    --card: #181b1f;
+    --card: #19222c;
     --card-foreground: #eef4f7;
-    --popover: #181b1f;
+    --popover: #19222c;
     --popover-foreground: #eef4f7;
-    --primary: #5bd8e7;
+    --primary: #6adace;
     --primary-foreground: #102023;
-    --secondary: #20262b;
+    --secondary: #232f3c;
     --secondary-foreground: #eef4f7;
-    --muted: #20262b;
-    --muted-foreground: #a7b1bb;
-    --accent: #17373c;
-    --accent-foreground: #8eeaf2;
+    --muted: #232f3c;
+    --muted-foreground: #adbbcb;
+    --accent: #163b3d;
+    --accent-foreground: #94e9dc;
     --destructive: #ff8799;
     --warning: #e6b94d;
     --success: #43d19e;
@@ -446,26 +511,26 @@
     --adjacent: #e6b94d;
     --covered: #a7b1bb;
     --ready: #ffc15a;
-    --border: rgba(238, 244, 247, 0.12);
-    --input: rgba(238, 244, 247, 0.16);
-    --ring: #5bd8e7;
+    --border: #303e4b;
+    --input: #475768;
+    --ring: #6adace;
     /* On a dark ground a light-tinted shadow is invisible; depth has to come
        from a darker-than-background cast plus a faint top highlight edge. */
     --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px -2px rgba(0, 0, 0, 0.35);
     --card-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 20px -6px rgba(0, 0, 0, 0.55);
-    --chart-1: #5bd8e7;
+    --chart-1: var(--primary);
     --chart-2: #43d19e;
     --chart-3: #86a9ff;
     --chart-4: #76c4d9;
     --chart-5: #a7b1bb;
-    --sidebar: #181b1f;
-    --sidebar-foreground: #eef4f7;
-    --sidebar-primary: #5bd8e7;
-    --sidebar-primary-foreground: #102023;
-    --sidebar-accent: #17373c;
-    --sidebar-accent-foreground: #8eeaf2;
-    --sidebar-border: rgba(238, 244, 247, 0.12);
-    --sidebar-ring: #5bd8e7;
+    --sidebar: #141d26;
+    --sidebar-foreground: #d6e1ec;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
 }
 
 @layer base {
@@ -474,10 +539,16 @@
     }
   body {
     @apply bg-background text-[15px] text-foreground antialiased;
-    background-image:
-      linear-gradient(to right, color-mix(in oklab, var(--border), transparent 55%) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in oklab, var(--border), transparent 60%) 1px, transparent 1px);
-    background-size: 72px 72px;
+    }
+  :where(button:enabled, select:enabled, [role="button"]:not([aria-disabled="true"]), summary) {
+    cursor: pointer;
+    }
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    }
+  :where(#main-content) :focus-visible {
+    scroll-margin-block-start: calc(var(--app-chrome-height, 4rem) + 1rem);
     }
   html {
     @apply font-sans;
@@ -486,14 +557,6 @@
     background: color-mix(in oklab, var(--primary), transparent 72%);
     color: var(--foreground);
     }
-}
-
-/* NavLink active state inside the sidebar (NavLink sets aria-current="page"). */
-[data-sidebar="menu-button"][aria-current="page"] {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
-  font-weight: 650;
-  box-shadow: inset 3px 0 0 var(--sidebar-primary);
 }
 
 .skill-map-grid {
@@ -583,21 +646,8 @@
   }
 }
 
-/* Translucent chrome (the sticky app header, popovers) is a material, not a
-   decoration — when the user has opted out of transparency it must become an
-   opaque surface rather than a washed-out one, or text loses its ground. */
-@media (prefers-reduced-transparency: reduce) {
-  .app-chrome {
-    background-color: var(--background);
-    backdrop-filter: none;
-  }
-}
-
-/* High-contrast mode wants a defined edge, not a hairline at 12% alpha. */
 @media (prefers-contrast: more) {
   .app-chrome {
-    background-color: var(--background);
-    backdrop-filter: none;
     border-color: var(--foreground);
   }
 }

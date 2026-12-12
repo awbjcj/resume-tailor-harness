@@ -25,6 +25,8 @@ export function LogoutButton() {
     <Button
       variant="ghost"
       size="sm"
+      title={logout.isPending ? t("shell.signingOut") : t("shell.signOut")}
+      className="size-11 px-0 [&_svg]:size-4 @xl/shell:size-10 @min-[76rem]/shell:w-auto @min-[76rem]/shell:px-3"
       disabled={logout.isPending}
       onClick={() => logout.mutate()}
     >
@@ -33,7 +35,9 @@ export function LogoutButton() {
       ) : (
         <LogOutIcon data-icon="inline-start" />
       )}
-      {logout.isPending ? t("shell.signingOut") : t("shell.signOut")}
+      <span className="sr-only @min-[76rem]/shell:not-sr-only">
+        {logout.isPending ? t("shell.signingOut") : t("shell.signOut")}
+      </span>
     </Button>
   );
 }
