@@ -2,6 +2,8 @@
 
 Paths below are relative to [the Python package](../src/resume_tailor_harness/), except tests. For changes in a subsystem, read its guide and check the current implementation. For the system overview, see the [architecture blueprint](../Project_Architecture_Blueprint.md).
 
+For repeatable workspace read measurements and regression checks, see the [performance log](PERF.md).
+
 ## Subsystem guides
 
 - [API layer, runs, auth, job-scoped surfaces](../src/resume_tailor_harness/api/CLAUDE.md)
@@ -30,6 +32,7 @@ Paths below are relative to [the Python package](../src/resume_tailor_harness/),
 | File | Responsibility |
 | --- | --- |
 | [`llm_runner.py`](../src/resume_tailor_harness/llm_runner.py) | `build_model` provider seam + `AgentRunner` adapter |
+| [`tenancy/quota_queries.py`](../src/resume_tailor_harness/tenancy/quota_queries.py) | Admin cost allowance filters, page-level usage and tier totals. [`tenancy/quotas.py`](../src/resume_tailor_harness/tenancy/quotas.py) owns renewal and ledger writes. |
 | [`profile/corpus.py`](../src/resume_tailor_harness/profile/corpus.py) | Source registry: manifest + add/remove + legacy migration |
 | [`profile/matrix.py`](../src/resume_tailor_harness/profile/matrix.py) | Derived skill matrix + overrides (ban/alias/forbid/category) |
 | [`taxonomy/groups.py`](../src/resume_tailor_harness/taxonomy/groups.py) | Skill-group vocabulary + durable token-to-group taxonomy + delta classifier |

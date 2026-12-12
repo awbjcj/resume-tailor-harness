@@ -45,7 +45,7 @@ from resume_tailor_harness.interview.store import (
     attach_turn_audio,
     create_session,
     end_with_debrief,
-    list_sessions,
+    list_session_summaries,
     load_session,
     mark_turn_audio_failed,
 )
@@ -236,14 +236,6 @@ def _debrief_view(debrief: dict | None) -> dict | None:
     }
 
 
-def _overall_score(session: dict) -> float | None:
-    debrief = session.get("debrief")
-    if not debrief or not debrief["question_reviews"]:
-        return None
-    scores = [row["score"] for row in debrief["question_reviews"]]
-    return round(sum(scores) / len(scores), 1)
-
-
 def _has_candidate_answer(session: dict) -> bool:
     """Return whether the transcript contains a substantive candidate answer.
 
@@ -321,7 +313,7 @@ def sessions_view(
     include_archived: bool = False,
     status: str | None = None,
 ) -> dict:
-    rows = list_sessions(
+    rows = list_session_summaries(
         interview_dir, job_id=job_id, include_archived=include_archived
     )
     if status is not None:
@@ -332,17 +324,15 @@ def sessions_view(
                 "sessionId": session["session_id"],
                 "sessionTitle": session["session_title"],
                 "jobId": session["job_id"],
-                "company": session["context"]["company"],
-                "title": session["context"]["title"],
+                "company": session["company"],
+                "title": session["title"],
                 "startedAt": session["started_at"],
                 "endedAt": session["ended_at"],
                 "status": session["status"],
                 "archivedAt": session["archived_at"],
-                "askedCount": sum(
-                    1 for item in session["plan"] if item["status"] in {"asked", "done"}
-                ),
-                "questionCount": session["style"]["question_count"],
-                "overallScore": _overall_score(session),
+                "askedCount": session["asked_count"],
+                "questionCount": session["question_count"],
+                "overallScore": session["overall_score"],
             }
             for session in rows
         ]

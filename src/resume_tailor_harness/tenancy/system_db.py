@@ -581,10 +581,10 @@ def init_system_db(engine: Engine) -> None:
     migrate_system_db(engine)
     from resume_tailor_harness.tenancy.costs import seed_llm_rates
     from resume_tailor_harness.tenancy.quotas import (
-        seed_quota_accounts,
+        refresh_member_quotas,
         seed_quota_tiers,
     )
 
     seed_quota_tiers(engine)
     seed_llm_rates(engine)
-    seed_quota_accounts(engine)
+    refresh_member_quotas(engine)

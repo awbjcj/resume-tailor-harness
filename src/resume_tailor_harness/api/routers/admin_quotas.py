@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import datetime, timezone
-from typing import Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, or_, select, true
@@ -52,6 +51,12 @@ from resume_tailor_harness.tenancy.quotas import (
     ensure_quota_account,
     execute_operation,
 )
+from resume_tailor_harness.tenancy.quota_queries import (
+    account_page,
+    account_summary,
+    tier_page,
+    tier_summary,
+)
 from resume_tailor_harness.mail.account_notifications import (
     add_quota_entry,
     enqueue_account_email,
@@ -66,7 +71,6 @@ from resume_tailor_harness.tenancy.system_db import (
     QuotaTier,
     UsageEvent,
     User,
-    MemberSubscription,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin-quotas"])
@@ -159,20 +163,11 @@ def _pagination(page: int, page_size: int, total: int) -> Pagination:
     )
 
 
-def _tier_out(session: Session, tier: QuotaTier) -> QuotaTierOut:
-    member_count = session.execute(
-        select(func.count())
-        .select_from(QuotaAccount)
-        .where(QuotaAccount.tier_id == tier.id)
-    ).scalar_one()
-    spend = session.execute(
-        select(func.coalesce(func.sum(QuotaPeriod.spent_micros), 0)).where(
-            QuotaPeriod.tier_id == tier.id, QuotaPeriod.closed_at.is_(None)
-        )
-    ).scalar_one()
-    return QuotaTierOut.model_validate(tier).model_copy(
-        update={"member_count": int(member_count), "spend_micros": int(spend)}
-    )
+def _tier_out(session: Session, tier_id: str) -> QuotaTierOut:
+    row = tier_summary(session, tier_id)
+    if row is None:
+        raise ApiException(404, "NOT_FOUND", "No such quota tier")
+    return QuotaTierOut.model_validate(row)
 
 
 @router.get("/quota-tiers")
@@ -184,25 +179,11 @@ def list_tiers(
     _context: UserContext = Depends(require_admin),
 ) -> QuotaTierPage:
     with Session(request.app.state.system_engine) as session:
-        query = select(QuotaTier)
-        if not include_archived:
-            query = query.where(QuotaTier.archived_at.is_(None))
-        total = int(
-            session.execute(
-                select(func.count()).select_from(query.subquery())
-            ).scalar_one()
-        )
-        rows = (
-            session.execute(
-                query.order_by(QuotaTier.is_default.desc(), QuotaTier.name)
-                .offset((page - 1) * page_size)
-                .limit(page_size)
-            )
-            .scalars()
-            .all()
+        rows, total = tier_page(
+            session, page=page, page_size=page_size, include_archived=include_archived
         )
         return QuotaTierPage(
-            data=[_tier_out(session, row) for row in rows],
+            data=[QuotaTierOut.model_validate(row) for row in rows],
             pagination=_pagination(page, page_size, total),
         )
 
@@ -219,8 +200,7 @@ def create_tier(
         tier = QuotaTier(**body.model_dump(exclude={"reason"}))
         session.add(tier)
         session.commit()
-        session.refresh(tier)
-        return _tier_out(session, tier)
+        return _tier_out(session, body.id)
 
 
 @router.get("/quota-tiers/{tier_id}")
@@ -230,10 +210,7 @@ def get_tier(
     _context: UserContext = Depends(require_admin),
 ) -> QuotaTierOut:
     with Session(request.app.state.system_engine) as session:
-        tier = session.get(QuotaTier, tier_id)
-        if tier is None:
-            raise ApiException(404, "NOT_FOUND", "No such quota tier")
-        return _tier_out(session, tier)
+        return _tier_out(session, tier_id)
 
 
 @router.patch("/quota-tiers/{tier_id}")
@@ -304,62 +281,7 @@ def patch_tier(
                     )
                 )
         session.commit()
-        session.refresh(tier)
-        return _tier_out(session, tier)
-
-
-def _account_out(session: Session, user: User) -> QuotaAccountOut:
-    account = session.get(QuotaAccount, user.id)
-    if account is None or account.active_period_id is None:
-        raise RuntimeError("quota account was not initialized")
-    period = session.get(QuotaPeriod, account.active_period_id)
-    if period is None:
-        raise RuntimeError("active quota period is missing")
-    allowance = period.allowance_micros
-    recurring = None if allowance is None else max(0, allowance - period.spent_micros)
-    remaining = None if recurring is None else recurring + account.credit_balance_micros
-    if allowance is None:
-        status = "UNLIMITED"
-    elif period.overage_micros:
-        status = "OVERAGE"
-    elif remaining == 0:
-        status = "EXHAUSTED"
-    else:
-        status = "ACTIVE"
-    sums = session.execute(
-        select(
-            func.coalesce(func.sum(UsageEvent.quota_cost_micros), 0),
-            func.coalesce(
-                func.sum(UsageEvent.cost_micros).filter(UsageEvent.own_key.is_(True)), 0
-            ),
-            func.coalesce(func.sum(UsageEvent.total_tokens), 0),
-        ).where(UsageEvent.user_id == user.id)
-    ).one()
-    subscription = session.get(MemberSubscription, user.id)
-    return QuotaAccountOut(
-        subscription_status=cast(
-            Literal["ACTIVE", "EXPIRED", "REVOKED"] | None,
-            subscription.status if subscription else None,
-        ),
-        subscription_expires_at=subscription.expires_at if subscription else None,
-        user_id=user.id,
-        username=user.username,
-        disabled=user.disabled_at is not None,
-        tier_id=account.tier_id,
-        allowance_micros=allowance,
-        override_micros=account.quota_override_micros,
-        spent_micros=period.spent_micros,
-        recurring_remaining_micros=recurring,
-        credit_balance_micros=account.credit_balance_micros,
-        remaining_micros=remaining,
-        overage_micros=period.overage_micros,
-        period_start=period.starts_at,
-        period_end=period.ends_at,
-        status=status,
-        shared_cost_micros=int(sums[0]),
-        byok_cost_micros=int(sums[1]),
-        total_tokens=int(sums[2]),
-    )
+        return _tier_out(session, tier_id)
 
 
 @router.get("/quota-accounts")
@@ -374,50 +296,20 @@ def list_accounts(
     disabled: bool | None = None,
     _context: UserContext = Depends(require_admin),
 ) -> QuotaAccountPage:
-    engine = request.app.state.system_engine
-    with Session(engine) as session:
-        member_ids = list(
-            session.execute(select(User.id).where(User.role != "admin")).scalars()
-        )
-    for user_id in member_ids:
-        ensure_quota_account(engine, user_id)
-    with Session(engine) as session:
-        query = (
-            select(User)
-            .join(QuotaAccount, QuotaAccount.user_id == User.id)
-            .where(User.role != "admin")
-        )
-        if search:
-            query = query.where(User.username.ilike(f"%{search.strip()}%"))
-        if tier:
-            query = query.where(QuotaAccount.tier_id == tier)
-        if disabled is not None:
-            query = query.where(
-                User.disabled_at.is_not(None)
-                if disabled
-                else User.disabled_at.is_(None)
-            )
-        rows = session.execute(query.order_by(User.username)).scalars().all()
-        results = [_account_out(session, row) for row in rows]
-        if status:
-            results = [row for row in results if row.status == status]
-        if balance == "POSITIVE":
-            results = [
-                row
-                for row in results
-                if row.remaining_micros is not None and row.remaining_micros > 0
-            ]
-        elif balance == "ZERO":
-            results = [row for row in results if row.remaining_micros == 0]
-        elif balance == "OVERAGE":
-            results = [row for row in results if row.overage_micros > 0]
-        elif balance == "UNLIMITED":
-            results = [row for row in results if row.remaining_micros is None]
-        total = len(results)
-        results = results[(page - 1) * page_size : page * page_size]
-        return QuotaAccountPage(
-            data=results, pagination=_pagination(page, page_size, total)
-        )
+    rows, total = account_page(
+        request.app.state.system_engine,
+        page=page,
+        page_size=page_size,
+        search=search,
+        tier=tier,
+        status=status,
+        balance=balance,
+        disabled=disabled,
+    )
+    return QuotaAccountPage(
+        data=[QuotaAccountOut.model_validate(row) for row in rows],
+        pagination=_pagination(page, page_size, total),
+    )
 
 
 @router.get("/quota-accounts/{user_id}")
@@ -426,15 +318,10 @@ def get_account(
     request: Request,
     _context: UserContext = Depends(require_admin),
 ) -> QuotaAccountOut:
-    with Session(request.app.state.system_engine) as session:
-        user = session.get(User, user_id)
-        if user is None or user.role == "admin":
-            raise ApiException(404, "NOT_FOUND", "No such member")
-    ensure_quota_account(request.app.state.system_engine, user_id)
-    with Session(request.app.state.system_engine) as session:
-        user = session.get(User, user_id)
-        assert user is not None
-        return _account_out(session, user)
+    row = account_summary(request.app.state.system_engine, user_id)
+    if row is None:
+        raise ApiException(404, "NOT_FOUND", "No such member")
+    return QuotaAccountOut.model_validate(row)
 
 
 @router.get("/quota-accounts/{user_id}/ledger")

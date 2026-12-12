@@ -6,7 +6,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, text
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -97,15 +97,43 @@ def seed_quota_tiers(engine: Engine) -> None:
         session.commit()
 
 
-def seed_quota_accounts(engine: Engine) -> None:
-    """Assign every existing non-admin account to FREE during migration."""
+def refresh_member_quotas(
+    engine: Engine, *, user_id: str | None = None, now: datetime | None = None
+) -> None:
+    """Bring members current before startup, reporting or freezing targets.
 
-    with Session(engine) as session:
-        user_ids = list(
-            session.execute(select(User.id).where(User.role != "admin")).scalars()
+    Discover work with a read. Only the existing per-member writer can grant
+    periods or expire subscriptions, and it rechecks state under its lock.
+    Include broken references so missing periods heal and missing tiers still
+    fail loudly. An active term may also need to shorten a future period.
+    """
+    moment = now or datetime.now(UTC)
+    due = (
+        select(User.id)
+        .outerjoin(QuotaAccount, QuotaAccount.user_id == User.id)
+        .outerjoin(QuotaPeriod, QuotaPeriod.id == QuotaAccount.active_period_id)
+        .outerjoin(QuotaTier, QuotaTier.id == QuotaAccount.tier_id)
+        .outerjoin(MemberSubscription, MemberSubscription.user_id == User.id)
+        .where(
+            User.role != "admin",
+            or_(
+                QuotaTier.id.is_(None),
+                QuotaPeriod.id.is_(None),
+                QuotaPeriod.ends_at <= moment,
+                and_(
+                    MemberSubscription.status == "ACTIVE",
+                    MemberSubscription.expires_at < QuotaPeriod.ends_at,
+                ),
+            ),
         )
-    for user_id in user_ids:
-        ensure_quota_account(engine, user_id)
+        .order_by(User.id)
+    )
+    if user_id is not None:
+        due = due.where(User.id == user_id)
+    with Session(engine) as session:
+        user_ids = session.scalars(due).all()
+    for member_id in user_ids:
+        ensure_quota_account(engine, member_id, now=moment)
 
 
 def assign_new_member(
@@ -593,14 +621,7 @@ def create_operation_preview(
     # A tier is an account attribute, so initialize member accounts before
     # resolving a tier target. Without this, a valid tier could silently freeze
     # an empty set until another endpoint happened to initialize the accounts.
-    with Session(engine) as session:
-        member_ids = list(
-            session.execute(
-                select(User.id).where(User.role != "admin").order_by(User.id)
-            ).scalars()
-        )
-    for user_id in member_ids:
-        ensure_quota_account(engine, user_id)
+    refresh_member_quotas(engine, now=moment)
 
     with Session(engine) as session:
         query = select(User.id).where(User.role != "admin")

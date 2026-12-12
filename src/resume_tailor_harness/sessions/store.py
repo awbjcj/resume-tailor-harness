@@ -43,6 +43,7 @@ class SessionModel(ExtensibleModel):
 
 
 M = TypeVar("M", bound=SessionModel)
+P = TypeVar("P")
 
 
 def valid_session_id(session_id: str) -> bool:
@@ -80,8 +81,8 @@ class SessionStore(Generic[M]):
             raise ValueError(f"invalid {self.label} session: {filename}")
         return path
 
-    def read(self, root: Path | str, path: Path) -> dict:
-        """Read a session file only after re-confining it to its owning root."""
+    def _read_model(self, root: Path | str, path: Path) -> M:
+        """Read and validate a session file at the typed custody seam."""
         safe_path = confined_path(root, path.name)
         try:
             raw = json.loads(safe_path.read_text(encoding="utf-8"))
@@ -92,9 +93,13 @@ class SessionStore(Generic[M]):
                 or path.name != f"session-{session.session_id}.json"
             ):
                 raise ValueError("session id does not match its filename")
-            return session.model_dump(mode="json")
+            return session
         except (OSError, ValueError) as exc:
             raise ValueError(f"invalid {self.label} session: {safe_path}") from exc
+
+    def read(self, root: Path | str, path: Path) -> dict:
+        """Read a session file only after re-confining it to its owning root."""
+        return self._read_model(root, path).model_dump(mode="json")
 
     def write(self, root: Path | str, session: dict) -> None:
         validated = self.model.model_validate(session)
@@ -118,18 +123,43 @@ class SessionStore(Generic[M]):
         after the row was already committed, so a single bad file turned every
         future delete into a 500 on a job that had in fact been removed.
         """
+        return self.list_projected(
+            root,
+            lambda session: session.model_dump(mode="json"),
+            include_archived=include_archived,
+        )
+
+    def list_projected(
+        self,
+        root: Path | str,
+        projector: Callable[[M], P],
+        *,
+        include_archived: bool = False,
+    ) -> list[P]:
+        """Validate each file, retain only its projection, and sort by session time.
+
+        The source file remains authoritative and every row still crosses the
+        model validator. A projection is evaluated before the row is retained,
+        so list callers that need summaries do not keep transcripts and other
+        large session fields alive while sorting.
+        """
         base = Path(root)
         if not base.exists():
             return []
-        sessions = []
+        projected: list[tuple[str, str, P]] = []
         for path in base.glob("session-*.json"):
             try:
-                sessions.append(self.read(base, path))
+                session = self._read_model(base, path)
             except ValueError:
                 logger.warning("Skipping unreadable %s session: %s", self.label, path)
-        if not include_archived:
-            sessions = [row for row in sessions if not row["archived_at"]]
-        return sorted(sessions, key=lambda row: (row["started_at"], row["session_id"]))
+                continue
+            if not include_archived and session.archived_at:
+                continue
+            projected.append(
+                (session.started_at, session.session_id, projector(session))
+            )
+        projected.sort(key=lambda row: (row[0], row[1]))
+        return [row[2] for row in projected]
 
     def load(self, root: Path | str, session_id: str) -> dict:
         path = self.path(root, session_id)

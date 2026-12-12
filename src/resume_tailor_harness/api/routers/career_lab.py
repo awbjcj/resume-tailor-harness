@@ -36,7 +36,7 @@ from resume_tailor_harness.career_lab.store import (
     active_session_for_job,
     archive_session,
     delete_session,
-    list_sessions,
+    list_session_summaries,
     rename_session,
     unarchive_session,
 )
@@ -346,7 +346,7 @@ def _session_summary(
         job_id=row.get("job_id"),
         job_company=company,
         job_title=title,
-        turn_count=len(row["turns"]),
+        turn_count=row["turn_count"],
     )
 
 
@@ -360,7 +360,9 @@ def list_career_lab_sessions(
     session: Session = Depends(get_session),
 ):
     rows = _ordered_for_listing(
-        list_sessions(_root(request), job_id=job_id, include_archived=include_archived)
+        list_session_summaries(
+            _root(request), job_id=job_id, include_archived=include_archived
+        )
     )
     total = len(rows)
     start = (page - 1) * page_size
