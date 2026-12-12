@@ -5,6 +5,8 @@ description: Boost your LinkedIn profile for recruiter visibility — rewrite he
 
 # LinkedIn Profile Booster
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## Trigger
 
 Use when the user wants to boost their LinkedIn profile, get found by recruiters, or improve their LinkedIn presence.
@@ -28,7 +30,7 @@ Never: "Looking for opportunities", "Open to work", or just your current job tit
 ### Step 2: About Section (target 1,500-2,000 chars)
 
 1. **Hook** — first 300 chars show before "see more", make them count
-2. **Track record** — 2-3 sentences with metrics
+2. **Track record** — 2-3 sentences on documented contributions and any verified results
 3. **Key strengths** — 4-5 items as bullet list or → arrows
 4. **Current context** — 1-2 sentences on what you do now
 5. **Keyword block** — searchable skills as comma-separated list

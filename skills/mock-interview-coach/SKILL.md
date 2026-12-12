@@ -27,7 +27,7 @@ Convert resume bullets into full stories:
 - **Situation** (1-2 sentences): Context and challenge
 - **Task** (1 sentence): Your specific responsibility
 - **Action** (2-3 sentences): What YOU did — not the team
-- **Result** (1-2 sentences): Quantified outcome + business impact
+- **Result** (1-2 sentences): Documented result or lesson, with a metric only if recorded
 
 Prepare two versions per story:
 - **Full**: ~2 minutes (for "tell me about a time...")
@@ -79,7 +79,7 @@ Use for: [competency tags]
 - S: [situation]
 - T: [task]
 - A: [actions]
-- R: [results with metrics]
+- R: [supported result or lesson]
 Short version: [condensed to 60 seconds]
 
 ### "Tell Me About Yourself"

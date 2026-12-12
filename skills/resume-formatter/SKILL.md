@@ -5,6 +5,8 @@ description: Ensure ATS-friendly formatting and create clean scannable layouts
 
 # Resume Formatter
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## When to Use This Skill
 
 Use this skill when the user:
@@ -164,9 +166,9 @@ LinkedIn: linkedin.com/in/johnsmith | GitHub: github.com/johnsmith
 COMPANY NAME | City, ST
 Job Title | Month Year - Month Year
 
-• Achievement bullet with metrics and results
-• Achievement bullet with metrics and results
-• Achievement bullet with metrics and results
+• Documented contribution or result
+• Documented contribution or result
+• Documented contribution or result
 ```
 
 ### Alternative Format
@@ -174,8 +176,8 @@ Job Title | Month Year - Month Year
 Job Title
 COMPANY NAME, City, ST                    Month Year - Month Year
 
-• Achievement bullet with metrics and results
-• Achievement bullet with metrics and results
+• Documented contribution or result
+• Documented contribution or result
 ```
 
 ### Date Formatting

@@ -1,9 +1,11 @@
 ---
 name: resume-customizer
-description: Customize your resume for any job posting — reorder sections, integrate keywords, manage multiple versions, and score your match before applying
+description: Plan job-specific résumé variants, track changes and manage which version was sent to each employer
 ---
 
 # Resume Customizer
+
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
 
 ## Trigger
 
@@ -11,21 +13,21 @@ Use when the user wants to customize their resume for a specific job posting or 
 
 Keywords: "customize resume", "customize resume for job", "adjust resume", "resume for this job", "target role", "specific position", "resume version", "which resume did I send", "match resume to job", "job-specific resume", "adapt resume", "resume keywords for job", "targeted resume", "resume per job"
 
-Best used after job-fit-analyzer has identified what to emphasize.
+Use existing fit analysis if available. Keep unsupported requirements in the gap analysis.
 
 ## Process
 
 ### Step 1: Identify What to Emphasize
 
 From the job description, extract:
-- **Must-have skills** — stated as required, appear 3+ times
+- **Must-have skills** — explicitly stated as required
 - **Nice-to-have skills** — stated as preferred/bonus
 - **Key terminology** — exact phrases the company uses
 - **Priority competencies** — what the role centers on
 
 ### Step 2: Customize the Summary
 
-Rewrite the professional summary to mirror the job's top 3-4 requirements. Include the exact job title or close variant. Reference the user's most relevant experience.
+Lead with documented experience relevant to the posting. Label a target title as a goal and keep actual job titles unchanged.
 
 ### Step 3: Reorder for Relevance
 
@@ -76,7 +78,7 @@ When the user manages multiple versions:
 - Add keyword: "[phrase]" to bullet about [topic]
 
 ### Keywords Added: [count]
-### Estimated Match Score: [X]%
+### Requirements without supporting evidence
 ```
 
 ## Rules

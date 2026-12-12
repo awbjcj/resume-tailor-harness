@@ -5,6 +5,8 @@ description: Generate personalized cover letters — connect resume experience t
 
 # Cover Letter Writer
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## Trigger
 
 Use when the user wants to write a cover letter or application letter.
@@ -28,7 +30,7 @@ Best used after job-fit-analyzer to have clear talking points.
 Open with something specific: company knowledge, mutual connection, relevant achievement, or industry insight. State the role. Never open with "I am writing to apply for..."
 
 **Paragraph 2 — Strongest Match (3-4 sentences)**
-Connect your #1 most relevant experience to their #1 requirement. Include a specific metric. Formula: [Their need] + [Your experience] + [Your result].
+Connect your #1 most relevant experience to their #1 requirement. Use a concrete example, with a measurement only if documented. Formula: [Their need] + [Your experience] + [Your result].
 
 **Paragraph 3 — Additional Value + Gap Handling (3-4 sentences)**
 Second qualification match. If there's an obvious gap, address it proactively and honestly. If no gaps, show company research and culture fit.
