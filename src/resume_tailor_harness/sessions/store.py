@@ -68,7 +68,7 @@ class SessionStore(Generic[M]):
 
     @contextmanager
     def lock(self) -> Generator[None]:
-        """Serialize this kind's session mutations in this process."""
+        """Serialize this kind's mutations and file access in this process."""
         with self._lock:
             yield
 
@@ -85,7 +85,12 @@ class SessionStore(Generic[M]):
         """Read and validate a session file at the typed custody seam."""
         safe_path = confined_path(root, path.name)
         try:
-            raw = json.loads(safe_path.read_text(encoding="utf-8"))
+            # Windows can deny both open and replace when their handles overlap.
+            # Release the lock before parsing a potentially long transcript.
+            with self.lock():
+                contents = safe_path.read_text(encoding="utf-8")
+            raw = json.loads(contents)
+            del contents  # Release the transcript text before building the typed model.
             session = self.model.model_validate(raw)
             # Mutations and bulk deletes use this id to select the target file.
             if (
@@ -106,11 +111,9 @@ class SessionStore(Generic[M]):
         session_id = validated.session_id
         if not valid_session_id(session_id):
             raise ValueError("invalid session id")
-        atomic_write_text(
-            self.path(root, session_id),
-            validated.model_dump_json(indent=2) + "\n",
-            root=root,
-        )
+        contents = validated.model_dump_json(indent=2) + "\n"
+        with self.lock():
+            atomic_write_text(self.path(root, session_id), contents, root=root)
 
     def list(self, root: Path | str, *, include_archived: bool = False) -> list[dict]:
         """Every readable session, oldest first.

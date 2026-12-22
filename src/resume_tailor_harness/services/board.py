@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Literal, Sequence, cast
+from typing import Any, Literal, Sequence, TypedDict, Unpack, cast
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, select
@@ -26,10 +26,7 @@ from resume_tailor_harness.render.export import (
     resume_json_name,
 )
 from resume_tailor_harness.services.pagination import Page, page_from_slice
-from resume_tailor_harness.services.application_materials import (
-    MaterialSelectionError,
-    resume_application_eligible,
-)
+from resume_tailor_harness.services.application_materials import MaterialSelectionError
 from resume_tailor_harness.tenancy.context import current_context
 from resume_tailor_harness.tenancy.paths import FACTS_PATH as DEFAULT_FACTS, resolve_tenant_path
 from resume_tailor_harness.tenancy.storage import TenantPathError
@@ -49,6 +46,7 @@ from resume_tailor_harness.tracking.queries import (
     project_triage_jobs,
 )
 from resume_tailor_harness.tracking.repository import (
+    application_for_edit,
     application_for_job,
     archive_job,
     delete_artifact_rows,
@@ -60,7 +58,6 @@ from resume_tailor_harness.tracking.repository import (
     restore_job,
     save_application,
     save_job,
-    update_application_status,
 )
 from resume_tailor_harness.tracking.tables import (
     Application,
@@ -292,17 +289,22 @@ def delete(session: Session, job_id: int) -> bool:
     return delete_job(session, job_id)
 
 
+class ApplicationChanges(TypedDict, total=False):
+    status: str
+    notes: str | None
+
+
 def upsert_application(
-    session: Session, job_id: int, *, status: str, notes: str | None = None
+    session: Session, job_id: int, **changes: Unpack[ApplicationChanges]
 ) -> Application:
-    existing = application_for_job(session, job_id)
-    if existing is None or existing.id is None:
-        return save_application(
-            session, Application(job_id=job_id, status=status, notes=notes)
-        )
-    updated = update_application_status(session, existing.id, status, notes)
-    assert updated is not None  # existing.id was just confirmed present
-    return updated
+    """Apply only the fields the user edited. An explicit null clears notes."""
+    with workspace_write(session):
+        application = application_for_edit(session, job_id)
+        if "status" in changes:
+            application.status = changes["status"]
+        if "notes" in changes:
+            application.notes = changes["notes"]
+        return save_application(session, application)
 
 
 def select_resume_version(
@@ -314,9 +316,7 @@ def select_resume_version(
         version = session.get(ResumeVersion, version_id, populate_existing=True)
         if version is None or version.job_id != job_id:
             return None
-        if not resume_application_eligible(
-            version.fact_check_passed, version.critique_json, version.gate_reviewers_json
-        ):
+        if not version.fact_lock_passed:
             raise MaterialSelectionError("This resume failed fact-lock and cannot be selected for an application")
         application = application_for_job(session, job_id) or Application(job_id=job_id)
         application.resume_version_id = version_id

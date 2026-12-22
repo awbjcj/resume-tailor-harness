@@ -72,8 +72,8 @@ from resume_tailor_harness.services.discovery import (
 )
 from resume_tailor_harness.taxonomy.industries import normalize_company
 from resume_tailor_harness.tenancy.limits import DEFAULT_MAX_ACTIVE_JOBS, active_limit
-from resume_tailor_harness.tracking.repository import get_job
-from resume_tailor_harness.tracking.tables import ApplicationStatus, JobStatus
+from resume_tailor_harness.tracking.repository import ApplicationJobNotFound, get_job
+from resume_tailor_harness.tracking.tables import JobStatus
 
 router = APIRouter()
 
@@ -521,16 +521,12 @@ def bulk_jobs(body: BulkRequest, session: Session = Depends(get_session)):
 def upsert_application(
     job_id: int, body: ApplicationUpsert, session: Session = Depends(get_session)
 ):
-    if get_job(session, job_id) is None:
-        raise ApiException(404, "NOT_FOUND", f"Job #{job_id} not found")
-    valid = {s.value for s in ApplicationStatus}
-    if body.status not in valid:
-        raise ApiException(
-            422, "VALIDATION_ERROR", f"Unknown application status '{body.status}'"
+    try:
+        app_row = board.upsert_application(
+            session, job_id, **body.model_dump(mode="json", exclude_unset=True)
         )
-    app_row = board.upsert_application(
-        session, job_id, status=body.status, notes=body.notes
-    )
+    except ApplicationJobNotFound as error:
+        raise ApiException(404, "NOT_FOUND", str(error)) from error
     return ApplicationOut.model_validate(app_row)
 
 

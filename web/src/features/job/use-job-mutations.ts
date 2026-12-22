@@ -2,13 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { api, ApiError, unwrap } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
 import { useLaunchRun } from "@/features/runs/use-launch-run";
+import { refreshApplicationViews, refreshJobViews } from "./query-invalidation";
 import type { JobDetail } from "./use-job-detail";
-
-function invalidateBoards(qc: ReturnType<typeof useQueryClient>, jobId: number) {
-  const keys = [["job", jobId], ["shortlist"], ["pipeline"], ["triage"], ["dashboard-summary"]];
-  return Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey })));
-}
 
 export function useCheckH1BSponsorship(jobId: number) {
   const { launch } = useLaunchRun();
@@ -101,7 +98,7 @@ export function useSetStage(jobId: number) {
         }),
       ),
     onSuccess: () => {
-      invalidateBoards(qc, jobId);
+      refreshJobViews(qc, jobId);
       toast.success("Stage updated");
     },
     onError: () => toast.error("Failed to update stage"),
@@ -111,17 +108,21 @@ export function useSetStage(jobId: number) {
 export function useUpsertApplication(jobId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { status: string; notes?: string | null }) =>
+    scope: { id: `application-${jobId}` },
+    mutationFn: (vars: components["schemas"]["ApplicationUpsert"]) =>
       unwrap(
         api.PUT("/api/jobs/{job_id}/application", {
           params: { path: { job_id: jobId } },
           body: vars,
         }),
       ),
-    onSuccess: () => {
-      invalidateBoards(qc, jobId);
+    onSuccess: async (application) => {
+      await qc.cancelQueries({ queryKey: ["job", jobId] });
+      qc.setQueryData<JobDetail>(["job", jobId], (job) => job && ({ ...job, application }));
+      await refreshApplicationViews(qc, jobId);
       toast.success("Application saved");
     },
+    onError: (error: Error) => toast.error(error.message),
   });
 }
 
@@ -140,7 +141,7 @@ export function useRenderVersion(jobId: number) {
         ...job,
         resumeVersions: job.resumeVersions.map((saved) => saved.id === version.id ? version : saved),
       }));
-      void invalidateBoards(qc, jobId);
+      void refreshJobViews(qc, jobId);
       toast.success("PDF is ready");
     },
   });
@@ -181,7 +182,7 @@ export function useSelectResume(jobId: number) {
           params: { path: { job_id: jobId, version_id: versionId } },
         }),
       ),
-    onSuccess: () => invalidateBoards(qc, jobId),
+    onSuccess: () => refreshJobViews(qc, jobId),
     onError: (error: Error) => {
       void qc.invalidateQueries({ queryKey: ["job", jobId] });
       const ineligible = error instanceof ApiError && error.code === "MATERIAL_NOT_ELIGIBLE";
@@ -206,7 +207,7 @@ export function useDeselectResume(jobId: number) {
           params: { path: { job_id: jobId } },
         }),
       ),
-    onSuccess: () => invalidateBoards(qc, jobId),
+    onSuccess: () => refreshJobViews(qc, jobId),
     onError: () => toast.error("Failed to unselect"),
   });
 }
@@ -242,7 +243,7 @@ function useDeleteArtifacts<TVars>(
   return useMutation({
     mutationFn,
     onSuccess: async (_data, vars) => {
-      await invalidateBoards(qc, jobId);
+      await refreshJobViews(qc, jobId);
       toast.success(successMessage(vars));
     },
     onError: (error: Error) => {

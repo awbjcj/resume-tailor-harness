@@ -19,9 +19,8 @@ from resume_tailor_harness.company_intelligence.models import (
     CompanyVerificationState,
 )
 from resume_tailor_harness.h1b.models import H1BCountBasis, H1BSponsorshipEvidence
-from resume_tailor_harness.models.review import FACT_CHECK_REVIEWER, ReviewCritique
-from resume_tailor_harness.tailor.verdict import failing_gate_names
-
+from resume_tailor_harness.models.review import failing_gate_names
+from resume_tailor_harness.tracking.tables import ApplicationStatus
 
 H1BSponsorshipStatus = Literal["matched", "no_match", "unavailable"]
 
@@ -161,7 +160,7 @@ class ResumeVersionOut(CamelModel):
     def _default_failed_gates(self) -> ResumeVersionOut:
         """Which gates blocked this round, so the UI can name the real cause.
 
-        `fact_check_passed` is the AND of provenance and fact-check, so it alone
+        `fact_check_passed` is the AND of all gates, so it alone
         rendered "Fact-check failed" on rounds where fact-check never ran. Uses
         this round's own recorded gate roster when present; falls back to the
         shipped fixed roster (`fact-check`) only for rows persisted before
@@ -169,10 +168,10 @@ class ResumeVersionOut(CamelModel):
         `apply_gate_names`.
         """
         self.failed_gates = failing_gate_names(
-            [ReviewCritique.model_validate(c) for c in self.critique_json or []],
+            self.critique_json or (),
             self.gate_reviewers_json,
         )
-        if FACT_CHECK_REVIEWER in self.failed_gates:
+        if self.failed_gates:
             self.fact_check_passed = False
         self.has_evidence_portfolio = self.evidence_portfolio_status is not None
         self.revision_unknown = self.taxonomy_revision is None
@@ -189,10 +188,7 @@ class ResumeVersionOut(CamelModel):
         """
         if self.gate_reviewers_json is not None:
             return
-        self.failed_gates = failing_gate_names(
-            [ReviewCritique.model_validate(c) for c in self.critique_json or []],
-            gate_names,
-        )
+        self.failed_gates = failing_gate_names(self.critique_json or (), gate_names)
 
 
 class CoverLetterOut(CamelModel):
@@ -426,8 +422,17 @@ class JobPatch(CamelModel):
 
 
 class ApplicationUpsert(CamelModel):
-    status: str
+    """Omitted fields keep their existing values. New applications start ready."""
+
+    # A serialized default would make generated clients send "ready" on notes-only edits.
+    status: ApplicationStatus = Field(default_factory=lambda: ApplicationStatus.ready)
     notes: str | None = None
+
+    @model_validator(mode="after")
+    def require_edit(self) -> ApplicationUpsert:
+        if not self.model_fields_set:
+            raise ValueError("Supply status or notes")
+        return self
 
 
 class ReviseRequest(CamelModel):

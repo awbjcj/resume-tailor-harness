@@ -37,6 +37,20 @@ def _existed_at(created_at: datetime, completed_at: datetime) -> bool:
     return created <= completed
 
 
+def _artifact_owner(
+    artifact: tuple[int, datetime] | None,
+    job_ids: Sequence[int],
+    completed_at: datetime,
+) -> int | None:
+    """A restored or reused artifact ID must not redirect work to a different Job."""
+    if artifact is None:
+        return None
+    job_id, created_at = artifact
+    if job_ids and job_id not in job_ids:
+        return None
+    return job_id if _existed_at(created_at, completed_at) else None
+
+
 def _record(value: object) -> Mapping[str, object]:
     return value if isinstance(value, dict) else {}
 
@@ -88,10 +102,16 @@ def capture_run_target(
     resume_id = _id(output, "versionId", "version_id", "resumeVersionId") or _id(
         metadata, "versionId", "resumeVersionId"
     )
-    letter_id = _id(output, "coverLetterId", "cover_letter_id") or _id(
-        metadata, "coverLetterId"
-    )
     bounded_jobs = list(dict.fromkeys(job_ids))[:_MAX_JOB_TARGETS]
+    # Generation returns a collection, even for one Job. Only bind a single
+    # artifact when it represents the whole run. Bulk links stay job-scoped.
+    letters = output.get("coverLetters")
+    letter_id = _id(output, "coverLetterId", "cover_letter_id")
+    if letter_id is None and isinstance(letters, list) and len(letters) == 1:
+        generated = _record(letters[0])
+        if bounded_jobs == [_id(generated, "jobId", "job_id")]:
+            letter_id = _id(generated, "coverLetterId", "cover_letter_id")
+    letter_id = letter_id or _id(metadata, "coverLetterId")
     if not (bounded_jobs or resume_id or letter_id or session_id):
         return None
     return RunCompletionTarget(
@@ -236,15 +256,17 @@ def completion_results(
             outputs.append(output)
             continue
         ids = list(target.job_ids_json)
-        resume = resumes.get(target.resume_version_id)
-        letter = letters.get(target.cover_letter_id)
-        if resume and not _existed_at(resume[1], row.completed_at):
-            resume = None
-        if letter and not _existed_at(letter[1], row.completed_at):
-            letter = None
-        artifact = resume if target.resume_version_id is not None else letter
-        if artifact is not None:
-            ids = [artifact[0]]
+        resume_job = _artifact_owner(
+            resumes.get(target.resume_version_id), ids, row.completed_at
+        )
+        letter_job = _artifact_owner(
+            letters.get(target.cover_letter_id), ids, row.completed_at
+        )
+        artifact_job = (
+            resume_job if target.resume_version_id is not None else letter_job
+        )
+        if artifact_job is not None:
+            ids = [artifact_job]
         live_steps = [
             steps[job_id]
             for job_id in ids
@@ -256,12 +278,12 @@ def completion_results(
             )
             artifact_missing = (
                 target.resume_version_id is not None
-                and resume is None
+                and resume_job is None
                 or target.cover_letter_id is not None
-                and letter is None
+                and letter_job is None
             )
             output.result_available = row.status == "succeeded" and not artifact_missing
-            if len(live_steps) == 1 and row.kind == "redo" and resume is not None:
+            if len(live_steps) == 1 and row.kind == "redo" and resume_job is not None:
                 output.result_href = f"/pipeline?job={live_steps[0].job_id}&tab=resumes"
             elif len(live_steps) == 1 and live_steps[0].kind != "track":
                 tab = {

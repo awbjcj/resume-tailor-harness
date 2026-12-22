@@ -1,20 +1,14 @@
 """Material eligibility, explicit selections and upload availability in one place."""
 
-from collections.abc import Iterable, Mapping, Sequence
-
 from sqlmodel import Session, col, select
 
 from resume_tailor_harness.api.schemas.application_materials import (
     ApplicationMaterialOut,
     ApplicationMaterialsOut,
 )
-from resume_tailor_harness.tailor.verdict import (
-    DEFAULT_GATE_REVIEWERS,
-    DETERMINISTIC_GATES,
-)
 from resume_tailor_harness.tenancy.storage import resolve_artifact_pdf
+from resume_tailor_harness.tracking.repository import application_for_job
 from resume_tailor_harness.tracking.tables import (
-    Application,
     CoverLetter,
     ResumeVersion,
 )
@@ -24,39 +18,12 @@ class MaterialSelectionError(ValueError):
     """A known document fails the application's factual safety requirements."""
 
 
-def resume_application_eligible(
-    fact_check_passed: bool,
-    critiques: Sequence[Mapping[str, object]] | None = None,
-    gate_reviewers: Iterable[str] | None = None,
-) -> bool:
-    """Scalar-friendly rule for selection, handoffs and batched continuation reads.
-
-    A recorded roster (including an empty one) preserves the historical verdict.
-    Deterministic gates always apply; legacy rosters use the shipped gate default.
-    """
-    gates = DETERMINISTIC_GATES | (
-        frozenset(gate_reviewers)
-        if gate_reviewers is not None
-        else DEFAULT_GATE_REVIEWERS
-    )
-    return fact_check_passed and not any(
-        critique.get("reviewer") in gates and critique.get("passed") is not True
-        for critique in critiques or ()
-    )
-
-
 def material_for_application(
     row: ResumeVersion | CoverLetter, *, is_selected: bool = False
 ) -> ApplicationMaterialOut:
     assert row.id is not None
     is_resume = isinstance(row, ResumeVersion)
-    eligible = (
-        resume_application_eligible(
-            row.fact_check_passed, row.critique_json, row.gate_reviewers_json
-        )
-        if isinstance(row, ResumeVersion)
-        else row.fact_check_passed
-    )
+    eligible = row.fact_lock_passed if is_resume else row.fact_check_passed
     pdf_available = resolve_artifact_pdf(row.pdf_path) is not None
     route = "resume-versions" if is_resume else "cover-letters"
     return ApplicationMaterialOut(
@@ -78,11 +45,7 @@ def material_for_application(
 
 def application_materials(session: Session, job_id: int) -> ApplicationMaterialsOut:
     """Read exact selections without creating, replacing or clearing any pointers."""
-    application = session.exec(
-        select(Application)
-        .where(Application.job_id == job_id)
-        .order_by(col(Application.id))
-    ).first()
+    application = application_for_job(session, job_id)
     selected_resume = application.resume_version_id if application else None
     selected_letter = application.cover_letter_id if application else None
     items: list[ApplicationMaterialOut] = []

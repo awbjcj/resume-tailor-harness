@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { MemberSubscriptionForm } from "./MemberSubscriptionForm";
+import { refreshQuotaBalances, useQuotaConsole, useQuotaOperation } from "./use-quota-console";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -76,7 +77,6 @@ import {
 import { cn } from "@/lib/utils";
 
 type QuotaAccount = components["schemas"]["QuotaAccountOut"];
-type QuotaPreview = components["schemas"]["QuotaOperationPreviewOut"];
 type QuotaTier = components["schemas"]["QuotaTierOut"];
 type QuotaOperationCreate = components["schemas"]["QuotaOperationPreviewCreate"];
 
@@ -161,7 +161,7 @@ function usd(t: TFunction, micros: number | null | undefined): string {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
+    maximumFractionDigits: 6,
   }).format(micros / MICROS_PER_USD);
 }
 
@@ -174,16 +174,18 @@ function tokens(value: number): string {
 }
 
 function optionalMicros(value: string): number | null | undefined {
-  if (!value.trim()) return null;
-  const amount = Number(value);
-  if (!Number.isFinite(amount) || amount < 0) return undefined;
-  return Math.round(amount * MICROS_PER_USD);
+  const decimal = value.trim();
+  if (!decimal) return null;
+  // A quoted amount must be representable exactly in whole microdollars.
+  if (!/^(?:\d+(?:\.\d{0,6})?|\.\d{1,6})$/.test(decimal)) return undefined;
+  const [whole, fraction = ""] = decimal.split(".");
+  const micros = Number(whole) * MICROS_PER_USD + Number(fraction.padEnd(6, "0"));
+  return Number.isSafeInteger(micros) ? micros : undefined;
 }
 
 function positiveMicros(value: string): number | undefined {
-  const amount = Number(value);
-  if (!Number.isFinite(amount) || amount <= 0) return undefined;
-  return Math.round(amount * MICROS_PER_USD);
+  const micros = optionalMicros(value);
+  return micros != null && micros > 0 ? micros : undefined;
 }
 
 function localDateTimeToIso(value: string): string | null {
@@ -442,7 +444,8 @@ function AccountDrawer({
   const ledger = useQuery({
     queryKey: ["admin", "quota-ledger", account?.userId],
     enabled: account != null,
-    queryFn: () => unwrap(api.GET("/api/admin/quota-accounts/{user_id}/ledger", {
+    queryFn: ({ signal }) => unwrap(api.GET("/api/admin/quota-accounts/{user_id}/ledger", {
+      signal,
       params: { path: { user_id: account!.userId }, query: { page_size: 20 } },
     })),
   });
@@ -456,22 +459,16 @@ function AccountDrawer({
       } = { reason };
       if (tierId) body.tierId = tierId;
       if (clearOverride) body.allowanceOverrideMicros = null;
-      else if (override !== "") body.allowanceOverrideMicros = Math.round(Number(override) * MICROS_PER_USD);
+      else if (overrideMicros != null) body.allowanceOverrideMicros = overrideMicros;
       return unwrap(api.PATCH("/api/admin/quota-accounts/{user_id}", {
         params: { path: { user_id: account.userId } },
         body,
       }));
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["admin", "quota-accounts"] });
-      setTierId("");
-      setOverride("");
-      setClearOverride(false);
-      setReason("");
-      onOpenChange(false);
-    },
+    onSuccess: () => refreshQuotaBalances(queryClient),
   });
-  const overrideIsValid = override === "" || optionalMicros(override) !== undefined;
+  const overrideMicros = optionalMicros(override);
+  const overrideIsValid = clearOverride || overrideMicros !== undefined;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -580,11 +577,11 @@ function AccountDrawer({
                 size="sm"
                 disabled={
                   !reason.trim()
-                  || (!tierId && override === "" && !clearOverride)
+                  || (!tierId && overrideMicros == null && !clearOverride)
                   || !overrideIsValid
                   || patch.isPending
                 }
-                onClick={() => patch.mutate()}
+                onClick={() => patch.mutate(undefined, { onSuccess: () => onOpenChange(false) })}
               >
                 {patch.isPending ? "Saving…" : "Save member changes"}
               </Button>
@@ -593,7 +590,13 @@ function AccountDrawer({
             <section aria-labelledby="member-ledger" className="space-y-3 border-t pt-5">
               <h3 id="member-ledger" className="font-semibold">Recent ledger</h3>
               {ledger.isPending ? <Skeleton className="h-24 w-full" /> : null}
-              {!ledger.isPending && ledger.data?.data.length ? (
+              {ledger.isError ? (
+                <Alert variant="destructive">
+                  <AlertTitle>Audit log unavailable</AlertTitle>
+                  <AlertDescription>{ledger.error.message}</AlertDescription>
+                </Alert>
+              ) : null}
+              {ledger.isSuccess && ledger.data.data.length > 0 ? (
                 <ul className="space-y-2">
                   {ledger.data.data.map((entry) => (
                     <li key={entry.id} className="rounded-lg border p-3 text-xs">
@@ -608,7 +611,7 @@ function AccountDrawer({
                   ))}
                 </ul>
               ) : null}
-              {!ledger.isPending && !ledger.data?.data.length ? (
+              {ledger.isSuccess && ledger.data.data.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No quota ledger entries yet.</p>
               ) : null}
             </section>
@@ -633,52 +636,42 @@ function QuotaOperationCard({
   description: string;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const { preview: previewMutation, commit } = useQuotaOperation();
+  const preview = previewMutation.data;
   const [targetType, setTargetType] = useState<QuotaTargetType>(targetTypes[0]);
   const [targetValue, setTargetValue] = useState("");
   const [actionType, setActionType] = useState<QuotaActionType>("GRANT_CREDIT");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const [preview, setPreview] = useState<QuotaPreview | null>(null);
   const amountMicros = positiveMicros(amount);
   const requiresAmount = actionType !== "RESET_CURRENT_PERIOD";
   const targetIsSelected = targetType === "ALL_MEMBERS" || Boolean(targetValue);
 
-  const clearPreview = () => setPreview(null);
-  const previewMutation = useMutation({
-    mutationFn: () => {
-      if (!targetIsSelected) throw new Error("Select a target before previewing the operation");
-      if (requiresAmount && amountMicros == null) throw new Error("Enter a positive USD amount");
-      const body = {
-        targetType,
-        ...(targetType === "ALL_MEMBERS" ? {} : { targetValue }),
-        actionType,
-        amountMicros: requiresAmount ? amountMicros! : null,
-      };
-      return unwrap(api.POST("/api/admin/quota-operation-previews", { body }));
-    },
-    onSuccess: setPreview,
-  });
-  const commit = useMutation({
-    mutationFn: () => {
-      if (!preview) throw new Error("Preview required");
-      return unwrap(api.POST("/api/admin/quota-operations", {
-        body: {
-          previewId: preview.id,
-          reason,
-          idempotencyKey: crypto.randomUUID(),
-        },
-      }));
-    },
-    onSuccess: () => {
-      setPreview(null);
-      setReason("");
-      setAmount("");
-      setTargetValue("");
-      void queryClient.invalidateQueries({ queryKey: ["admin", "quota-accounts"] });
-      void queryClient.invalidateQueries({ queryKey: ["admin", "quota-operations"] });
-    },
-  });
+  function clearPreview() {
+    previewMutation.reset();
+    commit.reset();
+  }
+
+  function prepare() {
+    if (!targetIsSelected || (requiresAmount && amountMicros == null)) return;
+    commit.reset();
+    previewMutation.mutate({
+      targetType,
+      ...(targetType === "ALL_MEMBERS" ? {} : { targetValue }),
+      actionType,
+      amountMicros: requiresAmount ? amountMicros : null,
+    });
+  }
+
+  function confirm() {
+    commit.mutate(reason, {
+      onSuccess: () => {
+        setReason("");
+        setAmount("");
+        setTargetValue("");
+      },
+    });
+  }
 
   function changeTargetType(value: QuotaTargetType) {
     setTargetType(value);
@@ -698,7 +691,7 @@ function QuotaOperationCard({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex flex-wrap items-end gap-3">
+        <fieldset disabled={commit.isPending} className="flex min-w-0 flex-wrap items-end gap-3">
           {targetTypes.length > 1 ? (
             <Field label="Scope" htmlFor={`${title}-scope`} className="w-36">
               <Select value={targetType} onValueChange={(value) => changeTargetType(value as QuotaTargetType)}>
@@ -821,11 +814,17 @@ function QuotaOperationCard({
             size="sm"
             variant="outline"
             disabled={!targetIsSelected || (requiresAmount && amountMicros == null) || previewMutation.isPending}
-            onClick={() => previewMutation.mutate()}
+            onClick={prepare}
           >
             {previewMutation.isPending ? "Preparing…" : "Preview impact"}
           </Button>
-        </div>
+        </fieldset>
+
+        {!targetIsSelected ? (
+          <p className="text-xs text-muted-foreground">Select a target before previewing the operation</p>
+        ) : requiresAmount && amountMicros == null ? (
+          <p className="text-xs text-muted-foreground">Enter a positive USD amount</p>
+        ) : null}
 
         {preview ? (
           <div className="tone-panel flex flex-col gap-3 rounded-lg p-3 duration-150 ease-out-strong animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none sm:flex-row sm:items-center"
@@ -843,7 +842,7 @@ function QuotaOperationCard({
               size="sm"
               variant={actionType === "DEBIT_CREDIT" || actionType === "RESET_CURRENT_PERIOD" ? "destructive" : "default"}
               disabled={!reason.trim() || commit.isPending}
-              onClick={() => commit.mutate()}
+              onClick={confirm}
             >
               {commit.isPending ? "Applying…" : "Confirm operation"}
             </Button>
@@ -1156,8 +1155,7 @@ function TierPanel({ tiers, accounts }: { tiers: QuotaTier[]; accounts: QuotaAcc
   }
 
   function refreshTiers() {
-    void queryClient.invalidateQueries({ queryKey: ["admin", "quota-tiers"] });
-    void queryClient.invalidateQueries({ queryKey: ["admin", "quota-accounts"] });
+    refreshQuotaBalances(queryClient);
   }
 
   const create = useMutation({
@@ -1539,14 +1537,11 @@ export function AdminQuotasPage() {
   const { t } = useTranslation();
   const me = useMe();
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<QuotaAccount | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [balanceFilter, setBalanceFilter] = useState(ALL_BALANCES);
-  const summary = useQuery({ queryKey: ["admin", "quota-summary"], queryFn: () => unwrap(api.GET("/api/admin/quota-summary")) });
-  const tiers = useQuery({ queryKey: ["admin", "quota-tiers"], queryFn: () => unwrap(api.GET("/api/admin/quota-tiers", { params: { query: { page_size: 100 } } })) });
-  const accounts = useQuery({ queryKey: ["admin", "quota-accounts"], queryFn: () => unwrap(api.GET("/api/admin/quota-accounts", { params: { query: { page_size: 100 } } })) });
-  const rates = useQuery({ queryKey: ["admin", "llm-rates"], queryFn: () => unwrap(api.GET("/api/admin/llm-rates", { params: { query: { page_size: 100 } } })) });
-  const operations = useQuery({ queryKey: ["admin", "quota-operations"], queryFn: () => unwrap(api.GET("/api/admin/quota-operations", { params: { query: { page_size: 100 } } })) });
-  const filtered = useMemo(() => (accounts.data?.data ?? []).filter((account) => {
+  const { summary, tiers, accounts, rates, operations } = useQuotaConsole(me.data?.role === "admin");
+  const selected = accounts.data?.find((account) => account.userId === selectedUserId) ?? null;
+  const filtered = useMemo(() => (accounts.data ?? []).filter((account) => {
     if (!account.username.toLowerCase().includes(search.toLowerCase())) return false;
     if (balanceFilter === "POSITIVE") return account.remainingMicros != null && account.remainingMicros > 0;
     if (balanceFilter === "ZERO") return account.remainingMicros === 0;
@@ -1650,8 +1645,8 @@ export function AdminQuotasPage() {
           </div>
 
           <QuotaOperationCard
-            accounts={accounts.data.data}
-            tiers={tiers.data.data}
+            accounts={accounts.data}
+            tiers={tiers.data}
             targetTypes={["USER", "ALL_MEMBERS"]}
             title="Member balance operation"
             description="Use this for one member or all members. Manage member plans and overrides in the member drawer below."
@@ -1684,7 +1679,7 @@ export function AdminQuotasPage() {
                       <TableCell className="font-mono">{usd(t, account.sharedCostMicros)} / {usd(t, account.byokCostMicros)}</TableCell>
                       <TableCell className="font-mono">{tokens(account.totalTokens)}</TableCell>
                       <TableCell className="font-mono">{formatUserDate(account.periodEnd)}</TableCell>
-                      <TableCell><Button size="sm" variant="ghost" onClick={() => setSelected(account)}>Manage</Button></TableCell>
+                      <TableCell><Button size="sm" variant="ghost" onClick={() => setSelectedUserId(account.userId)}>Manage</Button></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -1699,14 +1694,15 @@ export function AdminQuotasPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="tiers"><TierPanel tiers={tiers.data.data} accounts={accounts.data.data} /></TabsContent>
+        <TabsContent value="tiers"><TierPanel tiers={tiers.data} accounts={accounts.data} /></TabsContent>
 
         <TabsContent value="rates" className="space-y-5 pt-4">
-          <RateCreator rates={rates.data?.data ?? []} />
+          {rates.isPending ? <Skeleton className="h-48 w-full" /> : null}
+          {rates.isSuccess ? <RateCreator rates={rates.data} /> : null}
           {rates.isError ? (
             <Alert variant="destructive"><AlertTitle>Rate cards unavailable</AlertTitle><AlertDescription>{rates.error.message}</AlertDescription></Alert>
           ) : null}
-          {!rates.isError ? (
+          {rates.isSuccess ? (
             <Card>
               <CardHeader>
                 <CardTitle><h2 className="text-base">Effective rate cards</h2></CardTitle>
@@ -1722,9 +1718,9 @@ export function AdminQuotasPage() {
                     </span>
                   ))}
                 </div>
-                {(rates.data?.data ?? []).length > 0 ? (
+                {rates.data.length > 0 ? (
                   <div className="max-h-[44rem] overflow-auto">
-                    <RateVersionsTable rates={rates.data?.data ?? []} />
+                    <RateVersionsTable rates={rates.data} />
                   </div>
                 ) : <div className="py-10 text-center text-sm text-muted-foreground">No rate cards found.</div>}
               </CardContent>
@@ -1733,10 +1729,11 @@ export function AdminQuotasPage() {
         </TabsContent>
 
         <TabsContent value="audit" className="space-y-5 pt-4">
+          {operations.isPending ? <Skeleton className="h-48 w-full" /> : null}
           {operations.isError ? (
             <Alert variant="destructive"><AlertTitle>Audit log unavailable</AlertTitle><AlertDescription>{operations.error.message}</AlertDescription></Alert>
           ) : null}
-          {!operations.isError ? (
+          {operations.isSuccess ? (
             <>
               <dl className="grid gap-4 sm:grid-cols-3">
                 <Metric label="Recorded operations" value={String(auditRows.length)} detail="Most recent results" />
@@ -1755,7 +1752,7 @@ export function AdminQuotasPage() {
                       {auditRows.map((operation) => (
                         <TableRow key={operation.id}>
                           <TableCell><Badge variant="outline">{quotaActionLabel(t, operation.actionType)}</Badge></TableCell>
-                          <TableCell>{operationTargetLabel(t, operation, accounts.data.data, tiers.data.data)}</TableCell>
+                          <TableCell>{operationTargetLabel(t, operation, accounts.data, tiers.data)}</TableCell>
                           <TableCell className="font-mono">{optionalUsd(t, operation.amountMicros)}</TableCell>
                           <TableCell>{operation.affectedCount}</TableCell>
                           <TableCell className="max-w-xs">{operation.reason}</TableCell>
@@ -1774,10 +1771,11 @@ export function AdminQuotasPage() {
       </Tabs>
 
       <AccountDrawer
+        key={selected?.userId}
         account={selected}
-        tiers={tiers.data.data}
+        tiers={tiers.data}
         open={selected != null}
-        onOpenChange={(open) => { if (!open) setSelected(null); }}
+        onOpenChange={(open) => { if (!open) setSelectedUserId(null); }}
       />
     </div>
   );

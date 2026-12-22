@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { PROVIDER_QUERIES, refreshSettingsQueries } from "@/features/settings/query-invalidation";
+import { PROVIDER_QUERIES } from "@/features/settings/query-invalidation";
+import { refreshQueries } from "@/lib/refresh-queries";
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 
@@ -22,7 +23,7 @@ export function useSaveAdminRouting() {
     onSuccess: async (data) => {
       await queryClient.cancelQueries({ queryKey: adminRoutingKey });
       queryClient.setQueryData(adminRoutingKey, data);
-      void refreshSettingsQueries(queryClient, ...PROVIDER_QUERIES);
+      void refreshQueries(queryClient, ...PROVIDER_QUERIES);
     },
   });
 }

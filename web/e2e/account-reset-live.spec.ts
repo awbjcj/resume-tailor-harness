@@ -48,7 +48,10 @@ test("confirms and completes a profile reset through the live API", async ({
 
   await page.goto("/account");
   await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
-  await page.getByRole("button", { name: /profile sources/i }).click();
+  const profile = page.getByRole("group", { name: "Reset scope" })
+    .getByRole("button", { name: /^profile:/i });
+  await profile.click();
+  await expect(profile).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Reset data" }).click();
 
   const dialog = page.getByRole("alertdialog", { name: /reset profile/i });

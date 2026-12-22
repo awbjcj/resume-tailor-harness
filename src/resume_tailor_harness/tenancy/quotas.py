@@ -16,13 +16,13 @@ from resume_tailor_harness.mail.account_notifications import (
     money,
 )
 from resume_tailor_harness.tenancy.system_db import (
+    MemberSubscription,
     QuotaAccount,
     QuotaLedgerEntry,
     QuotaOperation,
     QuotaOperationPreview,
     QuotaPeriod,
     QuotaTier,
-    MemberSubscription,
     UsageEvent,
     User,
 )
@@ -548,40 +548,85 @@ def change_tier(
     actor_user_id: str | None = None,
     reason: str | None = None,
 ) -> QuotaSnapshot:
+    return update_member_quota(
+        engine,
+        user_id,
+        tier_id=tier_id,
+        now=now,
+        actor_user_id=actor_user_id,
+        reason=reason,
+    )
+
+
+class _Unset:
+    """An omitted override is preserved. Explicit None restores the tier allowance."""
+
+
+def update_member_quota(
+    engine: Engine,
+    user_id: str,
+    *,
+    tier_id: str | None = None,
+    allowance_override_micros: int | None | _Unset = _Unset(),
+    now: datetime | None = None,
+    actor_user_id: str | None = None,
+    reason: str | None = None,
+) -> QuotaSnapshot:
+    """Apply one member edit, including its grants, audit rows and notices, atomically."""
     moment = now or datetime.now(UTC)
-    with Session(engine) as session:
+    with Session(engine, expire_on_commit=False) as session:
         session.execute(text("BEGIN IMMEDIATE"))
-        account, period, _old_tier = _ensure_in_session(session, user_id, moment)
-        tier = session.get(QuotaTier, tier_id)
-        if tier is None or tier.archived_at is not None:
-            raise ValueError("quota tier is unavailable")
-        period.closed_at = moment
-        previous_tier_id = account.tier_id
-        subscription = _subscription(session, user_id)
-        if subscription is not None and subscription.status == "ACTIVE":
-            subscription.status = "REVOKED"
-        account.tier_id = tier.id
-        account.anchor_at = moment
-        new_period = _new_period(session, account, tier, moment)
-        add_quota_entry(
-            session,
-            QuotaLedgerEntry(
-                user_id=user_id,
-                period_id=new_period.id,
-                kind="TIER_CHANGE",
-                amount_micros=0,
-                actor_user_id=actor_user_id,
-                reason=reason,
-                snapshot_json=json.dumps(
-                    {
-                        "before": {"tierId": previous_tier_id},
-                        "after": {"tierId": tier.id},
-                    }
+        user = session.get(User, user_id)
+        if user is None or user.role == "admin":
+            raise LookupError("No such member")
+        account, period, tier = _ensure_in_session(session, user_id, moment)
+        previous_override = account.quota_override_micros
+        if not isinstance(allowance_override_micros, _Unset):
+            # The new period's grant and tier change email must already reflect
+            # the override on a combined edit.
+            account.quota_override_micros = allowance_override_micros
+
+        def record(kind: str, field: str, before: object, after: object) -> None:
+            add_quota_entry(
+                session,
+                QuotaLedgerEntry(
+                    user_id=user_id,
+                    period_id=period.id,
+                    kind=kind,
+                    amount_micros=0,
+                    actor_user_id=actor_user_id,
+                    reason=reason,
+                    snapshot_json=json.dumps(
+                        {"before": {field: before}, "after": {field: after}}
+                    ),
                 ),
-            ),
-        )
+            )
+
+        if tier_id is not None:
+            target = session.get(QuotaTier, tier_id)
+            if target is None or target.archived_at is not None:
+                raise ValueError("quota tier is unavailable")
+            period.closed_at = moment
+            previous_tier_id = account.tier_id
+            subscription = _subscription(session, user_id)
+            if subscription is not None and subscription.status == "ACTIVE":
+                subscription.status = "REVOKED"
+            tier = target
+            account.tier_id = tier.id
+            account.anchor_at = moment
+            period = _new_period(session, account, tier, moment)
+            record("TIER_CHANGE", "tierId", previous_tier_id, tier.id)
+        if not isinstance(allowance_override_micros, _Unset):
+            period.allowance_micros = _allowance(account, tier)
+            record(
+                "OVERRIDE_CHANGE",
+                "overrideMicros",
+                previous_override,
+                allowance_override_micros,
+            )
+        snapshot = _snapshot(account, period, tier)
         session.commit()
-        return _snapshot(account, new_period, tier)
+        return snapshot
 
 
 def global_monthly_cost(engine: Engine, *, now: datetime | None = None) -> int:
@@ -613,9 +658,9 @@ def create_operation_preview(
         raise ValueError("invalid quota target")
     if action_type not in {"RESET_CURRENT_PERIOD", "GRANT_CREDIT", "DEBIT_CREDIT"}:
         raise ValueError("invalid quota operation")
-    if action_type != "RESET_CURRENT_PERIOD" and (
-        amount_micros is None or amount_micros <= 0
-    ):
+    if action_type == "RESET_CURRENT_PERIOD":
+        amount_micros = None
+    elif amount_micros is None or amount_micros <= 0:
         raise ValueError("credit operations require a positive amount")
 
     # A tier is an account attribute, so initialize member accounts before
@@ -677,6 +722,7 @@ def execute_operation(
             if (
                 existing.preview_id != preview_id
                 or existing.actor_user_id != actor_user_id
+                or existing.reason != reason.strip()
             ):
                 raise IdempotencyConflictError(
                     "idempotency key was already used for another quota operation"
@@ -691,6 +737,15 @@ def execute_operation(
         ):
             raise StaleQuotaPreviewError("quota operation preview is stale")
         user_ids: list[str] = json.loads(preview.target_user_ids)
+        # Keep the frozen target set. Never grant to a former member or
+        # silently shrink or expand the set that was reviewed.
+        member_count = session.scalar(
+            select(func.count())
+            .select_from(User)
+            .where(User.id.in_(user_ids), User.role != "admin")
+        )
+        if member_count != len(user_ids):
+            raise StaleQuotaPreviewError("quota operation membership changed")
         operation = QuotaOperation(
             id=uuid.uuid4().hex,
             idempotency_key=idempotency_key,

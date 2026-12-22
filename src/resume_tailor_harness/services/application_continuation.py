@@ -6,15 +6,15 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import or_, select as sql_select
+from sqlalchemy import or_
+from sqlalchemy import select as sql_select
 from sqlalchemy.orm import Session as SQLAlchemySession
 from sqlalchemy.sql.elements import ColumnElement
 from sqlmodel import Session, col, select
 
-from resume_tailor_harness.services.application_materials import (
-    resume_application_eligible,
-)
+from resume_tailor_harness.models.review import stored_fact_lock_passed
 from resume_tailor_harness.tenancy.storage import resolve_artifact_pdf
+from resume_tailor_harness.tracking.repository import select_surfaced
 from resume_tailor_harness.tracking.tables import (
     Application,
     ApplicationEvent,
@@ -50,10 +50,11 @@ def _resume_next_step(
     if selected_id:
         version = next((row for row in versions if row.id == selected_id), None)
     else:
-        version = max(
+        version, _, _ = select_surfaced(
             versions,
-            key=lambda row: (row.eligible, row.score, row.round, row.id),
-            default=None,
+            is_clean=lambda row: row.eligible,
+            score_key=lambda row: (row.score, row.round, row.id),
+            latest_key=lambda row: (row.round, row.id),
         )
     if version is None:
         return ("review" if selected_id else "tailor"), None
@@ -86,7 +87,7 @@ def application_progress_clause() -> ColumnElement[bool]:
 def _resume_candidates(
     session: SQLAlchemySession,
     unresolved_ids: list[int],
-    selected: dict[int, int],
+    selected: dict[int, int | None],
 ) -> dict[int, list[_ResumeCandidate]]:
     """Read only the resume rows needed by unresolved continuation work."""
     # A zero pointer follows the same ranking path as a missing selection.
@@ -129,7 +130,7 @@ def _resume_candidates(
         versions.setdefault(job_id, []).append(
             _ResumeCandidate(
                 id=version_id,
-                eligible=resume_application_eligible(passed, critiques, gates),
+                eligible=stored_fact_lock_passed(passed, critiques, gates),
                 pdf_path=path,
                 score=score if score is not None else -1,
                 round=round_number,
@@ -184,15 +185,15 @@ def application_next_steps(
 
     unresolved_ids = [job_id for job_id, kind in classified if kind is None]
 
-    selected: dict[int, int] = {}
+    selected: dict[int, int | None] = {}
     if unresolved_ids:
         for job_id, version_id in session.exec(
             select(Application.job_id, Application.resume_version_id)
             .where(col(Application.job_id).in_(unresolved_ids))
             .order_by(col(Application.id))
         ).all():
-            if version_id is not None:
-                selected.setdefault(job_id, version_id)
+            # A missing selection on the first row is itself authoritative.
+            selected.setdefault(job_id, version_id)
 
     versions = _resume_candidates(session, unresolved_ids, selected)
     result: dict[int, ApplicationNextStep] = {}

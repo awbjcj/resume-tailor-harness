@@ -117,14 +117,7 @@ def _execute_database(session: Session, change: WorkspaceChange, actor: str) -> 
             raise ValueError("Job has progress and cannot be deleted")
         return {"job_id": job_id, "deleted": True}
     if op == "application.update":
-        application = board.upsert_application(session, job_id, **v)
-        # The legacy board helper treats None as omission. The reviewed command
-        # distinguishes an omitted field from an explicitly approved clear.
-        if "notes" in v:
-            application.notes = v["notes"]
-            session.add(application)
-            session.flush()
-        return record(application)
+        return record(board.upsert_application(session, job_id, **v))
     if op.startswith("event."):
         if op == "event.create":
             return record(

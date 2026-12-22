@@ -255,7 +255,25 @@ def get_application(session: Session, application_id: int) -> Application | None
 
 
 def application_for_job(session: Session, job_id: int) -> Application | None:
-    return session.exec(select(Application).where(Application.job_id == job_id)).first()
+    """Read the lowest-id row, matching the batched projection for legacy duplicates."""
+    return session.exec(
+        select(Application)
+        .where(Application.job_id == job_id)
+        .order_by(col(Application.id))
+        .limit(1)
+        .execution_options(populate_existing=True)
+    ).first()
+
+
+class ApplicationJobNotFound(LookupError):
+    """An application cannot be edited after its job has disappeared."""
+
+
+def application_for_edit(session: Session, job_id: int) -> Application:
+    """Get or initialize the editable row while the caller holds the workspace writer."""
+    if session.exec(select(Job.id).where(Job.id == job_id)).first() is None:
+        raise ApplicationJobNotFound(f"Job #{job_id} not found")
+    return application_for_job(session, job_id) or Application(job_id=job_id)
 
 
 def applications_by_status(session: Session, status: str) -> list[Application]:

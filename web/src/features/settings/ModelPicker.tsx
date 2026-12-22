@@ -55,7 +55,10 @@ export function ModelPicker({
   const { t } = useTranslation();
   const tierCatalog = useMemo(() => (catalog ?? []).map((provider) => ({
     ...provider,
-    models: tier ? provider.models.filter((model) => model.tiers.includes(tier)) : provider.models,
+    models: provider.models
+      .filter((model) => !tier || model.tiers.includes(tier))
+      // Older catalogs only reported provider-wide access.
+      .map((model) => ({ ...model, available: model.available ?? provider.hasKey })),
   })).filter((provider) => provider.models.length > 0), [catalog, tier]);
   const allModels = useMemo(() => tierCatalog.flatMap((p) => p.models), [tierCatalog]);
   const knownIds = useMemo(() => new Set(allModels.map((m) => m.id)), [allModels]);
@@ -91,7 +94,7 @@ export function ModelPicker({
             detail: (
               <span className="flex flex-wrap items-center gap-1.5">
                 {provider.provider === "deepseek" ? <DeepSeekPricingBadge /> : null}
-                {!provider.hasKey ? (
+                {!provider.models.some((model) => model.available) ? (
                   <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
                     {t("model.noKey")}
                   </Badge>
@@ -101,9 +104,9 @@ export function ModelPicker({
             items: provider.models.map((model) => ({
               value: model.id,
               label: model.label,
-              disabled: !provider.hasKey,
+              disabled: !model.available,
               detail: <CapabilityBadges model={model} />,
-              title: !provider.hasKey ? t("model.addProviderKey", { provider: provider.label }) : undefined,
+              title: !model.available ? t("model.addProviderKey", { provider: provider.label }) : undefined,
             })),
           })),
           { id: CUSTOM_VALUE, items: [{ value: CUSTOM_VALUE, label: t("model.customModelId") }] },

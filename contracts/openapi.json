@@ -3214,7 +3214,21 @@
         "title": "ApplicationQuestionUpdate",
         "type": "object"
       },
+      "ApplicationStatus": {
+        "description": "The employer-side funnel status for a submitted application.",
+        "enum": [
+          "ready",
+          "submitted",
+          "interview",
+          "offer",
+          "rejected",
+          "closed"
+        ],
+        "title": "ApplicationStatus",
+        "type": "string"
+      },
       "ApplicationUpsert": {
+        "description": "Omitted fields keep their existing values. New applications start ready.",
         "properties": {
           "notes": {
             "anyOf": [
@@ -3228,13 +3242,9 @@
             "title": "Notes"
           },
           "status": {
-            "title": "Status",
-            "type": "string"
+            "$ref": "#/components/schemas/ApplicationStatus"
           }
         },
-        "required": [
-          "status"
-        ],
         "title": "ApplicationUpsert",
         "type": "object"
       },
@@ -12631,6 +12641,10 @@
       },
       "ModelOption": {
         "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -12670,6 +12684,7 @@
         "required": [
           "id",
           "label",
+          "available",
           "supportsReasoning",
           "supportsNativeSearch",
           "reasoningEfforts",

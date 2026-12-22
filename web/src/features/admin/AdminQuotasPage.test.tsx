@@ -15,6 +15,11 @@ const page = (data: unknown[]) => ({
   pagination: { page: 1, pageSize: 100, totalItems: data.length, totalPages: 1 },
 });
 
+const paginatedPage = (data: unknown[], pageNumber: number, totalItems: number, totalPages: number) => ({
+  data,
+  pagination: { page: pageNumber, pageSize: 100, totalItems, totalPages },
+});
+
 const previewBodies: Array<Record<string, unknown>> = [];
 const tierBodies: Array<Record<string, unknown>> = [];
 const tierPatches: Array<{ tierId: string; body: Record<string, unknown> }> = [];
@@ -70,6 +75,38 @@ const RATE_CARDS = [
   },
 ];
 
+const ALICE_ACCOUNT = {
+  userId: "alice0000000",
+  username: "alice",
+  disabled: false,
+  tierId: "FREE",
+  allowanceMicros: 1000000,
+  overrideMicros: null,
+  spentMicros: 250000,
+  recurringRemainingMicros: 750000,
+  creditBalanceMicros: 50000,
+  remainingMicros: 800000,
+  overageMicros: 0,
+  periodStart: "2026-07-30T00:00:00Z",
+  periodEnd: "2026-08-06T00:00:00Z",
+  status: "ACTIVE",
+  sharedCostMicros: 250000,
+  byokCostMicros: 40000,
+  totalTokens: 12345,
+};
+
+const BOB_ACCOUNT = {
+  ...ALICE_ACCOUNT,
+  userId: "bob0000000",
+  username: "bob",
+  tierId: "TEAM",
+};
+
+const BOB_FREE_ACCOUNT = {
+  ...BOB_ACCOUNT,
+  tierId: "FREE",
+};
+
 function handlers() {
   return [
     http.get("/api/auth/me", () => HttpResponse.json({ username: "owner", role: "admin", authRequired: true, needsEmail: false, emailVerified: true, googleLinked: false })),
@@ -78,7 +115,7 @@ function handlers() {
       { id: "FREE", name: "Free", cycleUnit: "WEEK", cycleCount: 1, allowanceMicros: 1000000, isDefault: true, archivedAt: null, memberCount: 1, spendMicros: 250000 },
       { id: "TEAM", name: "Team", cycleUnit: "MONTH", cycleCount: 1, allowanceMicros: 5000000, isDefault: false, archivedAt: null, memberCount: 0, spendMicros: 0 },
     ]))),
-    http.get("/api/admin/quota-accounts", () => HttpResponse.json(page([{ userId: "alice0000000", username: "alice", disabled: false, tierId: "FREE", allowanceMicros: 1000000, overrideMicros: null, spentMicros: 250000, recurringRemainingMicros: 750000, creditBalanceMicros: 50000, remainingMicros: 800000, overageMicros: 0, periodStart: "2026-07-30T00:00:00Z", periodEnd: "2026-08-06T00:00:00Z", status: "ACTIVE", sharedCostMicros: 250000, byokCostMicros: 40000, totalTokens: 12345 }]))),
+    http.get("/api/admin/quota-accounts", () => HttpResponse.json(page([ALICE_ACCOUNT]))),
     http.get("/api/admin/quota-accounts/:userId/ledger", () => HttpResponse.json(page([]))),
     http.get("/api/admin/llm-rates", () => HttpResponse.json(page(RATE_CARDS))),
     http.get("/api/admin/quota-operations", () => HttpResponse.json(page([]))),
@@ -132,16 +169,26 @@ function handlers() {
 
 function renderPage(...overrides: Parameters<typeof server.use>) {
   server.use(...overrides, ...handlers());
-  return render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(
+    <QueryClientProvider client={client}>
       <MemoryRouter><AdminQuotasPage /></MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...view, client };
 }
 
 async function choose(user: ReturnType<typeof userEvent.setup>, triggerName: string, optionName: string | RegExp) {
   await user.click(screen.getByRole("combobox", { name: triggerName }));
   await user.click(await screen.findByRole("option", { name: optionName }));
+}
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
 }
 
 beforeEach(() => {
@@ -188,6 +235,178 @@ describe("AdminQuotasPage", () => {
       actionType: "GRANT_CREDIT",
       amountMicros: 1000000,
     });
+  });
+
+  it("rejects an unrepresentable credit and retries the same preview only once", async () => {
+    const user = userEvent.setup();
+    const attempts: unknown[] = [];
+    renderPage(
+      http.post("/api/admin/quota-operations", async ({ request }) => {
+        attempts.push(await request.json());
+        if (attempts.length === 1) return HttpResponse.error();
+        return HttpResponse.json({ id: "operation" }, { status: 201 });
+      }),
+    );
+    await screen.findByRole("heading", { name: "Cost quotas" });
+    await choose(user, "Target member", /alice · FREE/);
+    const amount = screen.getByLabelText("Amount (USD)");
+    for (const invalid of ["0.0000001", "0.0000009", "0x100", "1e8"]) {
+      await user.type(amount, invalid);
+      expect(screen.getByRole("button", { name: "Preview impact" })).toBeDisabled();
+      expect(amount).toHaveAttribute("aria-invalid", "true");
+      await user.clear(amount);
+    }
+    await user.type(amount, "1.25");
+    await user.type(screen.getByLabelText("Reason for this operation"), "Recovery");
+    await user.click(screen.getByRole("button", { name: "Preview impact" }));
+    await user.click(await screen.findByRole("button", { name: "Confirm operation" }));
+    await screen.findByText("Quota operation failed");
+    await user.click(screen.getByRole("button", { name: "Confirm operation" }));
+    await waitFor(() => expect(attempts).toHaveLength(2));
+    expect(attempts[1]).toEqual(attempts[0]);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Confirm operation" })).toBeNull());
+  });
+
+  it.each(["amount", "member"])("does not authorize a stale preview after the %s changes", async (field) => {
+    const user = userEvent.setup();
+    const gate = deferred();
+    let requestBody: Record<string, unknown> | undefined;
+    const { client } = renderPage(
+      http.get("/api/admin/quota-accounts", () => HttpResponse.json(page([ALICE_ACCOUNT, BOB_ACCOUNT]))),
+      http.post("/api/admin/quota-operation-previews", async ({ request }) => {
+        requestBody = await request.json() as Record<string, unknown>;
+        await gate.promise;
+        return HttpResponse.json({
+          id: "stale-preview",
+          targetType: requestBody.targetType,
+          targetValue: requestBody.targetValue,
+          actionType: requestBody.actionType,
+          amountMicros: requestBody.amountMicros,
+          affectedCount: 1,
+          totalEffectMicros: requestBody.amountMicros,
+          expiresAt: "2026-07-30T12:15:00Z",
+        }, { status: 201 });
+      }),
+    );
+
+    await screen.findByRole("heading", { name: "Cost quotas" });
+    await choose(user, "Target member", /alice · FREE/);
+    const amount = screen.getByLabelText("Amount (USD)");
+    await user.type(amount, "1.00");
+    await user.click(screen.getByRole("button", { name: "Preview impact" }));
+    await waitFor(() => expect(requestBody).toEqual({
+      targetType: "USER",
+      targetValue: "alice0000000",
+      actionType: "GRANT_CREDIT",
+      amountMicros: 1000000,
+    }));
+
+    if (field === "amount") {
+      await user.clear(amount);
+      await user.type(amount, "2.00");
+    } else {
+      await choose(user, "Target member", /bob · TEAM/);
+    }
+    gate.resolve();
+
+    await waitFor(() => {
+      expect(client.isMutating()).toBe(0);
+      expect(screen.getByRole("button", { name: "Preview impact" })).toBeEnabled();
+      expect(screen.queryByRole("button", { name: "Confirm operation" })).not.toBeInTheDocument();
+    });
+  });
+
+  it("keeps the current drawer open if a previous member's subscription finishes saving", async () => {
+    const user = userEvent.setup();
+    const gate = deferred();
+    const { client } = renderPage(
+      http.get("/api/admin/quota-accounts", () => HttpResponse.json(page([ALICE_ACCOUNT, BOB_ACCOUNT]))),
+      http.post("/api/admin/quota-accounts/:userId/subscription", async () => {
+        await gate.promise;
+        return HttpResponse.json({ status: "ACTIVE" });
+      }),
+    );
+    await screen.findByRole("heading", { name: "Cost quotas" });
+    await user.click(within(screen.getByRole("row", { name: /alice/ })).getByRole("button", { name: "Manage" }));
+    await user.selectOptions(await screen.findByLabelText("Subscription plan"), "TEAM");
+    await user.type(screen.getByLabelText("Subscription change reason"), "Activate");
+    await user.click(screen.getByRole("button", { name: "Apply subscription change" }));
+    await waitFor(() => expect(client.isMutating()).toBe(1));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(within(screen.getByRole("row", { name: /bob/ })).getByRole("button", { name: "Manage" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("bob");
+    gate.resolve();
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+    expect(screen.getByRole("dialog")).toHaveTextContent("bob");
+  });
+
+  it("distinguishes a failed ledger read from an empty ledger", async () => {
+    const user = userEvent.setup();
+    const { client } = renderPage(
+      http.get("/api/admin/quota-accounts/:userId/ledger", () => HttpResponse.error()),
+    );
+    await user.click(await screen.findByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(await screen.findByText("Audit log unavailable")).toBeVisible();
+    expect(screen.queryByText("No quota ledger entries yet.")).toBeNull();
+  });
+
+  it("resets unsaved member drafts when the drawer is closed and another member is managed", async () => {
+    const user = userEvent.setup();
+    renderPage(
+      http.get("/api/admin/quota-accounts", () => HttpResponse.json(page([ALICE_ACCOUNT, BOB_FREE_ACCOUNT]))),
+    );
+
+    await screen.findByRole("heading", { name: "Cost quotas" });
+    await user.click(within(screen.getByRole("row", { name: /alice/ })).getByRole("button", { name: "Manage" }));
+    await screen.findByRole("dialog");
+    await choose(user, "Assign member tier", /Team · TEAM/);
+    await user.type(screen.getByLabelText("Allowance override (USD)"), "25.00");
+    await user.type(screen.getByLabelText("Reason for this member change"), "alice draft");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    await user.click(within(screen.getByRole("row", { name: /bob/ })).getByRole("button", { name: "Manage" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("bob");
+    expect(screen.getByRole("combobox", { name: "Assign member tier" })).toHaveTextContent("Keep FREE");
+    expect(screen.getByRole("combobox", { name: "Assign member tier" })).not.toHaveTextContent("Team");
+    expect(screen.getByLabelText("Allowance override (USD)")).toHaveValue("");
+    expect(screen.getByLabelText("Reason for this member change")).toHaveValue("");
+    expect(screen.getByRole("switch", { name: "Return to tier allowance" })).not.toBeChecked();
+  });
+
+  it("makes members and rate cards from later API pages reachable in the console", async () => {
+    const user = userEvent.setup();
+    const laterRate = {
+      ...RATE_CARDS[0],
+      id: "anthropic-sonnet",
+      provider: "anthropic",
+      model: "claude-4-sonnet",
+      effectiveFrom: "2026-09-01T00:00:00Z",
+      sourceUrl: "https://docs.anthropic.com/en/docs/about-claude/models",
+    };
+    renderPage(
+      http.get("/api/admin/quota-accounts", ({ request }) => {
+        const requestedPage = Number(new URL(request.url).searchParams.get("page") ?? "1");
+        return HttpResponse.json(requestedPage === 2
+          ? paginatedPage([BOB_ACCOUNT], 2, 2, 2)
+          : paginatedPage([ALICE_ACCOUNT], 1, 2, 2));
+      }),
+      http.get("/api/admin/llm-rates", ({ request }) => {
+        const requestedPage = Number(new URL(request.url).searchParams.get("page") ?? "1");
+        return HttpResponse.json(requestedPage === 2
+          ? paginatedPage([laterRate], 2, 2, 2)
+          : paginatedPage([RATE_CARDS[0]], 1, 2, 2));
+      }),
+    );
+
+    await screen.findByRole("heading", { name: "Cost quotas" });
+    expect(await screen.findByRole("cell", { name: "bob" })).toBeInTheDocument();
+    await choose(user, "Target member", /bob · TEAM/);
+    expect(screen.getByRole("combobox", { name: "Target member" })).toHaveTextContent("bob");
+
+    await user.click(screen.getByRole("tab", { name: "Rate cards" }));
+    expect(await screen.findByText("claude-4-sonnet")).toBeInTheDocument();
   });
 
   it("creates a tier from the roster with an admin-supplied short ID", async () => {

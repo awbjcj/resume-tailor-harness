@@ -18,10 +18,13 @@ from typing import Any
 
 from resume_tailor_harness.models.profile import ProfileFacts
 from resume_tailor_harness.models.resume import ResumeContent
-from resume_tailor_harness.models.review import ReviewCritique, ReviewIssue, Severity
+from resume_tailor_harness.models.review import (
+    NUMERIC_EVIDENCE_REVIEWER,
+    ReviewCritique,
+    ReviewIssue,
+    Severity,
+)
 from resume_tailor_harness.tailor.provenance import index_facts
-
-NUMERIC_EVIDENCE_REVIEWER = "numeric-evidence"
 
 # A whole whitespace token that is a bare quantity, optionally carrying one
 # common unit. Anything welded to letters fails this and is ignored.
