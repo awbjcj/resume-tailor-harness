@@ -19,7 +19,7 @@ from resume_tailor_harness.services.application_events import (
     list_events,
     update_event,
 )
-from resume_tailor_harness.tracking.repository import get_job
+from resume_tailor_harness.tracking.repository import ApplicationJobNotFound, get_job
 
 router = APIRouter()
 
@@ -43,9 +43,10 @@ def post_event(
     body: ApplicationEventCreate,
     session: Session = Depends(get_session),
 ):
-    _require_job(session, job_id)
     try:
         return create_event(session, job_id, body.model_dump(exclude_none=True))
+    except ApplicationJobNotFound as error:
+        raise ApiException(404, "NOT_FOUND", str(error)) from error
     except EventValidationError as error:
         raise ApiException(422, "VALIDATION_ERROR", error.message) from error
 

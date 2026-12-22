@@ -20,6 +20,7 @@ function silenceWav() {
 }
 
 test("records in Chromium, reviews a transcript, and plays interviewer audio", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 375, height: 812 });
   await mockEmptyRuns(page);
   await page.route("**/api/notifications", (route) => route.fulfill({ json: [] }));
@@ -83,8 +84,9 @@ test("records in Chromium, reviews a transcript, and plays interviewer audio", a
   await expect.poll(() => page.locator("audio").evaluate((audio) => (audio as HTMLAudioElement).currentTime)).toBeGreaterThan(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await page.screenshot({ path: "test-results/interview-voice-mobile.png", fullPage: true });
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 812, height: 375 });
+  // Begin in light mode so the explicit toggle is the only theme change.
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
   await page.getByRole("button", { name: "Toggle theme" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(page.getByRole("button", { name: /record answer/i })).toBeVisible();

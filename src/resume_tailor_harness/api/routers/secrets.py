@@ -86,6 +86,7 @@ def get_model_catalog(request: Request):
             ModelOption(
                 id=entry.id,
                 label=entry.label,
+                available=setup_model_available(entry.id, settings),
                 supports_reasoning=provider_capabilities(entry.id).supports_reasoning,
                 supports_native_search=supports_native_search(entry.id),
                 reasoning_efforts=list(entry.reasoning_efforts),
@@ -97,7 +98,7 @@ def get_model_catalog(request: Request):
             ProviderModelCatalog(
                 provider=provider,
                 label=PROVIDER_LABELS[provider],
-                has_key=any(setup_model_available(entry.id, settings) for entry in entries),
+                has_key=any(model.available for model in models),
                 models=models,
             )
         )

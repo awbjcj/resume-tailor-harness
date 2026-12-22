@@ -19,7 +19,9 @@ const application = {
   jobId: 42,
   status: "interview",
   notes: "applied via referral",
-} as never;
+  submittedAt: null,
+  updatedAt: "2026-01-01T00:00:00Z",
+};
 
 describe("ApplicationEditor", () => {
   beforeEach(async () => {
@@ -41,9 +43,50 @@ describe("ApplicationEditor", () => {
     await user.click(screen.getByRole("button", { name: /override/i }));
     await user.selectOptions(screen.getByLabelText(/override status/i), "rejected");
     await user.click(screen.getByRole("button", { name: /^save$/i }));
-    expect(mocks.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "rejected", notes: "applied via referral" }),
-    );
+    expect(mocks.upsert.mock.calls[0][0]).toEqual({ status: "rejected" });
+  });
+
+  it("autosaves notes without sending an unsaved collapsed status override", async () => {
+    const user = userEvent.setup();
+    render(<ApplicationEditor jobId={42} application={application} />);
+
+    await user.click(screen.getByRole("button", { name: /override/i }));
+    await user.selectOptions(screen.getByLabelText(/override status/i), "rejected");
+    await user.click(screen.getByRole("button", { name: /override/i }));
+
+    const notes = screen.getByLabelText(/application notes/i);
+    await user.clear(notes);
+    await user.type(notes, "new referral context");
+    await user.tab();
+
+    expect(mocks.upsert.mock.calls[0][0]).toEqual({ notes: "new referral context" });
+    await user.click(screen.getByRole("button", { name: /override/i }));
+    expect(screen.getByLabelText(/override status/i)).toHaveValue("interview");
+  });
+
+  it("preserves a note draft across timeline refreshes and clears it between jobs", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ApplicationEditor jobId={42} application={application} />);
+    const notes = screen.getByLabelText(/application notes/i);
+    await user.clear(notes);
+    await user.type(notes, "my draft");
+    rerender(<ApplicationEditor jobId={42} application={{
+      ...application, status: "offer", updatedAt: "2026-01-03T00:00:00Z",
+    }} />);
+    expect(screen.getByText("Offer")).toBeInTheDocument();
+    expect(screen.getByLabelText(/application notes/i)).toHaveValue("my draft");
+    rerender(<ApplicationEditor jobId={43} application={null} />);
+    await user.type(screen.getByLabelText(/application notes/i), "new job");
+    rerender(<ApplicationEditor jobId={44} application={null} />);
+    expect(screen.getByLabelText(/application notes/i)).toHaveValue("");
+  });
+
+  it("represents an intentional clear as null", async () => {
+    const user = userEvent.setup();
+    render(<ApplicationEditor jobId={42} application={application} />);
+    await user.clear(screen.getByLabelText(/application notes/i));
+    await user.tab();
+    expect(mocks.upsert.mock.calls[0][0]).toEqual({ notes: null });
   });
 
   it("keeps status payload values canonical when the interface is Chinese", async () => {
@@ -58,8 +101,6 @@ describe("ApplicationEditor", () => {
     await user.selectOptions(status, "rejected");
     await user.click(screen.getByRole("button", { name: "保存" }));
 
-    expect(mocks.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "rejected", notes: "applied via referral" }),
-    );
+    expect(mocks.upsert.mock.calls[0][0]).toEqual({ status: "rejected" });
   });
 });

@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from resume_tailor_harness.api.app import create_app
+from resume_tailor_harness.render.export import build_manifest
 from resume_tailor_harness.tracking.tables import (
     Application,
     ApplicationEvent,
@@ -39,6 +40,45 @@ def save_rows(app, *rows):
         for row in rows:
             session.refresh(row)
         return [row.id for row in rows]
+
+
+@pytest.mark.parametrize(
+    "reviewer,roster,eligible",
+    [
+        ("numeric-evidence", [], False),
+        ("layout-fit", None, False),
+        ("ats-keyword", ["ats-keyword"], False),
+        ("fact-check", None, False),
+        ("fact-check", [], True),
+        ("ats-keyword", ["fact-check"], True),
+    ],
+)
+def test_stored_gates_agree_across_selection_ranking_and_export(
+    client_app, reviewer, roster, eligible
+):
+    client, app, job_id = client_app
+    older = ResumeVersion(
+        job_id=job_id, round=1, review_score=80, fact_check_passed=True
+    )
+    latest = ResumeVersion(
+        job_id=job_id,
+        round=2,
+        review_score=99,
+        fact_check_passed=True,
+        gate_reviewers_json=roster,
+        critique_json=[{"reviewer": reviewer, "score": 0, "passed": False}],
+    )
+    older_id, latest_id = save_rows(app, older, latest)
+    detail = client.get(f"/api/jobs/{job_id}").json()
+    version = next(row for row in detail["resumeVersions"] if row["id"] == latest_id)
+    expected = latest_id if eligible else older_id
+    assert detail["nextStep"]["resumeVersionId"] == expected
+    assert detail["bestResumeVersionId"] == expected
+    assert version["factCheckPassed"] is version["applicationEligible"] is eligible
+    with Session(app.state.engine) as session:
+        job = session.get_one(Job, job_id)
+        manifest = build_manifest(job, [older, latest], [], None)
+    assert manifest["resumeVersions"][-1]["factCheckPassed"] is eligible
 
 
 @pytest.mark.parametrize(

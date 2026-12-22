@@ -3,7 +3,7 @@ import { toast } from "sonner";
 
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
-import { refreshSettingsQueries } from "./query-invalidation";
+import { refreshQueries } from "@/lib/refresh-queries";
 
 export type SecretStatus = components["schemas"]["SecretStatus"];
 export type SecretsPatch = components["schemas"]["SecretsUpdate"];
@@ -22,7 +22,7 @@ export function useSaveSecrets() {
     onSuccess: async (statuses) => {
       await qc.cancelQueries({ queryKey: ["secrets"] });
       qc.setQueryData(["secrets"], statuses);
-      void refreshSettingsQueries(qc, ["setup-provider"], ["setup-status"], ["model-catalog"], ["gmail-status"]);
+      void refreshQueries(qc, ["setup-provider"], ["setup-status"], ["model-catalog"], ["gmail-status"]);
       toast.success("Keys updated");
     },
     onError: (err: Error) => toast.error(err.message),

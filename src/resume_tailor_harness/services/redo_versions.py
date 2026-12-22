@@ -9,9 +9,6 @@ from sqlmodel import Session, col, select
 
 from resume_tailor_harness.db import workspace_write
 from resume_tailor_harness.render.export import export_job_artifacts, resume_json_name
-from resume_tailor_harness.services.application_materials import (
-    resume_application_eligible,
-)
 from resume_tailor_harness.tenancy.storage import resolve_artifact_pdf
 from resume_tailor_harness.tracking.repository import delete_artifact_rows
 from resume_tailor_harness.tracking.tables import (
@@ -88,11 +85,7 @@ def remove_superseded_versions(
             version is None
             or version.job_id != job_id
             or VersionRef.from_row(version) != replacement
-            or not resume_application_eligible(
-                version.fact_check_passed,
-                version.critique_json,
-                version.gate_reviewers_json,
-            )
+            or not version.fact_lock_passed
         ):
             return VersionCleanup()
 

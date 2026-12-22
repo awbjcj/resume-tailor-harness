@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 import tempfile
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -48,7 +48,7 @@ def restore_file(path: Path, payload: bytes | None) -> None:
 
 
 @contextmanager
-def rollback_scope(paths: Sequence[Path]) -> Iterator[None]:
+def rollback_scope(paths: Sequence[Path]) -> Generator[None]:
     """Restore every named path if the body raises.
 
     A restore that cannot land must not mask the failure that triggered the

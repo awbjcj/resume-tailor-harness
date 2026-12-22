@@ -3,7 +3,7 @@ import { toast } from "sonner";
 
 import { api, unwrap } from "@/lib/api/client";
 import type { paths } from "@/lib/api/schema";
-import { refreshSettingsQueries } from "./query-invalidation";
+import { refreshQueries } from "@/lib/refresh-queries";
 
 export const SEARCH_LOCATION_NORMALIZATION_KEY = ["search-location-normalization"] as const;
 
@@ -42,8 +42,8 @@ export function useSaveConfig<P extends ConfigPath>(path: P) {
       const queryKey = ["config", path];
       await qc.cancelQueries({ queryKey });
       qc.setQueryData(queryKey, saved);
-      if (path === "/api/config/models") void refreshSettingsQueries(qc, ["setup-provider"]);
-      await refreshSettingsQueries(qc, ["setup-status"]);
+      if (path === "/api/config/models") void refreshQueries(qc, ["setup-provider"]);
+      await refreshQueries(qc, ["setup-status"]);
       toast.success("Saved");
     },
     onError: (err: Error) => toast.error(err.message),

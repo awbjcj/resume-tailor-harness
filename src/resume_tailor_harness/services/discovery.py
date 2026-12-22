@@ -15,8 +15,7 @@ import asyncio
 import inspect
 from datetime import datetime, timezone
 from playwright.sync_api import Error as PlaywrightError
-from sqlalchemy import func, select, text
-from sqlmodel import Session, col, select as model_select
+from sqlmodel import Session, col, select
 
 from resume_tailor_harness.config import get_settings
 from resume_tailor_harness.career_skills.models import (
@@ -76,6 +75,7 @@ from resume_tailor_harness.tenancy.paths import (
 from resume_tailor_harness.tenancy.paths import (
     resolve_tenant_path,
 )
+from resume_tailor_harness.tracking.repository import count_active_jobs
 from resume_tailor_harness.tracking.tables import Job
 from resume_tailor_harness.tracking.tables import H1BCompanyEvidence, JobStatus
 
@@ -114,7 +114,7 @@ def run_h1b_enrichment(
     jobs = [
         job
         for job in session.exec(
-            model_select(Job).where(Job.status == JobStatus.filtered.value)
+            select(Job).where(Job.status == JobStatus.filtered.value)
         ).all()
         if scope.job_ids is None or job.id in scope.job_ids
     ]
@@ -183,7 +183,7 @@ def run_h1b_enrichment(
     evidence_ids: dict[str, int | None] = {}
     if available:
         cache_rows = session.exec(
-            model_select(H1BCompanyEvidence).where(
+            select(H1BCompanyEvidence).where(
                 col(H1BCompanyEvidence.normalized_company).in_(list(available))
             )
         ).all()
@@ -234,15 +234,8 @@ def _save_with_active_job_limit(session: Session, **values) -> Job | None:
     allow_insert = True
     if maximum is not None and maximum > 0:
         if not session.in_transaction():
-            session.execute(text("BEGIN IMMEDIATE"))
-        active_count = int(
-            session.execute(
-                select(func.count())
-                .select_from(Job)
-                .where(col(Job.archived_at).is_(None))
-            ).scalar_one()
-        )
-        allow_insert = active_count < maximum
+            session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        allow_insert = count_active_jobs(session) < maximum
     job, outcome = save_or_upgrade(session, allow_insert=allow_insert, **values)
     if outcome is IngestOutcome.quota_skipped:
         raise ActiveJobQuotaError(f"active job limit reached ({maximum})")
@@ -405,7 +398,6 @@ def pull_jobs(
                 connector.relearn = True
     from resume_tailor_harness.services import scrape_review
     from resume_tailor_harness.discovery.scraper.tables import ScrapeSourceRow
-    from sqlmodel import select as sql_select
 
     scrape_review.list_sources(
         session
@@ -427,7 +419,7 @@ def pull_jobs(
         max_active_jobs=active_limit("max_active_jobs", DEFAULT_MAX_ACTIVE_JOBS),
     )
     for source in session.exec(
-        sql_select(ScrapeSourceRow).where(col(ScrapeSourceRow.enabled).is_(True))
+        select(ScrapeSourceRow).where(col(ScrapeSourceRow.enabled).is_(True))
     ).all():
         if source_ids is not None and source.id not in source_ids:
             continue

@@ -10,8 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, col, select
 
+from resume_tailor_harness.models.review import stored_fact_lock_passed
 from resume_tailor_harness.services import application_events, board
-from resume_tailor_harness.services.application_materials import resume_application_eligible
 from resume_tailor_harness.services.config_store import YamlConfigStore
 from resume_tailor_harness.tracking.tables import (
     ApplicationQuestion,
@@ -330,7 +330,7 @@ def prepare_change(
         )
         if op == "artifact.select":
             eligible = (
-                resume_application_eligible(
+                stored_fact_lock_passed(
                     before["fact_check_passed"],
                     before.get("critique_json"),
                     before.get("gate_reviewers_json"),

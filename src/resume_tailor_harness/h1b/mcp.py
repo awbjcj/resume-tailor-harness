@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator, Callable
+from typing import Any, AsyncGenerator, Callable
 
 H1B_INCLUDE_TOOLS = [
     "get_company_stats",
@@ -92,7 +92,7 @@ def build_h1b_tools(settings: Any, *, mcp_type: Any | None = None) -> Any:
 @asynccontextmanager
 async def h1b_tools(
     settings: Any, *, mcp_type: Any | None = None
-) -> AsyncIterator[Any]:
+) -> AsyncGenerator[Any]:
     """Connect and close the owned toolkit on the same event loop.
 
     ``connect()`` deliberately runs *outside* the ``try``. Closing a toolkit that

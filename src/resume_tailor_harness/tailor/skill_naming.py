@@ -17,11 +17,17 @@ from typing import Any
 
 from resume_tailor_harness.models.profile import ProfileFacts, Skill
 from resume_tailor_harness.models.resume import ResumeContent
-from resume_tailor_harness.models.review import ReviewCritique, ReviewIssue, Severity
-from resume_tailor_harness.tailor.provenance import index_facts, renderable_skill_pointer
+from resume_tailor_harness.models.review import (
+    SKILL_NAMING_REVIEWER,
+    ReviewCritique,
+    ReviewIssue,
+    Severity,
+)
+from resume_tailor_harness.tailor.provenance import (
+    index_facts,
+    renderable_skill_pointer,
+)
 from resume_tailor_harness.tracking.match_gap import normalize_skill
-
-SKILL_NAMING_REVIEWER = "skill-naming"
 
 # Separators a writer uses to merge technologies into one entry. `+` is
 # deliberately absent: it would split "C++" into a fragment.

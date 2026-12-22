@@ -17,6 +17,7 @@ import {
   useReviseVersion,
   useSelectResume,
   useDeselectResume,
+  useUpsertApplication,
 } from "./use-job-mutations";
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -79,6 +80,28 @@ describe("revision run mutations", () => {
       { jobId: 4 },
     );
   });
+});
+
+it("forwards a notes-only application update without adding a status", async () => {
+  let requestBody: unknown;
+  server.use(
+    http.put("/api/jobs/42/application", async ({ request }) => {
+      requestBody = await request.json();
+      return HttpResponse.json({});
+    }),
+  );
+
+  const qc = new QueryClient();
+  const affected = [["applications"], ["analytics-timeline"], ["dashboard-summary"], ["pipeline"], ["job", 42]];
+  for (const key of [...affected, ["job", 43]]) qc.setQueryData(key, {});
+  const { result } = renderHook(() => useUpsertApplication(42), {
+    wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
+  });
+  await act(() => result.current.mutateAsync({ notes: "new referral context" }));
+
+  expect(requestBody).toEqual({ notes: "new referral context" });
+  for (const key of affected) expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+  expect(qc.getQueryState(["job", 43])?.isInvalidated).toBe(false);
 });
 
 it("refreshes dashboard readiness when the exact resume selection changes", async () => {

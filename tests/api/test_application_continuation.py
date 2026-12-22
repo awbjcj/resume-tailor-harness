@@ -114,6 +114,60 @@ def test_next_steps_agree_with_queue_membership_and_preserve_selection(
     }
 
 
+def test_review_next_step_matches_latest_round_when_all_versions_are_blocked(
+    app_client,
+):
+    app, client = app_client
+    with Session(app.state.engine) as session:
+        job = Job(source="manual", status="tailored")
+        session.add(job)
+        session.flush()
+        assert job.id is not None
+        job_id = job.id
+        older = ResumeVersion(
+            job_id=job_id, round=1, review_score=95, fact_check_passed=False
+        )
+        latest = ResumeVersion(
+            job_id=job_id, round=2, review_score=22, fact_check_passed=False
+        )
+        session.add_all([older, latest])
+        session.commit()
+        latest_id = latest.id
+    detail = client.get(f"/api/jobs/{job_id}").json()
+    assert detail["needsAttention"] is True
+    assert detail["nextStep"]["kind"] == "review"
+    assert (
+        detail["nextStep"]["resumeVersionId"]
+        == detail["bestResumeVersionId"]
+        == latest_id
+    )
+
+
+def test_first_legacy_application_owns_even_an_empty_resume_selection(app_client):
+    app, client = app_client
+    with Session(app.state.engine) as session:
+        job = Job(source="manual", status="tailored", company="Acme", title="Engineer")
+        session.add(job)
+        session.flush()
+        assert job.id is not None
+        job_id = job.id
+        blocked = ResumeVersion(
+            job_id=job_id, round=1, content_json={}, fact_check_passed=False
+        )
+        eligible = ResumeVersion(
+            job_id=job_id, round=2, content_json={}, fact_check_passed=True
+        )
+        session.add_all([blocked, eligible, Application(job_id=job_id)])
+        session.flush()
+        session.add(Application(job_id=job_id, resume_version_id=blocked.id))
+        session.commit()
+
+    detail = client.get(f"/api/jobs/{job_id}").json()
+    assert detail["application"]["resumeVersionId"] is None
+    assert detail["nextStep"]["kind"] == "render"
+    assert client.get("/api/dashboard/summary").json()["queues"]["render"] == 1
+
+
 @pytest.mark.parametrize("history", ["status", "timestamp", "event"])
 def test_submission_is_not_pending_apply_even_after_manual_reset(
     app_client, tmp_path, history
@@ -238,14 +292,14 @@ def test_next_steps_skips_resume_history_for_progressed_jobs(app_client, monkeyp
         session.commit()
 
         calls = []
-        original = application_continuation.resume_application_eligible
+        original = application_continuation.stored_fact_lock_passed
 
         def counted(*args, **kwargs):
             calls.append(args)
             return original(*args, **kwargs)
 
         monkeypatch.setattr(
-            application_continuation, "resume_application_eligible", counted
+            application_continuation, "stored_fact_lock_passed", counted
         )
         steps = application_continuation.application_next_steps(session)
 

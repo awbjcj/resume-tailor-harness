@@ -1,4 +1,4 @@
-"""Cost allowance reporting for the admin console. Writers stay in quotas.py."""
+"""Cost allowance reporting for the admin console."""
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy import Engine, RowMapping, Select, case, func, select
 from sqlalchemy.orm import Session
 
+from resume_tailor_harness.tenancy.quota_tiers import current_tier_members
 from resume_tailor_harness.tenancy.quotas import refresh_member_quotas
 from resume_tailor_harness.tenancy.system_db import (
     MemberSubscription,
@@ -127,35 +128,25 @@ def account_summary(engine: Engine, user_id: str) -> RowMapping | None:
 
 
 def _with_tier_totals(tiers: Select) -> Select:
-    # Group independently. Joining accounts directly to open periods would
-    # multiply both the membership count and the spend for a shared tier.
     page = tiers.cte("visible_tiers")
-    members = (
-        select(QuotaAccount.tier_id, func.count().label("members"))
-        .where(QuotaAccount.tier_id.in_(select(page.c.id)))
-        .group_by(QuotaAccount.tier_id)
-        .subquery()
-    )
-    # Rollover is lazy. A period can already have elapsed even though a
-    # member hasn't returned to trigger the next grant. Keep tier reads pure.
-    spend = (
-        select(QuotaPeriod.tier_id, func.sum(QuotaPeriod.spent_micros).label("spend"))
-        .where(
-            QuotaPeriod.tier_id.in_(select(page.c.id)),
-            QuotaPeriod.closed_at.is_(None),
-            QuotaPeriod.ends_at > datetime.now(UTC),
+    members = current_tier_members(datetime.now(UTC))
+    totals = (
+        select(
+            members.c.tier_id,
+            func.count().label("members"),
+            func.sum(members.c.spent_micros).label("spend"),
         )
-        .group_by(QuotaPeriod.tier_id)
+        .where(members.c.tier_id.in_(select(page.c.id)))
+        .group_by(members.c.tier_id)
         .subquery()
     )
     return (
         select(
             page,
-            func.coalesce(members.c.members, 0).label("member_count"),
-            func.coalesce(spend.c.spend, 0).label("spend_micros"),
+            func.coalesce(totals.c.members, 0).label("member_count"),
+            func.coalesce(totals.c.spend, 0).label("spend_micros"),
         )
-        .outerjoin(members, members.c.tier_id == page.c.id)
-        .outerjoin(spend, spend.c.tier_id == page.c.id)
+        .outerjoin(totals, totals.c.tier_id == page.c.id)
         .order_by(page.c.is_default.desc(), page.c.name, page.c.id)
     )
 

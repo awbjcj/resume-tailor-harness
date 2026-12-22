@@ -455,7 +455,7 @@ def test_ended_session_refresh_records_conflict_then_recovers(
         refreshed = client.post("/api/profile/coach/sessions/s1/refresh")
         assert refreshed.status_code == 202
         result = _wait(client, refreshed.json()["runId"])
-        assert result["state"] == "done"
+        assert result["state"] == "done", result.get("error")
         session = client.get("/api/profile/coach/sessions/s1").json()
         assert session["status"] == "ended"
         assert session["profileRefresh"]["status"] == "succeeded"

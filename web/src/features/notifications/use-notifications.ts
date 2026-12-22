@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, unwrap } from "@/lib/api/client";
+import { refreshApplicationViews } from "@/features/job/query-invalidation";
 import { watchRun } from "@/lib/runs/sse";
 import { useRunStore } from "@/lib/runs/store";
 import type { components } from "@/lib/api/schema";
@@ -40,10 +41,7 @@ export function useAcceptNotification() {
       );
     },
     onSuccess: async () => {
-      await Promise.all([
-        KEY, ["applications"], ["job"], ["pipeline"],
-        ["dashboard-summary"], ["analytics-timeline"], ["application-events"],
-      ].map((queryKey) => qc.invalidateQueries({ queryKey })));
+      await Promise.all([qc.invalidateQueries({ queryKey: KEY }), refreshApplicationViews(qc)]);
     },
   });
 }

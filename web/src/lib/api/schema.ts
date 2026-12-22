@@ -6167,12 +6167,20 @@ export interface components {
             /** Userconfirmed */
             userConfirmed: boolean;
         };
-        /** ApplicationUpsert */
+        /**
+         * ApplicationStatus
+         * @description The employer-side funnel status for a submitted application.
+         * @enum {string}
+         */
+        ApplicationStatus: "ready" | "submitted" | "interview" | "offer" | "rejected" | "closed";
+        /**
+         * ApplicationUpsert
+         * @description Omitted fields keep their existing values. New applications start ready.
+         */
         ApplicationUpsert: {
             /** Notes */
             notes?: string | null;
-            /** Status */
-            status: string;
+            status?: components["schemas"]["ApplicationStatus"];
         };
         /** ApprovalResultOut */
         ApprovalResultOut: {
@@ -9687,6 +9695,8 @@ export interface components {
         };
         /** ModelOption */
         ModelOption: {
+            /** Available */
+            available: boolean;
             /** Id */
             id: string;
             /** Label */

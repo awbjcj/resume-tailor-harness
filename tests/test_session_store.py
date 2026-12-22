@@ -1,5 +1,8 @@
 """The Session substrate: file custody shared by every turn-per-run session kind."""
 
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Event
 from typing import Literal
 
 import pytest
@@ -62,6 +65,36 @@ def test_write_load_round_trip_validates(store, tmp_path):
 def test_load_unknown_raises(store, tmp_path):
     with pytest.raises(ValueError, match="unknown session"):
         store.load(tmp_path, "nope")
+
+
+@pytest.mark.parametrize("listing", [False, True])
+def test_read_cannot_open_a_session_during_replacement(
+    store, tmp_path, monkeypatch, listing
+):
+    """An open read handle can deny the writer's atomic replace on Windows."""
+    _seed(store, tmp_path, "s1")
+    original = Path.read_text
+    starting, opened = Event(), Event()
+
+    def observe_open(path, *args, **kwargs):
+        if path.name == "session-s1.json":
+            opened.set()
+        return original(path, *args, **kwargs)
+
+    def read():
+        starting.set()
+        if listing:
+            return store.list_projected(tmp_path, lambda row: row.payload)
+        return [store.load(tmp_path, "s1")["payload"]]
+
+    monkeypatch.setattr(Path, "read_text", observe_open)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with store.lock():
+            future = pool.submit(read)
+            assert starting.wait(5)
+            assert not opened.wait(0.1)
+            store.write(tmp_path, {"session_id": "s1", "payload": "new"})
+        assert future.result(timeout=5) == ["new"]
 
 
 def test_read_invalid_json_names_the_label(store, tmp_path):

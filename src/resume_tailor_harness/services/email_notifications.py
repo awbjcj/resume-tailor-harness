@@ -9,7 +9,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from collections.abc import Callable
 
-from sqlalchemy import func, text
+from sqlalchemy import func
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, col, select
 
@@ -80,7 +80,7 @@ def update_preference(
 ) -> Preference:
     moment = utc(now or now_utc())
     with Session(engine, expire_on_commit=False) as session:
-        session.execute(text("BEGIN IMMEDIATE"))
+        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
         row = session.get(Preference, 1) or Preference()
         changed_address = row.email != values["email"]
         reschedule = (
@@ -140,7 +140,7 @@ def request_verification(
         )
     moment = utc(now or now_utc())
     with Session(engine) as session:
-        session.execute(text("BEGIN IMMEDIATE"))
+        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
         row = session.get(Preference, 1)
         if row is None or not row.email or not row.enabled:
             raise NotificationError(
@@ -204,7 +204,7 @@ def verify_address(
 ) -> Preference:
     moment = utc(now or now_utc())
     with Session(engine, expire_on_commit=False) as session:
-        session.execute(text("BEGIN IMMEDIATE"))
+        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
         row = session.get(Preference, 1)
         if (
             row is None
@@ -238,7 +238,7 @@ def verify_address(
 
 def unsubscribe(engine: Engine, token: str) -> bool:
     with Session(engine) as session:
-        session.execute(text("BEGIN IMMEDIATE"))
+        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
         row = session.get(Preference, 1)
         if (
             row is None
@@ -400,7 +400,7 @@ def deliver_due(
         return False
     moment = utc(now or now_utc())
     with Session(engine) as session:
-        session.execute(text("BEGIN IMMEDIATE"))
+        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
         row = session.get(Preference, 1)
         if (
             row is None
@@ -457,7 +457,7 @@ def deliver_due(
             session.commit()
             # Re-read after committing the snapshot: another process or opt-out
             # can win this lock, and must be respected before delivery.
-            session.execute(text("BEGIN IMMEDIATE"))
+            session.connection().exec_driver_sql("BEGIN IMMEDIATE")
             session.refresh(row)
             if (
                 not row.enabled

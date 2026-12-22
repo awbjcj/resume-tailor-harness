@@ -6,7 +6,8 @@ from hashlib import sha256
 import json
 
 from sqlalchemy import func, select
-from sqlmodel import Session, col
+from sqlalchemy.orm import Session
+from sqlmodel import col
 
 from resume_tailor_harness.gmail.match import ApplicationMatcher
 from resume_tailor_harness.models.manual_job import application_link

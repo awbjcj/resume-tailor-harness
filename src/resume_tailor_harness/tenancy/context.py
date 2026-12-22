@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from resume_tailor_harness.tenancy.workspace import WorkspacePaths
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
     from sqlalchemy.engine import Engine
 
@@ -74,7 +74,7 @@ def require_context() -> UserContext:
 
 
 @contextmanager
-def use_context(context: UserContext) -> Iterator[UserContext]:
+def use_context(context: UserContext) -> Generator[UserContext]:
     token = _current.set(context)
     try:
         yield context

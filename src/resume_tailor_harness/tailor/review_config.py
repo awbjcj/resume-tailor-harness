@@ -5,26 +5,9 @@ from pydantic import Field, model_validator
 
 from resume_tailor_harness.config import load_yaml
 from resume_tailor_harness.models.base import ExtensibleModel
-from resume_tailor_harness.models.review import FACT_CHECK_REVIEWER
-from resume_tailor_harness.render.layout_review import LAYOUT_FIT_REVIEWER
-from resume_tailor_harness.tailor.numeric_evidence import NUMERIC_EVIDENCE_REVIEWER
-from resume_tailor_harness.tailor.provenance import PROVENANCE_REVIEWER
-from resume_tailor_harness.tailor.skill_naming import SKILL_NAMING_REVIEWER
+from resume_tailor_harness.models.review import DETERMINISTIC_GATES, FACT_CHECK_REVIEWER
 
-# These names are emitted by deterministic in-process gates and must not be
-# claimed by a configured/model-backed reviewer. Each is imported from the
-# module that emits it rather than restated here, so a rename cannot leave a
-# gate name unreserved while a test that restates the literals still passes.
-# ``must-have-coverage`` is intentionally absent: it is also a supported
-# configured reviewer name.
-RESERVED_REVIEWER_NAMES = frozenset(
-    {
-        PROVENANCE_REVIEWER,
-        SKILL_NAMING_REVIEWER,
-        NUMERIC_EVIDENCE_REVIEWER,
-        LAYOUT_FIT_REVIEWER,
-    }
-)
+RESERVED_REVIEWER_NAMES = DETERMINISTIC_GATES
 
 
 def _flag_bool(value: object) -> bool | None:

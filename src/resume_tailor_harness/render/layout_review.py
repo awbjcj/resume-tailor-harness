@@ -8,12 +8,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from resume_tailor_harness.models.resume import ResumeContent
-from resume_tailor_harness.models.review import ReviewCritique, ReviewIssue, Severity
+from resume_tailor_harness.models.review import (
+    LAYOUT_FIT_REVIEWER,
+    ReviewCritique,
+    ReviewIssue,
+    Severity,
+)
 from resume_tailor_harness.render.render_config import RenderConfig
 from resume_tailor_harness.render.renderer import PageFitError, _page_fills, render_pdf
 from resume_tailor_harness.render.templates import template_path_for
 
-LAYOUT_FIT_REVIEWER = "layout-fit"
 MAX_PREVIEW_PAGES = 4
 MAX_IMAGE_EDGE = 1600
 MAX_PREVIEW_BYTES = 12 * 1024 * 1024

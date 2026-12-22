@@ -262,6 +262,37 @@ def test_local_workspace_secret_changes_apply_without_restart(tmp_path, platform
             assert client.get("/api/auth/me").json()["authRequired"] is False
 
 
+def test_catalog_limits_custom_endpoint_to_its_model_until_a_native_key_is_added(
+    tmp_path,
+):
+    env = tmp_path / ".env"
+    env.touch()
+    app = create_app(app_mode="local", env_path=env, data_dir=tmp_path / "data")
+    with TestClient(app) as client:
+        app.state.default_context.paths.secrets_env.write_text(
+            "LOCAL_LLM_PROVIDER=openai\n"
+            "LOCAL_LLM_MODEL=gpt-6-luna\n"
+            "LOCAL_LLM_BASE_URL=http://127.0.0.1:9001/v1\n"
+            "LOCAL_LLM_API_KEY=test-key\n",
+            encoding="utf-8",
+        )
+
+        def catalog_after(change):
+            assert client.put("/api/secrets", json=change).status_code == 200
+            catalog = client.get("/api/config/models/catalog").json()
+            provider = next(row for row in catalog if row["provider"] == "openai")
+            assert provider["hasKey"] is True
+            return {model["id"]: model["available"] for model in provider["models"]}
+
+        available = catalog_after({"githubToken": "test-token"})
+        assert len(available) > 1
+        assert {key for key, value in available.items() if value} == {
+            "openai:gpt-6-luna"
+        }
+        assert all(catalog_after({"openaiApiKey": "native-test-key"}).values())
+        assert catalog_after({"openaiApiKey": None}) == available
+
+
 def test_local_workspace_model_changes_apply_without_restart(tmp_path):
     env = tmp_path / ".env"
     env.write_text("OPENAI_API_KEY=platform-test-key\n", encoding="utf-8")

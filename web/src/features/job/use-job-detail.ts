@@ -8,9 +8,9 @@ export type JobDetail = components["schemas"]["JobDetail"];
 export function useJobDetail(jobId: number) {
   return useQuery({
     queryKey: ["job", jobId],
-    queryFn: (): Promise<JobDetail> =>
+    queryFn: ({ signal }): Promise<JobDetail> =>
       unwrap(
-        api.GET("/api/jobs/{job_id}", { params: { path: { job_id: jobId } } }),
+        api.GET("/api/jobs/{job_id}", { signal, params: { path: { job_id: jobId } } }),
       ) as Promise<JobDetail>,
   });
 }

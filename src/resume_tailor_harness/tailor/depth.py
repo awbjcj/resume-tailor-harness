@@ -8,17 +8,20 @@ from resume_tailor_harness.models.base import ExtensibleModel
 from resume_tailor_harness.models.evidence_portfolio import EvidencePortfolio
 from resume_tailor_harness.models.profile import ProfileFacts
 from resume_tailor_harness.models.resume import ResumeContent
-from resume_tailor_harness.models.review import ReviewCritique, ReviewIssue, Severity
+from resume_tailor_harness.models.review import (
+    AdvisoryMeasurement,
+    ReviewIssue,
+    Severity,
+)
 from resume_tailor_harness.profile.aspects import ASPECTS, Aspect
 from resume_tailor_harness.profile.depth import OwnerKind, OwnerRef, planned_owners
 from resume_tailor_harness.tailor.length import clamped_floor
 from resume_tailor_harness.tailor.review_config import LengthBudget
 
-
 DEPTH_REVIEWER = "bullet-depth"
 
 
-class DepthCritique(ReviewCritique):
+class DepthCritique(AdvisoryMeasurement):
     """Runtime marker for advisory depth measurement, never a deterministic gate."""
 
     owners_total: int = 0

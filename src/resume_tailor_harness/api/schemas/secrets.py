@@ -75,6 +75,7 @@ class ModelsConfigDoc(CamelModel):
 class ModelOption(CamelModel):
     id: str
     label: str
+    available: bool
     supports_reasoning: bool
     supports_native_search: bool
     reasoning_efforts: list[str]

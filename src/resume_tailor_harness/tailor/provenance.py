@@ -15,9 +15,12 @@ from resume_tailor_harness.models.profile import (
     Volunteer,
 )
 from resume_tailor_harness.models.resume import ResumeContent
-from resume_tailor_harness.models.review import ReviewCritique, ReviewIssue, Severity
-
-PROVENANCE_REVIEWER = "provenance"
+from resume_tailor_harness.models.review import (
+    PROVENANCE_REVIEWER,
+    ReviewCritique,
+    ReviewIssue,
+    Severity,
+)
 
 
 class ProvenanceReport(ExtensibleModel):

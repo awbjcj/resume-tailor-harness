@@ -391,7 +391,7 @@ class MessageProcessor:
                     continue
                 # A user may have accepted/dismissed after this page loaded its
                 # notices. Never overwrite that decision from a stale ORM row.
-                self.session.execute(
+                self.session.exec(
                     update(Notification)
                     .where(
                         col(Notification.id) == notice.id,
@@ -426,7 +426,7 @@ class MessageProcessor:
                     # Automatic supersession is reversible when classifier
                     # corrections make this decision current again. Claim the
                     # observed state so a concurrent dismissal stays final.
-                    restored = self.session.execute(
+                    restored = self.session.exec(
                         update(Notification)
                         .where(
                             col(Notification.id) == notice.id,

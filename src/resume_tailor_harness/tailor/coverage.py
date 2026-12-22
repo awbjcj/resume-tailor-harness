@@ -14,7 +14,11 @@ from pydantic import Field
 
 from resume_tailor_harness.models.base import ExtensibleModel
 from resume_tailor_harness.models.resume import ResumeContent
-from resume_tailor_harness.models.review import ReviewCritique, ReviewIssue, Severity
+from resume_tailor_harness.models.review import (
+    AdvisoryMeasurement,
+    ReviewIssue,
+    Severity,
+)
 from resume_tailor_harness.profile.matrix import SkillMatch, SkillMatchContext
 from resume_tailor_harness.tracking.match_gap import normalize_skill
 
@@ -25,7 +29,7 @@ _HEADER = (
 )
 
 
-class CoverageCritique(ReviewCritique):
+class CoverageCritique(AdvisoryMeasurement):
     """Runtime marker for the advisory coverage measurement.
 
     The persisted/API shape remains ``ReviewCritique``. This subtype exists

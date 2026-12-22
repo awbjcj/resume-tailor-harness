@@ -1,6 +1,6 @@
 """Tenant-scoped vault management and explicit host-agent secret transport."""
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
@@ -68,7 +68,7 @@ router = APIRouter(
 
 
 @contextmanager
-def _errors() -> Iterator[None]:
+def _errors() -> Generator[None]:
     try:
         yield
     except AccountVaultError as exc:
