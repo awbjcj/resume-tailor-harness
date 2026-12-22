@@ -457,9 +457,8 @@ def test_tier_allowance_edit_targets_only_current_unoverridden_member_periods(
     assert "BEGIN IMMEDIATE" in statements
 
 
-def test_reset_preview_drops_stale_credit_amount_and_requires_an_audit_reason(
-    console, mu_client
-):
+@pytest.mark.usefixtures("console")
+def test_reset_preview_drops_stale_credit_amount_and_requires_an_audit_reason(mu_client):
     preview = mu_client.post(
         "/api/admin/quota-operation-previews",
         json={
@@ -483,8 +482,9 @@ def test_reset_preview_drops_stale_credit_amount_and_requires_an_audit_reason(
     assert conflict.json()["error"]["code"] == "IDEMPOTENCY_CONFLICT"
 
 
+@pytest.mark.usefixtures("console")
 @pytest.mark.parametrize("field", ["name", "cycleUnit", "cycleCount"])
-def test_tier_patch_rejects_null_for_required_columns(console, mu_client, field):
+def test_tier_patch_rejects_null_for_required_columns(mu_client, field):
     url = "/api/admin/quota-tiers/FREE"
     response = mu_client.patch(url, json={field: None, "reason": "Edit plan"})
     assert response.status_code == 422

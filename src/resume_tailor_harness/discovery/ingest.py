@@ -4,8 +4,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Iterable
 
-from sqlalchemy import func, select
-from sqlmodel import Session, col
+from sqlmodel import Session
 
 from resume_tailor_harness.discovery.connectors.base import RawJob
 from resume_tailor_harness.discovery.merge import (
@@ -20,6 +19,7 @@ from resume_tailor_harness.discovery.merge import (
     decide,
 )
 from resume_tailor_harness.tracking.repository import (
+    count_active_jobs,
     company_rename_collides,
     find_active_by_source_identity,
     find_existing,
@@ -219,10 +219,7 @@ def ingest_jobs_with_outcomes(
     seen_changed_raw: set[int] = set()
     remaining: int | None = None
     if max_active_jobs is not None and max_active_jobs > 0:
-        active = session.execute(
-            select(func.count()).select_from(Job).where(col(Job.archived_at).is_(None))
-        ).scalar_one()
-        remaining = max(max_active_jobs - int(active), 0)
+        remaining = max(max_active_jobs - count_active_jobs(session), 0)
     for raw in raw_jobs:
         if not raw.jd_text.strip():
             continue

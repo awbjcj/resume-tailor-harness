@@ -1,10 +1,9 @@
 """Public URL analysis, editable drafts and atomic source approval."""
 
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 from uuid import uuid4
 
-from sqlalchemy.engine import CursorResult
 from sqlmodel import Session, col
 
 from resume_tailor_harness.config import get_settings
@@ -644,7 +643,7 @@ def set_source_enabled(
     draft = Draft.model_validate_json(row.payload)
     if enabled and draft.state != "approved":
         raise ValueError("Approve this source before enabling it")
-    result = session.execute(
+    result = session.exec(
         update(ScrapeSourceRow)
         .where(
             col(ScrapeSourceRow.id) == source_id,
@@ -652,7 +651,7 @@ def set_source_enabled(
         )
         .values(enabled=enabled)
     )
-    if cast(CursorResult[Any], result).rowcount != 1:
+    if result.rowcount != 1:
         raise RevisionConflict("source revision changed")
     session.commit()
     return draft.model_copy(update={"enabled": enabled})

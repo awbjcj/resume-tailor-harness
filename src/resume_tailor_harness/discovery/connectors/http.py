@@ -35,7 +35,7 @@ from __future__ import annotations
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Any, Iterator
+from typing import Any, Generator
 
 import httpx
 
@@ -149,7 +149,7 @@ _current: ContextVar[BoardSession | None] = ContextVar("board_session", default=
 
 
 @contextmanager
-def board_session(session: BoardSession | None = None) -> Iterator[BoardSession]:
+def board_session(session: BoardSession | None = None) -> Generator[BoardSession]:
     """Install one pooled session for the duration of a pull run.
 
     Scoped rather than process-global so a run's connections are released when

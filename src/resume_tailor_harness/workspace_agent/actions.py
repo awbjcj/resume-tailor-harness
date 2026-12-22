@@ -3,7 +3,6 @@
 from datetime import timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
@@ -85,7 +84,7 @@ def resolve_plan(
     file_action: tuple[dict, str] | None = None
     with ActionSession(engine) as session:
         if engine.dialect.name == "sqlite":
-            session.execute(text("BEGIN IMMEDIATE"))
+            session.connection().exec_driver_sql("BEGIN IMMEDIATE")
         proposal = session.get(WorkspaceProposal, proposal_id)
         if proposal is None:
             raise ValueError("Unknown proposal")

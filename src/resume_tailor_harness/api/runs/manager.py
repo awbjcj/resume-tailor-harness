@@ -19,7 +19,7 @@ import re
 import threading
 import time
 import uuid
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Generator
 from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -555,7 +555,7 @@ class RunManager:
         return run_id
 
     @contextmanager
-    def reset_guard(self, user_id: str | None) -> Iterator[None]:
+    def reset_guard(self, user_id: str | None) -> Generator[None]:
         """Reserve ``user_id``'s workspace for a destructive reset.
 
         The active-runs check and the reservation happen under one hold of

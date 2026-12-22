@@ -10,7 +10,7 @@ conditions are checked.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from typing import Any
@@ -125,7 +125,7 @@ def _validate(payload: dict[str, Any]) -> None:
 
 
 @contextmanager
-def _event_write(session: Session, *, commit: bool = True) -> Iterator[None]:
+def _event_write(session: Session, *, commit: bool = True) -> Generator[None]:
     """Serialize the timeline read, resequencing and status change as one edit."""
     # Mailbox and notification callers already own the surrounding transaction.
     with workspace_write(session) if commit else nullcontext():

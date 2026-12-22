@@ -243,7 +243,7 @@ def update_question(
         .values(answer=body.answer, revision=body.revision + 1, updated_at=utcnow())
         .returning(col(ApplicationQuestion.id))
     )
-    if session.execute(statement).scalar_one_or_none() is None:
+    if session.exec(statement).scalar_one_or_none() is None:
         session.rollback()
         raise ApplicationWorkflowError(
             "QUESTION_STALE", "Read the question again before updating it"

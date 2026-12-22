@@ -25,7 +25,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Generator
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ _lock = threading.Lock()
 
 
 @contextmanager
-def agent_trace(path: Path | str | None) -> Iterator[Path | None]:
+def agent_trace(path: Path | str | None) -> Generator[Path | None]:
     """Direct agent-run rows to ``path`` for the duration of a run.
 
     Scoped through a ``ContextVar`` for the same reason the tenancy context is:

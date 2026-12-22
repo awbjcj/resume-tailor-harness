@@ -10,7 +10,7 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Iterator, TypeVar
+from typing import Generator, TypeVar
 
 from filelock import FileLock
 
@@ -138,7 +138,7 @@ class TaxonomyCustody:
         self._process_lock = _workspace_process_lock(self.cluster_path)
 
     @contextmanager
-    def _artifacts(self) -> Iterator[None]:
+    def _artifacts(self) -> Generator[None]:
         """Hold the in-process and on-disk guards for one artifact transaction."""
 
         with self._artifact_lock:
@@ -147,14 +147,14 @@ class TaxonomyCustody:
                 yield
 
     @contextmanager
-    def operation(self) -> Iterator[None]:
+    def operation(self) -> Generator[None]:
         """Admit one long-running taxonomy mutation without blocking readers."""
 
         with self._operation_lock:
             yield
 
     @contextmanager
-    def mutation(self) -> Iterator[None]:
+    def mutation(self) -> Generator[None]:
         """Serialize a complete mutation of this Workspace's artifact set."""
 
         with self._operation_lock:

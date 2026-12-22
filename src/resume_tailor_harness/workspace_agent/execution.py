@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, col, select
 
@@ -226,7 +225,7 @@ def _execute_file(
     if change.operation == "artifact.delete":
         with Session(engine) as session:
             if engine.dialect.name == "sqlite":
-                session.execute(text("BEGIN IMMEDIATE"))
+                session.connection().exec_driver_sql("BEGIN IMMEDIATE")
             if (
                 revision(snapshot_for(session, root, config, change))
                 != action["expected_revision"]

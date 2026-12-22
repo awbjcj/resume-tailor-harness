@@ -47,16 +47,16 @@ def _clear_bindings(session, condition):
 
 def disconnect_data(session: Session):
     """The tenant has a single Gmail connection. Preserve other mailboxes and application history."""
-    session.execute(
+    session.exec(
         delete(GmailReceipt).where(~col(GmailReceipt.account).startswith("mailbox-"))
     )
-    session.execute(
+    session.exec(
         delete(GmailSyncState).where(
             ~col(GmailSyncState.account).startswith("mailbox-")
         )
     )
-    session.execute(delete(GmailAutomationPreference))
-    session.execute(delete(Notification).where(_gmail_notice()))
+    session.exec(delete(GmailAutomationPreference))
+    session.exec(delete(Notification).where(_gmail_notice()))
     _clear_bindings(
         session,
         or_(
@@ -74,7 +74,7 @@ def expire_data(session: Session, now: datetime | None = None):
     raw = now - timedelta(days=settings.workspace_raw_data_ttl_days)
     derived = now - timedelta(days=settings.workspace_derived_data_ttl_days)
     gmail = ~col(GmailReceipt.account).startswith("mailbox-")
-    session.execute(
+    session.exec(
         delete(GmailReceipt).where(gmail, col(GmailReceipt.fetched_at) <= derived)
     )
     # SQLite JSON functions avoid materializing the tenant's historical mailbox.
@@ -84,14 +84,14 @@ def expire_data(session: Session, now: datetime | None = None):
         func.json_extract(col(GmailSyncState.cursors), "$.until"),
         func.json_extract(col(GmailSyncState.cursors), "$.watermark"),
     )
-    session.execute(
+    session.exec(
         delete(GmailSyncState).where(
             col(GmailSyncState.account).startswith("mcp-"),
             cursor_age <= int(derived.timestamp()),
         )
     )
     email = col(GmailReceipt.email_json)
-    session.execute(
+    session.exec(
         update(GmailReceipt)
         .where(
             gmail,
@@ -103,12 +103,12 @@ def expire_data(session: Session, now: datetime | None = None):
         )
         .values(email_json=func.json_set(email, "$.body", None, "$.snippet", ""))
     )
-    session.execute(
+    session.exec(
         delete(Notification).where(
             _gmail_notice(), col(Notification.created_at) <= derived
         )
     )
-    session.execute(
+    session.exec(
         update(Notification)
         .where(
             _gmail_notice(),
@@ -117,7 +117,7 @@ def expire_data(session: Session, now: datetime | None = None):
         )
         .values(evidence="")
     )
-    session.execute(
+    session.exec(
         delete(EmailDraft).where(
             col(EmailDraft.gmail_thread_id).is_not(None),
             col(EmailDraft.created_at) <= raw,

@@ -12,7 +12,7 @@ performs detail fetches inside the same origin.
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Iterator
+from typing import Any, Generator
 
 from resume_tailor_harness.discovery.connectors.base import RawJob, SkipSeen
 from resume_tailor_harness.discovery.connectors.detect import AtsTarget
@@ -146,7 +146,7 @@ def _capture_state(
 
 
 @contextmanager
-def open_portal() -> Iterator[TeslaPortal]:
+def open_portal() -> Generator[TeslaPortal]:
     """Open the canonical search page visibly and capture its state response."""
     from playwright.sync_api import sync_playwright
 

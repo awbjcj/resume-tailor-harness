@@ -2,11 +2,10 @@
 
 import json
 import time
-from typing import Any, cast
+from typing import cast
 from uuid import uuid4
 
 from sqlalchemy import update
-from sqlalchemy.engine import CursorResult
 from sqlmodel import Session, col, select
 
 from .contracts import (
@@ -60,7 +59,7 @@ class ScrapeStore:
             self.session.flush()
             return draft
         saved = draft.model_copy(update={"revision": draft.revision + 1})
-        result = self.session.execute(
+        result = self.session.exec(
             update(ScrapeDraftRow)
             .where(
                 col(ScrapeDraftRow.id) == draft.id,
@@ -69,7 +68,7 @@ class ScrapeStore:
             )
             .values(revision=saved.revision, payload=saved.model_dump_json())
         )
-        if cast(CursorResult[Any], result).rowcount != 1:
+        if result.rowcount != 1:
             raise RevisionConflict("draft changed; reload before editing")
         self.session.flush()
         return saved
@@ -99,7 +98,7 @@ class ScrapeStore:
             update={"state": "approved", "revision": source_revision + 1}
         )
         payload = approved.model_dump_json()
-        result = self.session.execute(
+        result = self.session.exec(
             update(ScrapeDraftRow)
             .where(
                 col(ScrapeDraftRow.id) == draft.id,
@@ -112,10 +111,10 @@ class ScrapeStore:
                 approved_from=expected_revision,
             )
         )
-        if cast(CursorResult[Any], result).rowcount != 1:
+        if result.rowcount != 1:
             raise RevisionConflict("draft approval raced another change")
         if source:
-            result = self.session.execute(
+            result = self.session.exec(
                 update(ScrapeSourceRow)
                 .where(
                     col(ScrapeSourceRow.id) == source.id,
@@ -123,7 +122,7 @@ class ScrapeStore:
                 )
                 .values(revision=approved.revision, payload=payload, enabled=True)
             )
-            if cast(CursorResult[Any], result).rowcount != 1:
+            if result.rowcount != 1:
                 raise RevisionConflict("source changed during approval")
         else:
             self.session.add(
@@ -265,7 +264,7 @@ class ScrapeStore:
                 )
             )
         else:
-            result = self.session.execute(
+            result = self.session.exec(
                 update(ScrapeOverrideRow)
                 .where(
                     col(ScrapeOverrideRow.job_key) == job_key,
@@ -274,7 +273,7 @@ class ScrapeStore:
                 )
                 .values(revision=revision, value=value, removed=removed)
             )
-            if cast(CursorResult[Any], result).rowcount != 1:
+            if result.rowcount != 1:
                 raise RevisionConflict("override changed; reload before editing")
         self.session.add(
             ScrapeOverrideHistoryRow(

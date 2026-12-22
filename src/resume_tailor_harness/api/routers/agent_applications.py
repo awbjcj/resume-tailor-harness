@@ -1,6 +1,6 @@
 """Authenticated, tenant-scoped application preparation for agent harnesses."""
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Literal
 
@@ -38,7 +38,7 @@ router = APIRouter(
 
 
 @contextmanager
-def _errors() -> Iterator[None]:
+def _errors() -> Generator[None]:
     try:
         yield
     except service.ApplicationWorkflowError as exc:

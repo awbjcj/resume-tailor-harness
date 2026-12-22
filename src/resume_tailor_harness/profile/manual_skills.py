@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 import tempfile
 import threading
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated, Literal, Union
@@ -34,7 +34,7 @@ _MANUAL_PROCESS_LOCKS: dict[Path, FileLock] = {}
 
 
 @contextmanager
-def manual_skills_lock(profile_dir: str | Path) -> Iterator[None]:
+def manual_skills_lock(profile_dir: str | Path) -> Generator[None]:
     """Serialize live facts, ledger, and derived-matrix mutations."""
     key = Path(profile_dir).resolve()
     with _MANUAL_SKILLS_LOCKS_GUARD:

@@ -8,12 +8,11 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sqlalchemy import func, select, text
-from sqlmodel import Session, col
+from sqlmodel import Session
 
 from resume_tailor_harness.discovery.connectors.dates import parse_iso_datetime
 from resume_tailor_harness.discovery.ingest import IngestOutcome, save_or_upgrade
-from resume_tailor_harness.tracking.tables import Job
+from resume_tailor_harness.tracking.repository import count_active_jobs
 
 _COLUMNS = ("title", "company", "url", "location", "jd_text", "posted_at")
 _MISSING_JD = (
@@ -74,11 +73,8 @@ def import_jobs_file(
     remaining: int | None = None
     if max_active_jobs is not None and max_active_jobs > 0:
         if not session.in_transaction():
-            session.execute(text("BEGIN IMMEDIATE"))
-        active = session.execute(
-            select(func.count()).select_from(Job).where(col(Job.archived_at).is_(None))
-        ).scalar_one()
-        remaining = max(max_active_jobs - int(active), 0)
+            session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        remaining = max(max_active_jobs - count_active_jobs(session), 0)
     for row_number, raw in enumerate(rows, start=1):
         if not isinstance(raw, dict):
             report.errors.append((row_number, "row must be an object"))

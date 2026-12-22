@@ -19,7 +19,7 @@ noticed in a bill.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -88,7 +88,7 @@ class QueryCounts:
 
 
 @contextmanager
-def count_queries(engine: Engine, *, record_sql: bool = False) -> Iterator[QueryCounts]:
+def count_queries(engine: Engine, *, record_sql: bool = False) -> Generator[QueryCounts]:
     """Count every statement ``engine`` executes inside the block.
 
     Hooks ``before_cursor_execute`` rather than wrapping ``Session`` so that
@@ -146,7 +146,7 @@ class ConnectionCounts:
 
 
 @contextmanager
-def count_connections() -> Iterator[ConnectionCounts]:
+def count_connections() -> Generator[ConnectionCounts]:
     """Count httpx client construction and request dispatch inside the block.
 
     Client construction stands in for connection setup: httpx opens a fresh
@@ -231,7 +231,7 @@ def _token(metrics: Any, name: str) -> int:
 
 
 @contextmanager
-def count_prompt_tokens() -> Iterator[TokenCounts]:
+def count_prompt_tokens() -> Generator[TokenCounts]:
     """Tally token metrics off the ``record_call`` path.
 
     Wraps the recorder rather than the agent so the count is identical to what

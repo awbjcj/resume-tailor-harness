@@ -179,6 +179,12 @@ def company_rename_collision(
     )
 
 
+def count_active_jobs(session: Session) -> int:
+    return session.exec(
+        select(func.count()).select_from(Job).where(col(Job.archived_at).is_(None))
+    ).one()
+
+
 def status_counts(session: Session) -> dict[str, int]:
     archived_col = cast(Any, Job.archived_at)
     rows = session.exec(
@@ -582,7 +588,7 @@ def delete_job_row(session: Session, job: Job, *, commit: bool = True) -> None:
     """
     # Keep the source's observation history without letting a reused SQLite
     # job id inherit the previous posting's facts and overrides.
-    session.execute(
+    session.exec(
         update(ScrapeObservationRow)
         .where(col(ScrapeObservationRow.job_id) == job.id)
         .values(job_id=None, applied=False)
