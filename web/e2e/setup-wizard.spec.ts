@@ -175,7 +175,9 @@ test("setup actions stay fully reachable at 320px", async ({ page }) => {
     await skip.focus();
     await expect(skip).toBeInViewport({ ratio: 1 });
     const save = page.getByRole("button", { name: "Save & continue" });
-    await save.scrollIntoViewIfNeeded();
+    await save.evaluate((button) =>
+      button.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }),
+    );
     await expect(save).toBeInViewport({ ratio: 1 });
   }
 });
