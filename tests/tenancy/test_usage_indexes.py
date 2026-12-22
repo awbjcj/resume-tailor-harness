@@ -35,7 +35,7 @@ WHERE own_key IS 0 AND ts >= :start
 def _plan(engine, sql: str) -> str:
     with Session(engine) as session:
         rows = session.execute(
-            text(f"EXPLAIN QUERY PLAN {sql}"), {"start": NOW}
+            text(f"EXPLAIN QUERY PLAN {sql}"), {"start": NOW.isoformat(" ")}
         ).fetchall()
     return " | ".join(str(row[-1]) for row in rows)
 

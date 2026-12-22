@@ -3214,7 +3214,21 @@
         "title": "ApplicationQuestionUpdate",
         "type": "object"
       },
+      "ApplicationStatus": {
+        "description": "The employer-side funnel status for a submitted application.",
+        "enum": [
+          "ready",
+          "submitted",
+          "interview",
+          "offer",
+          "rejected",
+          "closed"
+        ],
+        "title": "ApplicationStatus",
+        "type": "string"
+      },
       "ApplicationUpsert": {
+        "description": "Omitted fields keep their existing values. New applications start ready.",
         "properties": {
           "notes": {
             "anyOf": [
@@ -3228,13 +3242,9 @@
             "title": "Notes"
           },
           "status": {
-            "title": "Status",
-            "type": "string"
+            "$ref": "#/components/schemas/ApplicationStatus"
           }
         },
-        "required": [
-          "status"
-        ],
         "title": "ApplicationUpsert",
         "type": "object"
       },
@@ -12631,6 +12641,10 @@
       },
       "ModelOption": {
         "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -12653,14 +12667,28 @@
           "supportsReasoning": {
             "title": "Supportsreasoning",
             "type": "boolean"
+          },
+          "tiers": {
+            "items": {
+              "enum": [
+                "cheap",
+                "mid",
+                "premium"
+              ],
+              "type": "string"
+            },
+            "title": "Tiers",
+            "type": "array"
           }
         },
         "required": [
           "id",
           "label",
+          "available",
           "supportsReasoning",
           "supportsNativeSearch",
-          "reasoningEfforts"
+          "reasoningEfforts",
+          "tiers"
         ],
         "title": "ModelOption",
         "type": "object"
@@ -12684,7 +12712,7 @@
             "title": "Cheapreasoningeffort"
           },
           "midModel": {
-            "default": "openai:gpt-6.1-terra",
+            "default": "openai:gpt-6.2-sol",
             "title": "Midmodel",
             "type": "string"
           },
@@ -12700,7 +12728,7 @@
             "title": "Midreasoningeffort"
           },
           "premiumModel": {
-            "default": "claude-opus-5",
+            "default": "claude-opus-5-5",
             "title": "Premiummodel",
             "type": "string"
           },

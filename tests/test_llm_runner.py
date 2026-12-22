@@ -30,10 +30,9 @@ def test_split_provider_unknown_prefix_stays_anthropic():
 
 
 def test_resolve_api_key_reads_provider_specific_setting(monkeypatch):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "ak")
-    monkeypatch.setenv("OPENAI_API_KEY", "ok")
-    monkeypatch.setenv("GEMINI_API_KEY", "gk")
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "dk")
+    for provider, key in (("ANTHROPIC", "ak"), ("OPENAI", "ok"), ("GEMINI", "gk"), ("DEEPSEEK", "dk")):
+        monkeypatch.setenv(f"{provider}_ROUTE_MODE", "api")
+        monkeypatch.setenv(f"{provider}_API_KEY", key)
     from resume_tailor_harness.config import env_settings
 
     env_settings.cache_clear()

@@ -1,3 +1,7 @@
+import asyncio
+
+import pytest
+
 from resume_tailor_harness.models.job import JobCriteria
 from resume_tailor_harness.models.profile import (
     Bullet,
@@ -22,6 +26,7 @@ from resume_tailor_harness.tailor.workflow import (
     TailorRound,
     _has_regressed,
     _is_citation_slip,
+    arun_tailor_review,
     run_tailor_review,
 )
 
@@ -142,9 +147,6 @@ def test_one_page_draft_and_revision_keep_unsupported_summary_visible_to_gates()
 
 
 def test_async_one_page_revisions_apply_same_summary_policy():
-    import asyncio
-    from resume_tailor_harness.tailor.workflow import arun_tailor_review
-
     class SummaryAgent(_ContentAgent):
         def run(self, prompt):
             return _Result(
@@ -213,10 +215,6 @@ def test_rounds_record_stage_seconds_on_the_round_the_content_enters():
 
 
 def test_arun_tailor_review_passes_with_async_agents():
-    import asyncio
-
-    from resume_tailor_harness.tailor.workflow import arun_tailor_review
-
     class _Content:
         def run(self, prompt):
             raise NotImplementedError
@@ -263,13 +261,10 @@ def test_arun_tailor_review_passes_with_async_agents():
 
 
 def test_arun_evidence_portfolio_runs_once_and_reaches_the_writer():
-    import asyncio
-
     from resume_tailor_harness.models.evidence_portfolio import (
         EvidencePortfolio,
         PortfolioSelection,
     )
-    from resume_tailor_harness.tailor.workflow import arun_tailor_review
 
     class _AsyncWriter:
         def __init__(self):
@@ -687,75 +682,6 @@ def test_regression_guard_catches_a_gate_regression():
     )
 
 
-def test_revision_builds_on_the_best_round_not_the_last():
-    # A regressed round used to become the base for the next one, so a bad
-    # revision compounded instead of being discarded.
-    class _Scores:
-        def __init__(self):
-            self.scores = iter([80, 60, 90])
-
-        def run(self, prompt):
-            return _Result(
-                ReviewCritique(
-                    reviewer="ats-keyword", score=next(self.scores), passed=False
-                )
-            )
-
-        async def arun(self, prompt):
-            return self.run(prompt)
-
-    class _Reviser:
-        """Emits a uniquely named resume each round and records what it was given."""
-
-        def __init__(self):
-            self.calls = 0
-            self.received = []
-
-        def run(self, prompt):
-            self.received.append(prompt)
-            self.calls += 1
-            return _Result(
-                ResumeContent(contact=Contact(name=f"revision-{self.calls}"))
-            )
-
-        async def arun(self, prompt):
-            return self.run(prompt)
-
-    class _Draft:
-        def run(self, prompt):
-            return _Result(ResumeContent(contact=Contact(name="draft")))
-
-        async def arun(self, prompt):
-            return self.run(prompt)
-
-    reviser = _Reviser()
-    rounds = run_tailor_review(
-        "jd",
-        JobCriteria(),
-        ProfileFacts(contact=Contact(name="Ada")),
-        ReviewConfig(
-            max_rounds=3,
-            score_threshold=95,
-            early_stop_on_regression=False,
-            reviewers=[ReviewerSpec(name="ats-keyword", weight=1)],
-        ),
-        _Draft(),
-        {"ats-keyword": _Scores()},
-        reviser,
-    )
-
-    assert [r.verdict.aggregate_score for r in rounds] == [80, 60, 90]
-    # Round 2 (score 60) regressed from round 1 (score 80), so the third round's
-    # revision is composed from round 1's content. Round 2 is present only as
-    # diagnostic context for its latest review feedback.
-    base_section, latest_section = reviser.received[1].split(
-        "LATEST REVIEWED ATTEMPT", maxsplit=1
-    )
-    assert '"name":"draft"' in base_section
-    assert "revision-1" not in base_section
-    assert '"name":"revision-1"' in latest_section
-
-
 class _ClosedLoopFactCheck:
     def __init__(self):
         self.calls = 0
@@ -791,8 +717,8 @@ class _ClosedLoopFactCheck:
 
 
 class _ClosedLoopScores:
-    def __init__(self):
-        self.scores = iter([80, 90, 96])
+    def __init__(self, scores):
+        self.scores = iter(scores)
 
     def run(self, prompt):
         score = next(self.scores)
@@ -809,170 +735,112 @@ class _ClosedLoopScores:
         return self.run(prompt)
 
 
-class _ClosedLoopDraft:
-    def __init__(self, name):
-        self.name = name
+class _ClosedLoopWriter:
+    """Vary the summary by round while keeping the applicant's identity intact."""
 
-    def run(self, prompt):
-        return _Result(ResumeContent(contact=Contact(name=self.name)))
-
-    async def arun(self, prompt):
-        return self.run(prompt)
-
-
-class _ClosedLoopReviser:
-    def __init__(self, prefix):
-        self.prefix = prefix
-        self.calls = 0
+    def __init__(self, *summaries):
+        self.summaries = iter(summaries)
         self.received = []
 
     def run(self, prompt):
         self.received.append(prompt)
-        self.calls += 1
         return _Result(
-            ResumeContent(contact=Contact(name=f"{self.prefix}-{self.calls}"))
+            ResumeContent(
+                contact=Contact(name="Ada"),
+                summary=next(self.summaries),
+                summary_provenance=["role"],
+            )
         )
 
     async def arun(self, prompt):
         return self.run(prompt)
 
 
-def _closed_loop_config():
-    return ReviewConfig(
-        max_rounds=3,
-        score_threshold=95,
-        early_stop_on_regression=False,
-        reviewers=[
-            ReviewerSpec(name="fact-check", gate=True, weight=0),
-            ReviewerSpec(name="ats-keyword", weight=1),
-        ],
+def _closed_loop_profile():
+    return ProfileFacts(
+        contact=Contact(name="Ada"),
+        experience=[Experience(id="role", company="AE", title="Engineer")],
     )
 
 
-def test_regressed_round_uses_best_base_with_latest_fact_check_feedback():
-    reviser = _ClosedLoopReviser("revision")
+@pytest.mark.parametrize(
+    "scores,base_round",
+    [([80, 60, 90], 1), ([50, 70, 90], 2)],
+    ids=["regression", "improvement"],
+)
+def test_revision_builds_on_the_best_round(scores, base_round):
+    reviser = _ClosedLoopWriter("AE engineer", "Engineer, AE")
     rounds = run_tailor_review(
         "jd",
         JobCriteria(),
-        ProfileFacts(contact=Contact(name="Ada")),
-        _closed_loop_config(),
-        _ClosedLoopDraft("safe-draft"),
-        {
-            "fact-check": _ClosedLoopFactCheck(),
-            "ats-keyword": _ClosedLoopScores(),
-        },
-        reviser,
-    )
-
-    assert [round_.verdict.aggregate_score for round_ in rounds] == [80, 90, 96]
-    third_round_prompt = reviser.received[1]
-    assert "REVISION BASE RESUME (round 1)" in third_round_prompt
-    assert '"name":"safe-draft"' in third_round_prompt
-    assert (
-        "LATEST REVIEWED ATTEMPT (round 2; diagnostic reference only)"
-        in third_round_prompt
-    )
-    assert '"name":"revision-1"' in third_round_prompt
-    assert "Failed gates: fact-check" in third_round_prompt
-    assert "Round two introduced an unsupported metric" in third_round_prompt
-    assert "Remove the unsupported 400-hour claim" in third_round_prompt
-    assert "ats-score-90" in third_round_prompt
-    assert "fact-check-clean-round-1" not in third_round_prompt
-
-
-def test_async_regressed_round_uses_best_base_with_latest_fact_check_feedback():
-    import asyncio
-
-    from resume_tailor_harness.tailor.workflow import arun_tailor_review
-
-    reviser = _ClosedLoopReviser("async-revision")
-
-    async def go():
-        return await arun_tailor_review(
-            "jd",
-            JobCriteria(),
-            ProfileFacts(contact=Contact(name="Ada")),
-            _closed_loop_config(),
-            _ClosedLoopDraft("async-safe-draft"),
-            {
-                "fact-check": _ClosedLoopFactCheck(),
-                "ats-keyword": _ClosedLoopScores(),
-            },
-            reviser,
-            sem=asyncio.Semaphore(4),
-        )
-
-    rounds = asyncio.run(go())
-
-    assert [round_.verdict.aggregate_score for round_ in rounds] == [80, 90, 96]
-    third_round_prompt = reviser.received[1]
-    assert "REVISION BASE RESUME (round 1)" in third_round_prompt
-    assert '"name":"async-safe-draft"' in third_round_prompt
-    assert (
-        "LATEST REVIEWED ATTEMPT (round 2; diagnostic reference only)"
-        in third_round_prompt
-    )
-    assert '"name":"async-revision-1"' in third_round_prompt
-    assert "Failed gates: fact-check" in third_round_prompt
-    assert "Round two introduced an unsupported metric" in third_round_prompt
-    assert "Remove the unsupported 400-hour claim" in third_round_prompt
-
-
-def test_revision_base_is_unchanged_when_rounds_improve():
-    # Regression guard: monotonic improvement must behave exactly as before.
-    class _Scores:
-        def __init__(self):
-            self.scores = iter([50, 70, 90])
-
-        def run(self, prompt):
-            return _Result(
-                ReviewCritique(
-                    reviewer="ats-keyword", score=next(self.scores), passed=False
-                )
-            )
-
-        async def arun(self, prompt):
-            return self.run(prompt)
-
-    class _Reviser:
-        def __init__(self):
-            self.calls = 0
-            self.received = []
-
-        def run(self, prompt):
-            self.received.append(prompt)
-            self.calls += 1
-            return _Result(
-                ResumeContent(contact=Contact(name=f"revision-{self.calls}"))
-            )
-
-        async def arun(self, prompt):
-            return self.run(prompt)
-
-    class _Draft:
-        def run(self, prompt):
-            return _Result(ResumeContent(contact=Contact(name="draft")))
-
-        async def arun(self, prompt):
-            return self.run(prompt)
-
-    reviser = _Reviser()
-    run_tailor_review(
-        "jd",
-        JobCriteria(),
-        ProfileFacts(contact=Contact(name="Ada")),
+        _closed_loop_profile(),
         ReviewConfig(
             max_rounds=3,
             score_threshold=95,
             early_stop_on_regression=False,
             reviewers=[ReviewerSpec(name="ats-keyword", weight=1)],
         ),
-        _Draft(),
-        {"ats-keyword": _Scores()},
+        _ClosedLoopWriter("Engineer at AE"),
+        {"ats-keyword": _ClosedLoopScores(scores)},
         reviser,
     )
 
-    assert "revision-1" in reviser.received[1]
+    assert [r.verdict.aggregate_score for r in rounds] == scores
+    prompt = reviser.received[1]
+    assert f"REVISION BASE RESUME (round {base_round})" in prompt
+    base, _, latest = prompt.partition("LATEST REVIEWED ATTEMPT")
+    if base_round == 1:
+        assert '"summary":"Engineer at AE"' in base
+        assert '"summary":"AE engineer"' not in base
+        assert '"summary":"AE engineer"' in latest
+    else:
+        assert '"summary":"AE engineer"' in base
+        assert not latest
+
+
+@pytest.mark.parametrize("asynchronous", [False, True], ids=["sync", "async"])
+def test_regressed_round_uses_best_base_with_latest_fact_check_feedback(asynchronous):
+    reviser = _ClosedLoopWriter("AE engineer", "Engineer, AE")
+    scores = [80, 90, 96]
+    args = (
+        "jd",
+        JobCriteria(),
+        _closed_loop_profile(),
+        ReviewConfig(
+            max_rounds=3,
+            score_threshold=95,
+            early_stop_on_regression=False,
+            reviewers=[
+                ReviewerSpec(name="fact-check", gate=True, weight=0),
+                ReviewerSpec(name="ats-keyword", weight=1),
+            ],
+        ),
+        _ClosedLoopWriter("Engineer at AE"),
+        {
+            "fact-check": _ClosedLoopFactCheck(),
+            "ats-keyword": _ClosedLoopScores(scores),
+        },
+        reviser,
+    )
+    if asynchronous:
+        rounds = asyncio.run(arun_tailor_review(*args, sem=asyncio.Semaphore(4)))
+    else:
+        rounds = run_tailor_review(*args)
+
+    assert [round_.verdict.aggregate_score for round_ in rounds] == scores
+    third_round_prompt = reviser.received[1]
+    assert "REVISION BASE RESUME (round 1)" in third_round_prompt
+    assert '"summary":"Engineer at AE"' in third_round_prompt
+    assert (
+        "LATEST REVIEWED ATTEMPT (round 2; diagnostic reference only)"
+        in third_round_prompt
+    )
+    assert '"summary":"AE engineer"' in third_round_prompt
+    assert "Failed gates: fact-check" in third_round_prompt
+    assert "Round two introduced an unsupported metric" in third_round_prompt
+    assert "Remove the unsupported 400-hour claim" in third_round_prompt
+    assert "ats-score-90" in third_round_prompt
+    assert "fact-check-clean-round-1" not in third_round_prompt
 
 
 def _slip_config(budget: int) -> ReviewConfig:

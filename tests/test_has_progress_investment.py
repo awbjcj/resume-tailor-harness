@@ -1,8 +1,19 @@
+import pytest
 from sqlmodel import Session
 
 from resume_tailor_harness.db import init_db, make_engine
-from resume_tailor_harness.tracking.repository import has_progress, progressed_job_ids
-from resume_tailor_harness.tracking.tables import Application, ApplicationEvent, Job
+from resume_tailor_harness.tracking.repository import (
+    delete_job,
+    has_progress,
+    progressed_job_ids,
+    update_application_status,
+)
+from resume_tailor_harness.tracking.tables import (
+    Application,
+    ApplicationEvent,
+    Job,
+    Notification,
+)
 
 
 def _require_id(value: int | None) -> int:
@@ -25,10 +36,22 @@ def _setup(**app_kwargs):
     return session, job, app
 
 
-def test_empty_ready_application_is_not_progress():
-    session, job, _ = _setup(status="ready")
-    assert has_progress(session, _require_id(job.id)) is False
-    assert progressed_job_ids(session) == set()
+@pytest.mark.parametrize(
+    "fields,invested",
+    [
+        ({}, False),
+        ({"notes": "   "}, False),
+        ({"notes": "applied via referral"}, True),
+        ({"status": "submitted"}, True),
+        ({"resume_version_id": 1}, True),
+        ({"cover_letter_id": 1}, True),
+    ],
+)
+def test_application_investment_guards_agree(fields, invested):
+    session, job, _ = _setup(**fields)
+    job_id = _require_id(job.id)
+    assert has_progress(session, job_id) is invested
+    assert progressed_job_ids(session) == ({job_id} if invested else set())
 
 
 def test_application_with_one_event_is_progress():
@@ -44,26 +67,33 @@ def test_application_with_one_event_is_progress():
     assert progressed_job_ids(session) == {job_id}
 
 
-def test_non_ready_status_is_progress():
-    session, job, _ = _setup(status="submitted")
+def test_resetting_status_does_not_erase_submission_history():
+    session, job, app = _setup()
+    app_id = _require_id(app.id)
+    update_application_status(session, app_id, "submitted")
+    update_application_status(session, app_id, "ready")
     job_id = _require_id(job.id)
+    assert app.submitted_at is not None
     assert has_progress(session, job_id) is True
     assert progressed_job_ids(session) == {job_id}
+    assert delete_job(session, job_id) is False
 
 
-def test_notes_are_progress():
-    session, job, _ = _setup(status="ready", notes="applied via referral")
-    assert has_progress(session, _require_id(job.id)) is True
-
-
-def test_blank_notes_are_not_progress():
-    session, job, _ = _setup(status="ready", notes="   ")
-    assert has_progress(session, _require_id(job.id)) is False
-
-
-def test_selected_artifact_pointer_is_progress():
-    session, job, _ = _setup(status="ready", resume_version_id=1)
-    assert has_progress(session, _require_id(job.id)) is True
+def test_mailbox_proposals_cannot_be_orphaned_by_deleting_a_ready_application():
+    session, job, app = _setup()
+    session.add(
+        Notification(
+            application_id=_require_id(app.id),
+            message_id="m1",
+            kind="interview",
+            proposed_status="interview",
+            evidence="Please schedule a call",
+        )
+    )
+    session.commit()
+    job_id = _require_id(job.id)
+    assert progressed_job_ids(session, [job_id]) == {job_id}
+    assert delete_job(session, job_id) is False
 
 
 def test_job_status_check_is_unchanged():

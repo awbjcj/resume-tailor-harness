@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
 import json
 from typing import Any
 
 from sqlalchemy import update
-from sqlmodel import Session, col
+from sqlmodel import Session, col, select
 
 from resume_tailor_harness.gmail.classify import classify_email
 from resume_tailor_harness.gmail.client import EmailMessage
@@ -29,12 +30,46 @@ from resume_tailor_harness.tracking.repository import (
 from resume_tailor_harness.tracking.tables import (
     Application,
     ApplicationStatus,
+    Job,
     Notification,
 )
 
 
 class NotificationConflictError(Exception):
     """A reviewed proposal is no longer current enough to capture an event."""
+
+
+@dataclass(frozen=True)
+class NotificationView:
+    """A review card remains visible even if its Application or Job is gone."""
+
+    notification: Notification
+    job_id: int | None = None
+    company: str | None = None
+    title: str | None = None
+
+
+def pending_notification_views(session: Session) -> list[NotificationView]:
+    query = (
+        select(Notification, Job.id, Job.company, Job.title)
+        .outerjoin(Application, col(Notification.application_id) == Application.id)
+        .outerjoin(Job, col(Application.job_id) == Job.id)
+        .where(Notification.state == "pending")
+        .order_by(col(Notification.id))
+    )
+    return [NotificationView(*row) for row in session.exec(query)]
+
+
+def reviewed_notification_view(
+    session: Session, notification: Notification
+) -> NotificationView:
+    """Keep the exact claimed notification and look up only its Job label."""
+    label = session.exec(
+        select(Job.id, Job.company, Job.title)
+        .join(Application, col(Application.job_id) == Job.id)
+        .where(Application.id == notification.application_id)
+    ).first()
+    return NotificationView(notification, *label) if label else NotificationView(notification)
 
 
 def notification_revision(notification: Notification) -> str:
@@ -129,7 +164,7 @@ def accept_notification(
     try:
         # Claim before loading: the write serializes concurrent accept/sync
         # transactions and a stale identity-map object cannot bypass this gate.
-        claimed = session.execute(
+        claimed = session.exec(
             update(Notification)
             .where(
                 col(Notification.id) == notification_id,
@@ -163,7 +198,7 @@ def accept_notification(
                 for status in ApplicationStatus
                 if _is_forward(status.value, notification.proposed_status)
             ]
-            changed = session.execute(
+            changed = session.exec(
                 update(Application)
                 .where(
                     col(Application.id) == notification.application_id,
@@ -194,7 +229,7 @@ def accept_notification(
 
 
 def dismiss_notification(session: Session, notification_id: int) -> Notification | None:
-    claimed = session.execute(
+    claimed = session.exec(
         update(Notification)
         .where(
             col(Notification.id) == notification_id,

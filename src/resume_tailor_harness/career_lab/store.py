@@ -61,6 +61,33 @@ def list_sessions(
     return rows
 
 
+def list_session_summaries(
+    root: Path | str,
+    *,
+    job_id: int | None = None,
+    include_archived: bool = False,
+) -> list[dict]:
+    """List compact history rows while validating the complete source file."""
+    rows = store.list_projected(
+        root,
+        lambda session: {
+            "session_id": session.session_id,
+            "title": session.title,
+            "goal": session.goal,
+            "started_at": session.started_at,
+            "ended_at": session.ended_at,
+            "status": session.status,
+            "archived_at": session.archived_at,
+            "job_id": session.job_id,
+            "turn_count": len(session.turns),
+        },
+        include_archived=include_archived,
+    )
+    if job_id is not None:
+        rows = [row for row in rows if row["job_id"] == job_id]
+    return rows
+
+
 def active_session_for_job(root: Path | str, job_id: int | None) -> dict | None:
     """The open thread for one job — or the un-anchored one when ``job_id`` is None."""
     return next(

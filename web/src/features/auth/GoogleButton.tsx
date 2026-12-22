@@ -1,8 +1,8 @@
+import { useId } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api, unwrap } from "@/lib/api/client";
 import { useSearchParams } from "react-router-dom";
 import { rememberTaskDestination, taskDestination } from "@/lib/task-continuation";
@@ -28,6 +28,7 @@ export function GoogleButton({
   disabledReason?: string;
 }) {
   const [params] = useSearchParams();
+  const descriptionId = useId();
   const health = useQuery({
     queryKey: ["health"],
     queryFn: () => unwrap(api.GET("/api/health")),
@@ -52,27 +53,26 @@ export function GoogleButton({
       : health.data?.googleOauthConfigured
         ? undefined
         : "Google sign-in is not configured on this server.");
-  const button = (
-    <Button
-      type="button"
-      variant="outline"
-      className="w-full"
-      disabled={Boolean(reason) || start.isPending}
-      onClick={() => start.mutate()}
-    >
-      {start.isPending ? <Spinner data-icon="inline-start" /> : <GoogleMark />}
-      Continue with Google
-    </Button>
-  );
+  const description = reason || (mode === "register"
+    ? "Google verifies your email and creates a passwordless account."
+    : undefined);
   return (
     <div>
-      {reason ? (
-        <Tooltip>
-          <TooltipTrigger render={<span className="block" />}>{button}</TooltipTrigger>
-          <TooltipContent>{reason}</TooltipContent>
-        </Tooltip>
-      ) : (
-        button
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        disabled={Boolean(reason) || start.isPending}
+        aria-describedby={description ? descriptionId : undefined}
+        onClick={() => start.mutate()}
+      >
+        {start.isPending ? <Spinner data-icon="inline-start" /> : <GoogleMark />}
+        Continue with Google
+      </Button>
+      {description && (
+        <p id={descriptionId} className={mode === "login" && health.isPending && !disabledReason ? "sr-only" : "mt-2 text-center text-sm text-muted-foreground"}>
+          {description}
+        </p>
       )}
       {start.isError ? <p className="mt-2 text-xs text-destructive" role="alert">{start.error.message}</p> : null}
     </div>

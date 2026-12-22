@@ -20,6 +20,38 @@ def test_settings_reads_env_file(tmp_path):
     assert settings.github_token == "ghp-test"
 
 
+def test_offline_suite_ignores_implicit_dotenv_but_accepts_explicit_config(
+    tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    env = tmp_path / ".env"
+    env.write_text(
+        "SUB2API_ANTHROPIC_KEY=offline-fixture\nOPENAI_DECISIONS_ENABLED=true\n",
+        encoding="utf-8",
+    )
+
+    assert not Settings().sub2api_anthropic_key
+    assert not Settings().openai_decisions_enabled
+    explicit = _settings(env_file=str(env))
+    assert explicit.sub2api_anthropic_key == "offline-fixture"
+    assert explicit.openai_decisions_enabled
+    monkeypatch.setenv("SUB2API_ANTHROPIC_KEY", "test-override")
+    assert Settings().sub2api_anthropic_key == "test-override"
+
+
+def test_settings_diagnostics_omit_credentials():
+    fields = {
+        name
+        for name in Settings.model_fields
+        if name.endswith(("_key", "_token", "_secret", "_password"))
+    } | {"auth_password_hash", "application_vault_keys", "db_url"}
+    settings = Settings().model_copy(update=dict.fromkeys(fields, "private-fixture"))
+
+    assert "private-fixture" not in repr(settings)
+    assert "private-fixture" not in str(settings)
+    assert settings.sub2api_anthropic_key == "private-fixture"
+
+
 def test_settings_have_safe_defaults():
     settings = _settings(env_file=None)
     assert settings.anthropic_api_key == ""
@@ -67,8 +99,8 @@ def test_settings_has_cheap_model_default():
 
 def test_settings_has_model_tier_defaults():
     settings = _settings(env_file=None)
-    assert settings.mid_model == "openai:gpt-6.1-terra"
-    assert settings.premium_model == "claude-opus-5"
+    assert settings.mid_model == "openai:gpt-6.2-sol"
+    assert settings.premium_model == "claude-opus-5-5"
 
 
 def test_concurrency_settings_defaults(monkeypatch):

@@ -1,6 +1,10 @@
 """Pure .env read/merge/format. The actual file write lives in writer.py."""
 
 
+class InvalidEnvValue(ValueError):
+    """A managed setting cannot be represented by the line-based format."""
+
+
 def parse_env(text: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for line in text.splitlines():
@@ -26,6 +30,9 @@ def merge_env(existing: dict[str, str], updates: dict[str, str]) -> dict[str, st
 
 
 def _fmt_value(value: str) -> str:
+    # Match parse_env's splitlines(), including Unicode line separators.
+    if "\0" in value or (value and value.splitlines() != [value]):
+        raise InvalidEnvValue("Settings must be single-line values without null bytes.")
     if value == "" or any(c in value for c in " #\"'"):
         return '"' + value.replace('"', '\\"') + '"'
     return value

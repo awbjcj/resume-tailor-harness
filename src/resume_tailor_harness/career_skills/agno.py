@@ -43,20 +43,18 @@ class ReadOnlySkills(Skills):
         )
 
         path = self.verified.directory / "SKILL.md"
-        if (
-            path.is_symlink()
-            or path.resolve().parent != self.verified.directory.resolve()
-        ):
+        # The registry stored the resolved directory at verification time.
+        # Resolving it again on both sides would follow a replaced parent.
+        if path.is_symlink() or path.resolve() != path or not path.is_file():
             raise ValueError("Skill path changed")
         with path.open("rb") as handle:
             raw = handle.read(MAX_SKILL_BYTES + 1)
-        raw = _canonical_bytes(raw)
-        if (
-            len(raw) > MAX_SKILL_BYTES
-            or hashlib.sha256(raw).hexdigest() != self.verified.ref.sha256
-        ):
+        if len(raw) > MAX_SKILL_BYTES:
             raise ValueError("Skill content changed after verification")
-        return raw.decode("utf-8")
+        canonical = _canonical_bytes(raw)
+        if hashlib.sha256(canonical).hexdigest() != self.verified.ref.sha256:
+            raise ValueError("Skill content changed after verification")
+        return canonical.decode("utf-8")
 
 
 def skill_kwargs(skill: VerifiedSkill) -> dict[str, Skills]:

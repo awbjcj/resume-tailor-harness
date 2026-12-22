@@ -281,8 +281,15 @@ class ResumeHarness(ApplicationAPI, OperationAPI):
     def get_resume(self, version_id: int) -> JSON:
         return self._request("GET", f"resume-versions/{_id(version_id)}/content").json()
 
+    def _download_pdf(self, path: str) -> bytes:
+        content = self._request("GET", path).content
+        # A gateway may return a sign-in or error page with HTTP 200.
+        if not content.startswith(b"%PDF-"):
+            raise ResponseValidationError("Expected a PDF attachment")
+        return content
+
     def download_resume(self, version_id: int) -> bytes:
-        return self._request("GET", f"resume-versions/{_id(version_id)}/pdf").content
+        return self._download_pdf(f"resume-versions/{_id(version_id)}/pdf")
 
     def download_cover_letter(self, cover_letter_id: int) -> bytes:
-        return self._request("GET", f"cover-letters/{_id(cover_letter_id)}/pdf").content
+        return self._download_pdf(f"cover-letters/{_id(cover_letter_id)}/pdf")

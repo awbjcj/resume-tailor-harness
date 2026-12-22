@@ -524,31 +524,28 @@ def ensure_application_submitted_events(engine: Engine) -> None:
         }
         if not {"applications", "application_events"}.issubset(tables):
             return
-        rows = conn.execute(
+        missing = (
+            "FROM applications a "
+            "WHERE a.submitted_at IS NOT NULL AND NOT EXISTS ("
+            "  SELECT 1 FROM application_events e "
+            "  WHERE e.application_id = a.id "
+            "    AND e.kind = 'application_submitted')"
+        )
+        # Most startups have nothing to migrate. Avoid taking a write lock
+        # then, and recheck eligibility in the single insert when needed.
+        if conn.execute(text(f"SELECT 1 {missing} LIMIT 1")).first() is None:
+            return
+        conn.execute(
             text(
-                "SELECT a.id, a.submitted_at FROM applications a "
-                "WHERE a.submitted_at IS NOT NULL AND NOT EXISTS ("
-                "  SELECT 1 FROM application_events e "
-                "  WHERE e.application_id = a.id "
-                "    AND e.kind = 'application_submitted')"
-            )
-        ).fetchall()
-        for application_id, submitted_at in rows:
-            conn.execute(
-                text(
-                    "INSERT INTO application_events ("
-                    "  application_id, kind, sequence, occurred_at, all_day, "
-                    "  result, source, schema_version, created_at, updated_at"
-                    ") VALUES ("
-                    "  :application_id, 'application_submitted', 1, :occurred_at, 1, "
-                    "  'advanced', 'migration', 1, :now, :now)"
-                ),
-                {
-                    "application_id": application_id,
-                    "occurred_at": submitted_at,
-                    "now": utcnow(),
-                },
-            )
+                "INSERT INTO application_events ("
+                "  application_id, kind, sequence, occurred_at, all_day, "
+                "  result, source, schema_version, created_at, updated_at"
+                ") SELECT a.id, 'application_submitted', 1, a.submitted_at, 1, "
+                "  'advanced', 'migration', 1, :now, :now "
+                + missing
+            ),
+            {"now": utcnow().isoformat(" ")},
+        )
 
 
 def ensure_application_event_sequence_override_column(engine: Engine) -> None:

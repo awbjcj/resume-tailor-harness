@@ -2,7 +2,9 @@
 
 ## Supported versions
 
-This project is developed on `main`. Security fixes are applied to `main` only.
+Development targets `dev`. Production runs from `main`. Security fixes follow
+the [branch rules](../AGENTS.md#branching), including the urgent hotfix path
+and immediate merge back into `dev`.
 
 ## Reporting a vulnerability
 

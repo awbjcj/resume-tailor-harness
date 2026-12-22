@@ -44,10 +44,28 @@ describe("automatic i18n build transform", () => {
     `, { babelrc: false, configFile: false, parserOpts: { plugins: ["jsx"] }, plugins: [autoI18nPlugin] });
 
     expect(result?.code).toContain('row.status === "ready"');
-    expect(result?.code).not.toContain('"Active"');
-    expect(result?.code).not.toContain('"Complete"');
+    expect(result?.code).toMatch(/\.t\("auto\.\w+", "Active"\)/);
+    expect(result?.code).toMatch(/\.t\("auto\.\w+", "Complete"\)/);
     expect(result?.code).not.toContain("`Added");
     expect(result?.code?.match(/\.t\("auto\./g)).toHaveLength(4);
+  });
+
+  it("interpolates route-local English defaults before and after switching languages", async () => {
+    const result = await transformAsync(
+      'function render(title) { const label = `Added ${title}`; return label; }',
+      { babelrc: false, configFile: false, plugins: [autoI18nPlugin] },
+    );
+    const code = result?.code ?? "";
+    const importLine = /import (\w+) from "@\/i18n";/;
+    const identifier = code.match(importLine)?.[1];
+    expect(identifier).toBeTruthy();
+    const render = new Function(identifier!, `${code.replace(importLine, "")}\nreturn render;`)(i18n);
+    await changeLanguage("en");
+    expect(render("Go")).toBe("Added Go");
+    await changeLanguage("zh-CN");
+    expect(render("Go")).toBe("新增：Go");
+    await changeLanguage("en");
+    expect(render("Go")).toBe("Added Go");
   });
 
   it("uses the selected language for implicit and fixed English locale formatting", async () => {

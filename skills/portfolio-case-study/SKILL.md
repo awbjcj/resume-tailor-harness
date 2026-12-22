@@ -5,6 +5,8 @@ description: Write portfolio case studies that win interviews — structure proj
 
 # Portfolio Case Study
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## Trigger
 
 Use when the user wants to create case studies, build a portfolio, or design a creative resume that balances visual appeal with ATS compatibility.
@@ -19,7 +21,7 @@ Keywords: "case study", "portfolio case study", "portfolio", "write case study",
 2. **Problem** — business context, user pain points, constraints, success metric
 3. **Process** — research, options considered, key decisions and rationale
 4. **Solution** — what you built/delivered, key features, how it solved the problem
-5. **Results** — quantified outcomes (before/after table), business impact
+5. **Results** — observed outcomes or lessons, with a comparison only when measured
 6. **Learnings** — what worked, what you'd do differently
 
 Target: 3-5 minute read.
@@ -33,7 +35,7 @@ Target: 3-5 minute read.
 
 ### Visual Elements
 
-Must-have: before/after comparisons, key deliverable screenshots, results chart.
+Use shareable screenshots if available. Include comparisons and charts only for documented measurements.
 Always: blur sensitive data, add captions, size for mobile.
 
 ## Part 2: Creative Resume Strategy
@@ -109,6 +111,6 @@ Link resume to specific case studies:
 
 - Case studies show HOW and WHY, not just WHAT
 - Your contributions must be clearly distinguishable from the team's
-- Results need numbers — if you can't measure impact, measure activity
+- If measured results are unavailable, describe the deliverable or a documented lesson. Skip the table.
 - Creative resumes must pass the 6-second scan test
 - Never sacrifice content quality for visual design

@@ -1,7 +1,5 @@
 # H-1B sponsorship developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/h1b/`.
-
 - **H-1B evidence is per company, and the cache is the only display source.**
   `h1b_company_evidence` (keyed by `normalize_company`, TTL
   `Settings.h1b_cache_ttl_days`) is read through the single batched seam

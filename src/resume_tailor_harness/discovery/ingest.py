@@ -4,8 +4,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Iterable
 
-from sqlalchemy import func, select
-from sqlmodel import Session, col
+from sqlmodel import Session
 
 from resume_tailor_harness.discovery.connectors.base import RawJob
 from resume_tailor_harness.discovery.merge import (
@@ -20,7 +19,9 @@ from resume_tailor_harness.discovery.merge import (
     decide,
 )
 from resume_tailor_harness.tracking.repository import (
+    count_active_jobs,
     company_rename_collides,
+    find_active_by_source_identity,
     find_existing,
     has_progress,
 )
@@ -84,9 +85,7 @@ def save_or_upgrade(
         stale_company=stale_company,
     )
     if source_identity:
-        existing = session.execute(
-            select(Job).where(col(Job.source_identity) == source_identity)
-        ).scalar_one_or_none()
+        existing = find_active_by_source_identity(session, source_identity)
     else:
         existing = find_existing(
             session,
@@ -125,13 +124,7 @@ def save_or_upgrade(
         action = Skip()
     if isinstance(action, Insert) and not allow_insert:
         return None, IngestOutcome.quota_skipped
-    result, outcome = _apply(
-        session, existing, incoming, action, False if source_identity else commit
-    )
-    if source_identity and result is not None:
-        result.source_identity = source_identity
-        _persist(session, result, commit)
-    return result, outcome
+    return _apply(session, existing, incoming, action, commit, source_identity)
 
 
 def _apply(
@@ -140,6 +133,7 @@ def _apply(
     incoming: IncomingJob,
     action: MergeAction,
     commit: bool,
+    source_identity: str | None,
 ) -> tuple[Job | None, IngestOutcome]:
     """Carry out the pure merge decision against the database."""
     if isinstance(action, Skip):
@@ -147,6 +141,7 @@ def _apply(
     if isinstance(action, Insert):
         job = Job(
             source=incoming.source,
+            source_identity=source_identity,
             jd_text=incoming.jd_text,
             url=incoming.url,
             company=incoming.company,
@@ -224,10 +219,7 @@ def ingest_jobs_with_outcomes(
     seen_changed_raw: set[int] = set()
     remaining: int | None = None
     if max_active_jobs is not None and max_active_jobs > 0:
-        active = session.execute(
-            select(func.count()).select_from(Job).where(col(Job.archived_at).is_(None))
-        ).scalar_one()
-        remaining = max(max_active_jobs - int(active), 0)
+        remaining = max(max_active_jobs - count_active_jobs(session), 0)
     for raw in raw_jobs:
         if not raw.jd_text.strip():
             continue

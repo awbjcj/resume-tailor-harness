@@ -26,8 +26,11 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout title="Reset your password" description="Enter your email and we’ll send a single-use code." icon={<LifeBuoy aria-hidden="true" />} footer={<Link className="text-muted-foreground underline underline-offset-4" to={withTaskDestination("/login", taskDestination(params))}>Back to sign in</Link>}>
       <form onSubmit={submit}>
-        <Field><FieldLabel htmlFor="forgot-email">Email</FieldLabel><Input id="forgot-email" type="email" autoComplete="email" value={email} disabled={forgot.isPending} onChange={(event) => setEmail(event.target.value)} required /></Field>
-        {forgot.isError ? <p className="mt-3 text-sm text-destructive" role="alert">{forgot.error.message}</p> : null}
+        <Field data-invalid={forgot.isError || undefined}>
+          <FieldLabel htmlFor="forgot-email">Email</FieldLabel>
+          <Input id="forgot-email" type="email" autoComplete="email" value={email} disabled={forgot.isPending} aria-invalid={forgot.isError || undefined} aria-describedby={forgot.isError ? "forgot-error" : undefined} onChange={(event) => setEmail(event.target.value)} required />
+          {forgot.isError ? <p id="forgot-error" className="text-sm text-destructive" role="alert">{forgot.error.message}</p> : null}
+        </Field>
         <Button className="mt-6 w-full" type="submit" disabled={forgot.isPending}>{forgot.isPending ? <Spinner data-icon="inline-start" /> : null}{forgot.isPending ? "Sending…" : "Send reset code"}</Button>
       </form>
     </AuthLayout>

@@ -1,3 +1,4 @@
+import pytest
 from sqlmodel import select
 
 from typer.testing import CliRunner
@@ -26,6 +27,25 @@ def test_addjob_inserts_via_stdin(tmp_path):
         assert len(jobs) == 1
         assert jobs[0].company == "Acme"
         assert jobs[0].status == JobStatus.raw.value
+
+
+@pytest.mark.parametrize("use_file", [False, True])
+def test_addjob_rejects_empty_descriptions_without_inserting(tmp_path, use_file):
+    db_url = f"sqlite:///{tmp_path / 'jobs.db'}"
+    engine = make_engine(db_url)
+    init_db(engine)
+    args = ["addjob", "--db-url", db_url]
+    if use_file:
+        path = tmp_path / "blank.txt"
+        path.write_text("  \n", encoding="utf-8")
+        args.extend(["--jd-file", str(path)])
+
+    result = runner.invoke(cli.app, args, input=" \n")
+
+    assert result.exit_code == 1
+    assert "job description" in result.output.lower()
+    with get_session(engine) as session:
+        assert session.exec(select(Job)).all() == []
 
 
 def test_addjob_reports_duplicate(tmp_path):

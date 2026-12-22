@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from resume_tailor_harness.api.app import create_app
+from resume_tailor_harness.services import application_continuation
 from resume_tailor_harness.tracking.tables import (
     Application,
     ApplicationEvent,
@@ -113,6 +114,60 @@ def test_next_steps_agree_with_queue_membership_and_preserve_selection(
     }
 
 
+def test_review_next_step_matches_latest_round_when_all_versions_are_blocked(
+    app_client,
+):
+    app, client = app_client
+    with Session(app.state.engine) as session:
+        job = Job(source="manual", status="tailored")
+        session.add(job)
+        session.flush()
+        assert job.id is not None
+        job_id = job.id
+        older = ResumeVersion(
+            job_id=job_id, round=1, review_score=95, fact_check_passed=False
+        )
+        latest = ResumeVersion(
+            job_id=job_id, round=2, review_score=22, fact_check_passed=False
+        )
+        session.add_all([older, latest])
+        session.commit()
+        latest_id = latest.id
+    detail = client.get(f"/api/jobs/{job_id}").json()
+    assert detail["needsAttention"] is True
+    assert detail["nextStep"]["kind"] == "review"
+    assert (
+        detail["nextStep"]["resumeVersionId"]
+        == detail["bestResumeVersionId"]
+        == latest_id
+    )
+
+
+def test_first_legacy_application_owns_even_an_empty_resume_selection(app_client):
+    app, client = app_client
+    with Session(app.state.engine) as session:
+        job = Job(source="manual", status="tailored", company="Acme", title="Engineer")
+        session.add(job)
+        session.flush()
+        assert job.id is not None
+        job_id = job.id
+        blocked = ResumeVersion(
+            job_id=job_id, round=1, content_json={}, fact_check_passed=False
+        )
+        eligible = ResumeVersion(
+            job_id=job_id, round=2, content_json={}, fact_check_passed=True
+        )
+        session.add_all([blocked, eligible, Application(job_id=job_id)])
+        session.flush()
+        session.add(Application(job_id=job_id, resume_version_id=blocked.id))
+        session.commit()
+
+    detail = client.get(f"/api/jobs/{job_id}").json()
+    assert detail["application"]["resumeVersionId"] is None
+    assert detail["nextStep"]["kind"] == "render"
+    assert client.get("/api/dashboard/summary").json()["queues"]["render"] == 1
+
+
 @pytest.mark.parametrize("history", ["status", "timestamp", "event"])
 def test_submission_is_not_pending_apply_even_after_manual_reset(
     app_client, tmp_path, history
@@ -190,3 +245,134 @@ def test_failed_selected_resume_is_reviewed_instead_of_replaced(app_client, tmp_
     step = client.get(f"/api/jobs/{job_id}").json()["nextStep"]
     assert step["kind"] == "review"
     assert step["resumeVersionId"] == selected_id
+
+
+def test_next_steps_skips_resume_history_for_progressed_jobs(app_client, monkeypatch):
+    app, _client = app_client
+    with Session(app.state.engine) as session:
+        progressed = Job(source="manual", status="rendered")
+        selected = Job(source="manual", status="rendered")
+        session.add_all([progressed, selected])
+        session.flush()
+        progressed_id = progressed.id
+        selected_id = selected.id
+        assert progressed_id is not None and selected_id is not None
+
+        historical = [
+            ResumeVersion(
+                job_id=progressed_id,
+                round=round_number,
+                content_json={},
+                fact_check_passed=True,
+            )
+            for round_number in range(1, 5)
+        ]
+        selected_versions = [
+            ResumeVersion(
+                job_id=selected_id,
+                round=round_number,
+                content_json={},
+                fact_check_passed=True,
+            )
+            for round_number in range(1, 4)
+        ]
+        session.add_all([*historical, *selected_versions])
+        session.flush()
+        selected_version_id = selected_versions[0].id
+        session.add_all(
+            [
+                Application(job_id=progressed_id, status="submitted"),
+                Application(
+                    job_id=selected_id,
+                    status="ready",
+                    resume_version_id=selected_version_id,
+                ),
+            ]
+        )
+        session.commit()
+
+        calls = []
+        original = application_continuation.stored_fact_lock_passed
+
+        def counted(*args, **kwargs):
+            calls.append(args)
+            return original(*args, **kwargs)
+
+        monkeypatch.setattr(
+            application_continuation, "stored_fact_lock_passed", counted
+        )
+        steps = application_continuation.application_next_steps(session)
+
+    assert steps[progressed_id].kind == "track"
+    assert steps[selected_id].kind == "render"
+    assert steps[selected_id].resume_version_id == selected_version_id
+    assert len(calls) == 1
+
+
+def test_wrong_job_resume_selection_requires_review(app_client):
+    app, _client = app_client
+    with Session(app.state.engine) as session:
+        selected_job = Job(source="manual", status="rendered")
+        owner_job = Job(source="manual", status="raw")
+        session.add_all([selected_job, owner_job])
+        session.flush()
+        selected_job_id = selected_job.id
+        owner_job_id = owner_job.id
+        assert selected_job_id is not None and owner_job_id is not None
+        version = ResumeVersion(
+            job_id=owner_job_id,
+            round=1,
+            content_json={},
+            fact_check_passed=True,
+        )
+        session.add(version)
+        session.flush()
+        version_id = version.id
+        session.add(
+            Application(
+                job_id=selected_job_id,
+                status="ready",
+                resume_version_id=version_id,
+            )
+        )
+        session.commit()
+
+        steps = application_continuation.application_next_steps(session)
+
+    assert steps[selected_job_id].kind == "review"
+    assert steps[selected_job_id].resume_version_id is None
+    assert steps[owner_job_id].kind == "triage"
+
+
+def test_unselected_resume_history_still_uses_the_best_candidate(app_client):
+    app, _client = app_client
+    with Session(app.state.engine) as session:
+        job = Job(source="manual", status="rendered")
+        session.add(job)
+        session.flush()
+        job_id = job.id
+        assert job_id is not None
+        blocked = ResumeVersion(
+            job_id=job_id,
+            round=1,
+            content_json={},
+            fact_check_passed=False,
+            review_score=100,
+        )
+        eligible = ResumeVersion(
+            job_id=job_id,
+            round=2,
+            content_json={},
+            fact_check_passed=True,
+            review_score=1,
+        )
+        session.add_all([blocked, eligible])
+        # A zero pointer has always followed the unselected ranking path.
+        session.add(Application(job_id=job_id, resume_version_id=0))
+        session.commit()
+        eligible_id = eligible.id
+
+        steps = application_continuation.application_next_steps(session)
+
+    assert steps[job_id].kind == "render"
+    assert steps[job_id].resume_version_id == eligible_id

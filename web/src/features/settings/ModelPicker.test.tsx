@@ -17,9 +17,11 @@ const CATALOG: ProviderModelCatalog[] = [
       {
         id: KNOWN_MODEL,
         label: "GPT-5.5",
+        available: true,
         supportsReasoning: true,
         supportsNativeSearch: true,
         reasoningEfforts: ["none", "low", "medium", "high", "xhigh"],
+        tiers: ["mid"],
       },
     ],
   },
@@ -36,6 +38,45 @@ function Harness() {
 }
 
 describe("ModelPicker", () => {
+  it("enables only models with access when a provider is partially available", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const model = CATALOG[0].models[0];
+    const catalog: ProviderModelCatalog[] = [{
+      ...CATALOG[0],
+      models: [
+        { ...model, available: false },
+        { ...model, id: "openai:gpt-6-luna", label: "GPT-6 Luna", available: true },
+      ],
+    }];
+    render(<ModelPicker value="" onChange={onChange} catalog={catalog} />);
+    await user.click(screen.getByRole("combobox"));
+    const unavailable = await screen.findByRole("option", { name: /GPT-5.5/ });
+    expect(unavailable).toHaveAttribute("aria-disabled", "true");
+    await user.click(unavailable);
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("option", { name: /GPT-6 Luna/ }));
+    expect(onChange).toHaveBeenCalledWith("openai:gpt-6-luna");
+  });
+
+  it("lists only the provider's model for the selected tier", async () => {
+    const user = userEvent.setup();
+    const catalog: ProviderModelCatalog[] = CATALOG.map((provider) => ({
+      ...provider,
+      models: [...provider.models, {
+        ...provider.models[0],
+        id: "openai:gpt-6-luna",
+        label: "GPT-6 Luna",
+        tiers: ["cheap"],
+      }],
+    }));
+    render(<ModelPicker tier="cheap" value="" onChange={vi.fn()} catalog={catalog} />);
+
+    await user.click(screen.getByRole("combobox"));
+    expect(await screen.findByRole("option", { name: /GPT-6 Luna/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /GPT-5.5/ })).toBeNull();
+  });
+
   it("leaves custom mode when the parent restores a catalog value", async () => {
     const user = userEvent.setup();
     render(<Harness />);
@@ -74,9 +115,11 @@ describe("ModelPicker", () => {
             {
               id: "deepseek:deepseek-v4-flash",
               label: "DeepSeek V4 Flash",
+              available: true,
               supportsReasoning: false,
               supportsNativeSearch: false,
               reasoningEfforts: ["none", "low", "high", "max"],
+              tiers: ["cheap"],
             },
           ],
         },
@@ -151,9 +194,11 @@ describe("ModelPicker", () => {
               {
                 id: "openai:no-reasoning",
                 label: "No Reasoning",
+                available: true,
                 supportsReasoning: false,
                 supportsNativeSearch: false,
                 reasoningEfforts: [],
+                tiers: ["cheap"],
               },
             ],
           },

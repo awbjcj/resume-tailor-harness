@@ -11,7 +11,7 @@ import re
 import secrets
 import string
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -151,7 +151,7 @@ class AccountVault:
                 ) from None
 
     @contextmanager
-    def _locked(self) -> Iterator[_Vault]:
+    def _locked(self) -> Generator[_Vault]:
         if self.cipher is None:
             raise AccountVaultError(
                 "VAULT_UNAVAILABLE",

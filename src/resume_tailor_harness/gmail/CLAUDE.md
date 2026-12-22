@@ -8,8 +8,6 @@
   The existing scheduler now includes these mailboxes. See
   `docs/mailbox-connections.md` for limits, OAuth setup, and secret custody.
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/gmail/`.
-
 - The server selects an access purpose. Web and scheduler Gmail reads, contextual
   drafts and user saves use the hosted MCP transport. The standalone rule-only
   CLI can use REST through `access_policy.open_rules_service`. A transport
@@ -21,6 +19,11 @@ Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loa
 - The official MCP directory is verified on session use. Bound retries to reads;
   an ambiguous write requires reconciliation. Logs may contain tool names,
   latency, counts or coarse errors. Never log provider payloads or credentials.
+- Only a manual sync can pause for interactive Google read approval. Keep the
+  original arguments and opaque state in the worker. The run owner can choose
+  only an offered option on the current, unexpired request. Scheduled reads
+  must stop if approval is required. See `mcp_transport.py::_resume_read`
+  and `api/runs/gmail_approval.py`. Read approval never grants a draft write.
 - `mcp_scan.py` freezes each bounded recruiting window, stages thread IDs,
   deduplicates messages and advances only after processing. Keep the
   Google-filtered result boundary and treat absent authentication as unknown.

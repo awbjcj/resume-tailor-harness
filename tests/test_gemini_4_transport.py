@@ -83,8 +83,8 @@ async def test_tailor_reports_sub2api_model_rejection_without_retrying():
 @pytest.mark.parametrize(
     "model_name,reasoning,selected_effort,wire_level,output_limit",
     [
-        ("gemini-4-argon", False, None, "LOW", 32_768),
-        ("gemini-4-argon", True, None, "HIGH", 32_768),
+        ("gemini-4-carbon", False, None, "LOW", 32_768),
+        ("gemini-4-carbon", True, None, "HIGH", 32_768),
         ("gemini-4-carbon", True, "xhigh", "HIGH", 32_768),
         ("gemini-4-hydrogen", True, "xhigh", "XHIGH", 65_536),
         ("gemini-4-neon", True, "xhigh", "XHIGH", 65_536),

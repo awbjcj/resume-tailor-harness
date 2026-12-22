@@ -61,11 +61,11 @@ export function ActiveFilterSummary({
           key={`${key}:${value}`}
           size="sm"
           variant="secondary"
-          className="h-7 rounded-full px-2.5 text-xs"
+          className="h-auto min-h-8 min-w-0 max-w-full rounded-lg px-2.5 py-1 text-left text-xs whitespace-normal"
           onClick={() => onRemove(key, value)}
         >
-          {label}
-          <XIcon data-icon="inline-end" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+          <XIcon data-icon="inline-end" aria-hidden="true" />
         </Button>
       ))}
       <Button variant="link" size="sm" className="ml-auto h-auto px-2 py-0" onClick={onClear}>

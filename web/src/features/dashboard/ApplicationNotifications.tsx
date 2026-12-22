@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Inbox, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -61,26 +61,34 @@ export function ApplicationNotifications() {
 
   return (
     <section aria-labelledby="application-notifications" className="min-w-0">
-      <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <CardTitle>
-            <h2 id="application-notifications" tabIndex={-1} ref={heading} className="scroll-mt-24 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-              {t("interactionCopy.notifications.applicationNotifications")}
-            </h2>
-          </CardTitle>
-          <CardAction className="mt-0 flex flex-wrap gap-2">
+      <Card className="gap-0 @xl/dashboard:[--card-spacing:--spacing(5)]">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0">
+            <CardTitle>
+              <h2 id="application-notifications" tabIndex={-1} ref={heading} className="flex items-center gap-2 scroll-mt-[calc(var(--app-chrome-height,4rem)+1rem)] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+                <Inbox className="size-[1.125rem] shrink-0 text-primary" aria-hidden="true" />
+                {t("interactionCopy.notifications.applicationNotifications")}
+              </h2>
+            </CardTitle>
+            {notifications.isPending ? (
+              <p role="status" className="mt-1.5 text-muted-foreground">{t("interactionCopy.notifications.loading")}</p>
+            ) : !notifications.isError && items.length === 0 && (
+              <p className="mt-1.5 text-muted-foreground">{t("interactionCopy.notifications.noApplicationNotifications")}</p>
+            )}
+          </div>
+          <CardAction className="mt-0 flex max-w-full flex-wrap items-center gap-1 self-center @md/card:gap-2 [&_button]:h-auto [&_button]:max-w-full [&_button]:whitespace-normal">
             <Button size="sm" variant="outline" className="min-h-11 sm:min-h-9"
               disabled={sync.isPending} onClick={() => sync.mutate()}>
               <RefreshCw className={sync.isPending ? "motion-safe:animate-spin" : undefined} aria-hidden="true" />
               {t("interactionCopy.notifications.syncGmail")}
             </Button>
-            <Button size="sm" variant="ghost" className="min-h-11 sm:min-h-9"
+            <Button size="sm" variant="ghost" className="min-h-11 min-w-0 flex-1 basis-32 px-2 text-primary @md/card:min-h-9 @md/card:flex-none"
               disabled={sync.isPending} onClick={() => sync.mutate({ reviewCleared: true })}>
               {t("runHistory.reviewClearedGmail")}
             </Button>
           </CardAction>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 [&:has(>:not(.sr-only))]:mt-4">
           {sync.isPending && <p role="status" className="sr-only">{t("interactionCopy.notifications.syncingGmail")}</p>}
           {sync.error && <p role="alert" className="text-destructive">
             {localizeRunError(sync.error.message, i18n.resolvedLanguage)}
@@ -96,11 +104,6 @@ export function ApplicationNotifications() {
                 {t("runHistory.retry")}
               </Button>
             </div>
-          )}
-          {notifications.isPending ? (
-            <p role="status" className="text-muted-foreground">{t("interactionCopy.notifications.loading")}</p>
-          ) : !notifications.isError && items.length === 0 && (
-            <p className="text-muted-foreground">{t("interactionCopy.notifications.noApplicationNotifications")}</p>
           )}
           {groups.map((group) => group.items.length > 0 && (
             <div key={group.title} className="space-y-2">

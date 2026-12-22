@@ -15,7 +15,12 @@ export function OtpInput({
 }) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = Array.from({ length: LENGTH }, (_, index) => value[index] ?? "");
-  const focus = (index: number) => refs.current[Math.max(0, Math.min(5, index))]?.focus();
+  const focus = (index: number) => refs.current[Math.max(0, Math.min(LENGTH - 1, index))]?.focus();
+
+  const fillCode = (next: string) => {
+    onChange(next);
+    focus(next.length);
+  };
 
   const typeDigit = (index: number, digit: string) => {
     if (!/^\d$/.test(digit)) return;
@@ -46,30 +51,37 @@ export function OtpInput({
     const next = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, LENGTH);
     if (!next) return;
     event.preventDefault();
-    onChange(next);
-    focus(Math.min(next.length, LENGTH - 1));
+    fillCode(next);
   };
 
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-6 gap-2">
-      {digits.map((digit, index) => (
-        <input
-          key={index}
-          ref={(node) => {
-            refs.current[index] = node;
-          }}
-          type="text"
-          inputMode="numeric"
-          autoComplete={index === 0 ? "one-time-code" : "off"}
-          aria-label={`Digit ${index + 1}`}
-          value={digit}
-          disabled={disabled}
-          onChange={(event) => typeDigit(index, event.target.value.slice(-1))}
-          onKeyDown={(event) => keyDown(index, event)}
-          onPaste={paste}
-          className="aspect-square min-w-0 rounded-md border border-input bg-transparent text-center text-lg tabular-nums shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-        />
-      ))}
-    </div>
+    <fieldset className="min-w-0">
+      <legend className="mb-2 text-sm font-medium">{label}</legend>
+      <div className="grid grid-cols-6 gap-1 sm:gap-2">
+        {digits.map((digit, index) => (
+          <input
+            key={index}
+            ref={(node) => {
+              refs.current[index] = node;
+            }}
+            type="text"
+            inputMode="numeric"
+            autoComplete={index === 0 ? "one-time-code" : "off"}
+            aria-label={`Digit ${index + 1}`}
+            value={digit}
+            disabled={disabled}
+            onChange={(event) => {
+              const input = event.target.value;
+              // Mobile one-time-code autofill delivers the whole code in one input event.
+              if (index === 0 && input.length === LENGTH && /^\d+$/.test(input)) fillCode(input);
+              else typeDigit(index, input.slice(-1));
+            }}
+            onKeyDown={(event) => keyDown(index, event)}
+            onPaste={paste}
+            className="h-12 w-full min-w-0 rounded-md border border-input text-center tabular-nums shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+          />
+        ))}
+      </div>
+    </fieldset>
   );
 }

@@ -67,6 +67,22 @@ def test_external_payload_and_authenticated_pdf():
     assert "token" not in requests[1].url.params
 
 
+@pytest.mark.parametrize("command", ["download", "download-cover-letter"])
+def test_download_rejects_non_pdf_success_before_creating_file(
+    command, tmp_path, monkeypatch, capsys
+):
+    def handle(request):
+        return httpx.Response(200, text="<html>private gateway message</html>")
+
+    path = tmp_path / "attachment.pdf"
+    monkeypatch.setattr(ResumeHarness, "from_env", lambda: client(handle))
+    monkeypatch.setattr("sys.argv", ["resume-harness", command, "1", "--output", str(path)])
+    assert main() == 1
+    assert not path.exists()
+    error = capsys.readouterr().err
+    assert "PDF" in error and "private" not in error
+
+
 def test_errors_are_structured_and_writes_not_retried():
     seen = []
 

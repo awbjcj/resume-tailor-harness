@@ -201,7 +201,9 @@ def effective_settings(
     if any(field in updates for field in agent_pair):
         for field in agent_pair:
             updates.setdefault(field, "")
-    settings = base.model_copy(update=updates)
+    settings = base.model_copy(update=updates).upgrade_text_models(
+        endpoint.model_id if endpoint else None
+    )
     own_keys = frozenset(
         provider
         for provider, field_name in _PROVIDER_FIELDS.items()

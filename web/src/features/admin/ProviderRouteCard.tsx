@@ -188,7 +188,7 @@ export function ProviderRouteCard({
                   ? `Configured ····${provider.key.hint ?? ""}`
                   : "Not configured"
             }
-            onChange={(event) => onKeyChange(event.target.value)}
+            onChange={(event) => onKeyChange(event.target.value.trim() || undefined)}
           />
           <div className="flex min-h-9 items-center justify-between gap-3">
             <FieldDescription aria-live="polite">

@@ -18,6 +18,11 @@ on:
       - 'src/resume_tailor_harness/llm_runner.py'
       - 'tests/api/test_career_lab_router.py'
       - 'tests/api/test_run_manager.py'
+      - 'tests/conftest.py'
+      - 'tests/api/test_app_health.py'
+      - 'tests/api/test_admin_routing.py'
+      - 'tests/test_workspace_agent.py'
+      - 'tests/test_agent_trace.py'
       - 'tests/test_profile_coach*'
       - 'tests/test_long_task_context.py'
       - 'tests/test_career_lab*'
@@ -35,6 +40,8 @@ jobs:
           python-version: '3.13'
           enable-cache: true
       - run: uv sync --frozen
+      # Keep API files on both sides of unit tests to exercise fixture discovery
+      # when a selective run returns to the API directory.
       - run: >-
           uv run pytest -n 0 tests/test_long_task_context.py
           tests/test_career_lab_context.py tests/test_career_lab_service.py
@@ -42,4 +49,6 @@ jobs:
           tests/test_profile_coach_service.py tests/test_interview_agent.py
           tests/test_mock_interview_service.py tests/api/test_run_manager.py
           tests/api/test_career_lab_router.py tests/test_prompt_injection.py
-          tests/test_prompt_quality.py
+          tests/test_prompt_quality.py tests/test_workspace_agent.py
+          tests/test_agent_trace.py tests/api/test_app_health.py
+          tests/api/test_admin_routing.py

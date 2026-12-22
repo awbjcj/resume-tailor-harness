@@ -8,6 +8,14 @@ const catalog = JSON.parse(
 const { clean, isLocalizableStringPath, jsxTextWhitespace, templateSource } = require("./i18n-classifier.cjs");
 
 module.exports = function autoI18nPlugin({ types: t }) {
+  // Put English copy in the module that renders it. The Chinese catalog
+  // supplies translations by key, including after a live locale switch.
+  const translate = (state, entry, values) => {
+    state.autoI18n.imported = true;
+    const args = [t.stringLiteral(`auto.${entry.key}`), t.stringLiteral(entry.en)];
+    if (values) args.push(t.objectExpression(values));
+    return t.callExpression(t.memberExpression(state.autoI18n.identifier, t.identifier("t")), args);
+  };
   const useActiveLocale = (state) => {
     state.autoI18n.imported = true;
     return t.memberExpression(state.autoI18n.identifier, t.identifier("resolvedLanguage"));
@@ -82,16 +90,10 @@ module.exports = function autoI18nPlugin({ types: t }) {
           const source = templateSource(pathRef.node);
           const entry = catalog[source];
           if (!entry) return;
-          state.autoI18n.imported = true;
           const values = pathRef.node.expressions.map((expression, index) =>
             t.objectProperty(t.identifier(`v${index}`), expression),
           );
-          replaceDisplayExpression(pathRef,
-            t.callExpression(
-              t.memberExpression(state.autoI18n.identifier, t.identifier("t")),
-              [t.stringLiteral(`auto.${entry.key}`), t.objectExpression(values)],
-            ),
-          );
+          replaceDisplayExpression(pathRef, translate(state, entry, values));
         },
       },
       CallExpression(pathRef, state) {
@@ -118,11 +120,7 @@ module.exports = function autoI18nPlugin({ types: t }) {
     const source = clean(rawValue);
     const entry = catalog[source];
     if (!entry) return;
-    state.autoI18n.imported = true;
-    const call = t.callExpression(
-      t.memberExpression(state.autoI18n.identifier, t.identifier("t")),
-      [t.stringLiteral(`auto.${entry.key}`)],
-    );
+    const call = translate(state, entry);
     if (!jsxText) {
       if (pathRef.parentPath?.isJSXAttribute()) {
         pathRef.replaceWith(t.jsxExpressionContainer(call));

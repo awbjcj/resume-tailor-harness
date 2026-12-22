@@ -60,6 +60,9 @@ config/render.yaml
 config/connectors.yaml
 config/profile_sources.yaml
 config/application_profile.yaml
+config/agent_guidance.yaml
+config/public_boards.json
+config/templates/*.typ
 config/review.yaml
 config/search.yaml
 config/style_guide.md

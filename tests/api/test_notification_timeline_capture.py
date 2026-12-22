@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 import pytest
+from sqlalchemy import event
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -47,11 +48,49 @@ def _capture(proposal):
     }
 
 
+def test_notification_list_projects_job_labels_in_one_narrow_query(client):
+    proposal = _proposal(client)
+    statements: list[str] = []
+    engine = client.app.state.engine  # type: ignore[attr-defined]
+    with Session(engine) as session:
+        job = session.get_one(Job, proposal["jobId"])
+        job.archived_at = datetime.now(timezone.utc)
+        for i, state in enumerate(("pending", "dismissed")):
+            session.add(Notification(
+                application_id=999, kind="reminder", proposed_status="",
+                evidence="Follow up", message_id=f"reminder-{i}", state=state,
+            ))
+        session.commit()
+
+    def capture_sql(_conn, _cursor, statement, _parameters, _context, _executemany):
+        statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", capture_sql)
+    try:
+        response = client.get("/api/notifications")
+    finally:
+        event.remove(engine, "before_cursor_execute", capture_sql)
+
+    assert response.status_code == 200, response.text
+    cards = {row["messageId"]: row for row in response.json()}
+    assert set(cards) == {proposal["messageId"], "reminder-0"}
+    assert cards[proposal["messageId"]] == proposal
+    assert proposal["company"] == "Acme"
+    reminder = cards["reminder-0"]
+    assert all(reminder[field] is None for field in ("company", "title", "jobId"))
+    dismissed = client.post(f"/api/notifications/{reminder['id']}/dismiss")
+    assert dismissed.json() == {**reminder, "state": "dismissed"}
+    selects = [statement for statement in statements if statement.lstrip().upper().startswith("SELECT")]
+    assert len(selects) == 1
+    assert "jd_text" not in selects[0].lower()
+    assert "criteria_json" not in selects[0].lower()
+
+
 def test_accept_without_a_body_still_changes_status_without_inventing_a_date(client):
     proposal = _proposal(client)
     response = client.post(f"/api/notifications/{proposal['id']}/accept")
     assert response.status_code == 200, response.text
-    assert response.json()["state"] == "accepted"
+    assert response.json() == {**proposal, "state": "accepted"}
     assert client.get(f"/api/jobs/{proposal['jobId']}/events").json() == []
     assert client.get(f"/api/jobs/{proposal['jobId']}").json()["application"]["status"] == "interview"
 

@@ -6,6 +6,6 @@
     "test": "node --experimental-strip-types --test railway.test.mjs"
   },
   "devDependencies": {
-    "railway": "3.19.1"
+    "railway": "3.20.3"
   }
 }

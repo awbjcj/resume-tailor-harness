@@ -340,6 +340,14 @@ def test_update_warns_when_kind_move_collides_with_an_override(caplog):
     "payload,fragment",
     [
         ({"kind": "not_a_kind", "occurred_at": _at(3)}, "kind"),
+        (
+            {
+                "kind": "recruiter_screen",
+                "occurred_at": _at(3),
+                "timezone": "Europe//London",
+            },
+            "timezone",
+        ),
         ({"kind": "technical_round"}, "occurred_at"),
         ({"kind": "custom"}, "custom_label"),
         (

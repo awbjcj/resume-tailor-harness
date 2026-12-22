@@ -59,8 +59,8 @@ CLI accounts use the deployment's provider endpoints.
 | `GEMINI_ROUTE_MODE` | `auto` | `auto`, `subscription`, or `api`; selects gateway routing when configured, forces the gateway, or forces the direct Gemini API. |
 | `DEEPSEEK_ROUTE_MODE` | `auto` | `auto`, `subscription`, or `api`; selects gateway routing when configured, forces the gateway, or forces the direct DeepSeek API. |
 | `CHEAP_MODEL` | `claude-haiku-5-5` | Model used for inexpensive extraction and classification work. |
-| `MID_MODEL` | `openai:gpt-6.1-terra` | Model used for intermediate reasoning and review work. |
-| `PREMIUM_MODEL` | `claude-opus-5` | Model used for the highest-quality writing and escalation paths. |
+| `MID_MODEL` | `openai:gpt-6.2-sol` | Model used for intermediate reasoning and review work. |
+| `PREMIUM_MODEL` | `claude-opus-5-5` | Model used for the highest-quality writing and escalation paths. |
 | `CHEAP_REASONING_EFFORT` | unset | Optional provider-specific reasoning setting for the cheap tier. |
 | `MID_REASONING_EFFORT` | unset | Optional provider-specific reasoning setting for the mid tier. |
 | `PREMIUM_REASONING_EFFORT` | unset | Optional provider-specific reasoning setting for the premium tier. |
@@ -142,38 +142,44 @@ produced a typed object, so duplicate keys and merged documents cannot bypass
 the checks. Structured streams fail instead of emitting a successful completion
 for invalid JSON; correction retries are allowed only before visible output.
 
-The default mid tier uses GPT-6.1 Terra (`openai:gpt-6.1-terra`), requiring
-OpenAI API access or a configured OpenAI subscription route. Existing explicit
-environment and workspace model selections remain in effect. Terra supports
-`none`, `low`, `medium`, `high`, `xhigh`, and `max`; reasoning-enabled agents
-use the project's `high` fallback unless an effort is selected, while agents
-without reasoning send `none`. The provider's own omitted-effort default is
-`medium`. Tool calling uses Responses. See [verified model contracts](model-refresh-2026-10-28.md).
+The model settings offer one built-in text model per provider and tier.
 
-GPT-6.2 Sol (`openai:gpt-6.2-sol`) and Astra (`openai:gpt-6.2-astra`) use
-Responses and accept `low`, `medium`, `high`, `xhigh`, and `max`. Agents without
-reasoning send `low`. Their Standard rates change above 272,000 input tokens.
-See [OpenAI pricing](https://developers.openai.com/api/docs/pricing).
+| Provider | Cheap | Mid | Premium |
+| --- | --- | --- | --- |
+| Anthropic | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Opus 5.5 |
+| OpenAI | GPT-6 Luna | GPT-6.2 Sol | GPT-6.3 Astra |
+| Gemini | Gemini 4 Hydrogen | Gemini 4 Neon | Gemini 4 Carbon |
+| DeepSeek | DeepSeek V4.1 Flash | DeepSeek V4 Pro | DeepSeek V4 Pro |
 
-The Gemini catalog includes `gemini:gemini-4-hydrogen`, `gemini:gemini-4-neon`,
-`gemini:gemini-4-carbon`, and `gemini:gemini-4-argon`. Hydrogen and Neon accept
-`low`, `medium`, `high`, and `xhigh`. Carbon and Argon accept `low`, `medium`,
-and `high`. Agents without reasoning use `low`, which still allows thinking.
-The Generate Content adapter uses a 15-minute timeout and a single-hop total
-output ceiling of 65,536 tokens for Hydrogen and Neon or 32,768 for Carbon and
-Argon. Gemini 4 caching is implicit. The harness uses Google's Standard paid
-rates for cost accounting, including Carbon's December 1 price change. Check
-model availability in your Sub2API group before selecting a subscription route.
-See [Gemini thinking](https://aistudio.google.com/docs/thinking?generate-content=true)
-and [Gemini pricing](https://aistudio.google.com/docs/pricing).
+Retired built-in IDs in saved settings resolve to the current model for their
+provider and tier.
+If the replacement lacks the saved reasoning effort, the tier uses the default
+effort. Explicit custom endpoints use their configured model IDs. Historical
+usage prices remain available for billing.
 
-The default cheap tier uses Claude Haiku 5.5 (`claude-haiku-5-5`). Existing
-explicit model selections remain in effect; select the new model in Settings
-or set `CHEAP_MODEL=claude-haiku-5-5` to upgrade them. Reasoning-enabled calls
-default to `medium` effort and accept `low`, `medium`, `high`, `xhigh`, or
-`max`. Calls without reasoning send `thinking.type=disabled` and omit effort
-overrides so a saved `xhigh`/`max` cannot produce an invalid request. Haiku 4.5
-remains selectable.
+The Antigravity subscription route uses the models advertised by the configured
+Sub2API group. If the group offers Gemini 3.8 Flash, it fills the cheap or mid
+tier when the corresponding Gemini 4 model is unavailable. Setup uses an
+available model when the group has no option for a tier.
+
+Saved OpenAI premium settings using `openai:gpt-6.2-astra` upgrade to
+`openai:gpt-6.3-astra`. GPT-6.2 Sol and [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+accept `low`, `medium`, `high`, `xhigh`, and `max`.
+Agents without reasoning send `low`. Standard rates change above 272,000 input
+tokens. [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
+
+Gemini 4 Hydrogen and Neon accept `low`, `medium`, `high`, and `xhigh`.
+Carbon accepts `low`, `medium`, and `high`. Agents without reasoning use `low`,
+which still allows thinking. The Generate Content adapter uses a 15-minute
+timeout and a single-hop output ceiling of 65,536 tokens for Hydrogen and Neon
+or 32,768 for Carbon. Gemini 4 caching is implicit. The harness uses Google's
+Standard paid rates, including Carbon's December 1 price change.
+[Gemini thinking](https://aistudio.google.com/docs/thinking?generate-content=true)
+[Gemini pricing](https://aistudio.google.com/docs/pricing)
+
+Claude Haiku 5.5 reasoning defaults to `medium` and accepts `low`, `medium`,
+`high`, `xhigh`, and `max`. Calls without reasoning send `thinking.type=disabled`
+and omit effort overrides.
 
 Haiku 5.5 Standard pricing uses two prompt-length bands: up to 100,000 input
 tokens costs $0.10 input / $0.50 output per million; above that costs $0.50 /
@@ -203,7 +209,7 @@ the account mapping. For saved `minimal` thinking settings, the harness sends
 | --- | --- | --- |
 | `DB_URL` | `sqlite:///data/resume_tailor_harness.db` | SQLAlchemy database URL. The supported Railway topology uses one SQLite replica and one persistent volume. |
 | `APP_MODE` | `auto` in Docker | Container runtime mode: `local`, `hosted`, or `auto`. Outside the container, use the `serve --mode` option. |
-| `API_TOKEN` | empty | Optional bearer token for scripts in hosted mode. Local mode ignores API/account authentication. |
+| `API_TOKEN` | empty | Legacy token for the in-memory API guard. For a persistent hosted workspace use a personal access token issued by that server. Local mode ignores API/account authentication. |
 | `PUBLIC_BROWSER_ENABLED` | `true` | Enables isolated public-page analysis and approved board re-pulls. Requires sandboxed Chromium. |
 | `BROWSER_ENABLED` | `true` | Enables browser-backed connectors. The Docker image sets this to `false`. |
 | `STREAM_ENABLED` | `true` | Enables streamed conversational turns; `false` uses the blocking fallback. |
@@ -226,7 +232,7 @@ the account mapping. For saved `minimal` thinking settings, the harness sends
 | `SECURE_COOKIES` | `false` | Forces secure session cookies. The Docker image enforces `true` in hosted mode so canonical HTTPS validation cannot be bypassed. |
 | `DISABLE_API_DOCS` | `false` | Disables `/docs`, `/redoc`, and `/openapi.json`. The Docker image defaults this to `true` only in hosted mode. |
 | `REGISTRATION_MODE` | `invite` | `closed`, `invite`, or `open`. The Docker image defaults this to `open` only in hosted mode. |
-| `GLOBAL_DAILY_SIGNUP_LIMIT` | `50` | Platform-wide rolling daily verification-email limit; integer at least 1. |
+| `GLOBAL_DAILY_SIGNUP_LIMIT` | `50` | Rolling 24-hour limit on registration requests, including eligible new Google sign-ins. Integer at least 1. |
 | `GLOBAL_WEEKLY_TOKEN_BUDGET` | `50000000` | Legacy shared-key weekly token circuit breaker; non-negative integer, used while cost enforcement is in shadow mode. |
 | `COST_QUOTA_ENFORCEMENT` | `shadow` | Local/library default. Hosted mode defaults to `enforce` when unset; explicit `shadow` dual-records USD with the legacy token guard, while `enforce` makes cost quotas authoritative. |
 | `SPEND_GATE_TTL_SECONDS` | `30.0` | Seconds a spend decision may be reused; non-negative number, with `0` disabling reuse. |
@@ -337,7 +343,7 @@ for supported prices, customer portal configuration and signed webhooks.
 | `FOLLOW_UP_DAYS` | `14` | Age at which stale-application reminders are proposed; non-negative integer, with `0` disabling reminders. |
 | `INTERVIEW_REMINDER_HOURS` | `24` | Lead time for upcoming-interview reminders; non-negative integer, with `0` disabling these reminders. |
 | `OFFER_DEADLINE_REMINDER_DAYS` | `2` | Lead time for offer-deadline reminders; non-negative integer, with `0` disabling these reminders. |
-| `GMAIL_MAX_MESSAGES` | `50` | Messages per resumable Gmail sync page (clamped to 500); also the legacy CLI/draft recent-message limit. Integer at least 1. |
+| `GMAIL_MAX_MESSAGES` | `50` | Positive page size, capped at 50 threads for Gmail MCP and 100 items for other mailboxes. Also limits recent draft context. `sync-status` uses its own `--max-results`. |
 | `GMAIL_SYNC_MAX_PAGES` | `20` | Maximum processing pages per web/scheduled sync, 1–200. Remaining work resumes on the next sync. |
 | `GMAIL_MAX_AI_CALLS` | `20` | Maximum optional AI classifications per sync, 0–200. `0` uses deterministic rules only. |
 | `RESEND_API_KEY` | empty | Resend HTTPS mail credential. When present, Resend wins over SMTP. |

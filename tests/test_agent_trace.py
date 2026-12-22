@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from resume_tailor_harness.agent_trace import (
     agent_trace,
     current_trace,
@@ -13,6 +15,7 @@ from resume_tailor_harness.agent_trace import (
 from resume_tailor_harness.career_skills.models import AgentFamily, AgentRunMeta
 from resume_tailor_harness.config import Settings
 from resume_tailor_harness.llm_runner import AgentRunner
+from resume_tailor_harness.sessions.stream import Failed
 
 
 class _Agent:
@@ -26,7 +29,7 @@ class _Agent:
     def run(self, prompt: str, **_kwargs: object) -> SimpleNamespace:
         self.calls += 1
         if self.calls <= self.fail:
-            raise ValueError("permanent failure")
+            raise ValueError(f"provider rejected input: {prompt}")
         return SimpleNamespace(
             content="ok",
             metrics=SimpleNamespace(
@@ -90,18 +93,28 @@ def test_the_trace_carries_no_prompt_or_completion_text(tmp_path):
     assert not {"content", "text", "prompt", "reasoning"} & set(row)
 
 
-def test_a_failed_call_is_recorded_with_its_error(tmp_path):
+@pytest.mark.parametrize("mode", ["run", "arun", "stream"])
+async def test_failure_trace_keeps_only_exception_type(tmp_path, mode):
     path = tmp_path / "r1.agents.ndjson"
+    runner = _runner(_Agent(fail=1))
+    canary = "private-prompt-canary"
+    message = f"provider rejected input: {canary}"
 
     with agent_trace(path):
-        try:
-            _runner(_Agent(fail=1)).run("score this job")
-        except ValueError:
-            pass
+        if mode == "stream":
+            assert list(runner.stream(canary)) == [Failed(message, "ValueError")]
+        else:
+            with pytest.raises(ValueError) as caught:
+                if mode == "arun":
+                    await runner.arun(canary)
+                else:
+                    runner.run(canary)
+            assert str(caught.value) == message
 
-    rows = read_trace(path)
-    assert rows[0]["status"] == "error"
-    assert "permanent failure" in rows[0]["error"]
+    [row] = read_trace(path)
+    assert row["status"] == "error"
+    assert row["error"] == "ValueError"
+    assert canary not in path.read_text(encoding="utf-8")
 
 
 def test_no_active_run_writes_nothing(tmp_path):

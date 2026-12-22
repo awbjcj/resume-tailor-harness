@@ -94,6 +94,26 @@ def test_dev_passes_selected_api_port_to_vite_proxy(monkeypatch):
     assert environments[1]["VITE_API_PROXY_TARGET"] == "http://127.0.0.1:8123"
 
 
+def test_dev_stops_backend_when_frontend_fails_to_start(monkeypatch):
+    dev = _load_script("dev")
+    backend = object()
+    stopped = []
+
+    def fake_spawn(command, *, environment=None):
+        if command == ["frontend"]:
+            raise OSError("failed to start frontend")
+        return backend
+
+    monkeypatch.setattr(dev, "commands", lambda **kwargs: (["backend"], ["frontend"]))
+    monkeypatch.setattr(dev, "_spawn", fake_spawn)
+    monkeypatch.setattr(dev, "_stop", stopped.append)
+
+    with pytest.raises(OSError, match="failed to start frontend"):
+        dev.run(api_host="127.0.0.1", api_port=8123, web_host="localhost", web_port=5179)
+
+    assert stopped == [backend]
+
+
 def test_dev_formats_ipv6_and_wildcard_proxy_targets():
     dev = _load_script("dev")
 

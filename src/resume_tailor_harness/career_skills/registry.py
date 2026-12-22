@@ -80,15 +80,24 @@ def _confined_skill_path(root: Path, value: str) -> Path:
     return resolved
 
 
-def _frontmatter(text: str, expected_name: str) -> tuple[str, str]:
+def _skill_description(text: str, expected_name: str, directory: Path) -> str:
+    from agno.skills.validator import validate_metadata
+
     match = _FRONTMATTER.match(text)
     if match is None:
         raise ValueError("SKILL.md has no frontmatter")
-    data = yaml.safe_load(match.group("body")) or {}
+    try:
+        data = yaml.safe_load(match.group("body")) or {}
+    except (yaml.YAMLError, RecursionError) as exc:
+        # Readiness exposes the reason to clients. Keep parser excerpts private.
+        raise ValueError("SKILL.md has invalid YAML frontmatter") from exc
     if not isinstance(data, dict) or data.get("name") != expected_name:
         raise ValueError("SKILL.md frontmatter name does not match the manifest key")
-    description = data.get("description", "")
-    return str(data.get("name")), str(description) if description else ""
+    # Apply the same metadata contract as LocalSkills before advertising a
+    # capability. Use the verified bytes instead of reopening the directory.
+    if not all(isinstance(key, str) for key in data) or validate_metadata(data, directory):
+        raise ValueError("SKILL.md has invalid skill metadata")
+    return data["description"]
 
 
 class CareerSkillRegistry:
@@ -163,11 +172,12 @@ class CareerSkillRegistry:
                 if len(raw) > MAX_SKILL_BYTES:
                     raise ValueError(f"SKILL.md exceeds {MAX_SKILL_BYTES} bytes")
                 canonical = _canonical_bytes(raw)
-                text = canonical.decode("utf-8")
-                _, description = _frontmatter(text, name)
                 observed = hashlib.sha256(canonical).hexdigest()
                 if observed != entry.computed_hash:
                     raise ValueError("SKILL.md hash does not match the manifest")
+                description = _skill_description(
+                    canonical.decode("utf-8"), name, skill_file.parent
+                )
                 verified = VerifiedSkill(
                     ref=SkillRef(
                         name=name,
@@ -306,6 +316,11 @@ def _fingerprint(root: Path, manifest_path: Path) -> _Fingerprint:
             skill_file = _confined_skill_path(root, entry.skill_path)
             with skill_file.open("rb") as handle:
                 raw = handle.read(MAX_SKILL_BYTES + 1)
+            # A CRLF conversion can cross the raw size limit without changing
+            # the canonical digest of this bounded read.
+            if len(raw) > MAX_SKILL_BYTES:
+                parts.append((name, "<oversize>"))
+                continue
             digest = hashlib.sha256(_canonical_bytes(raw)).hexdigest()
             parts.append((name, digest))
         except (OSError, ValueError):

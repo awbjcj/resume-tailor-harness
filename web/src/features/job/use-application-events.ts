@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
+import { refreshApplicationViews } from "./query-invalidation";
 
 export type ApplicationEvent = components["schemas"]["ApplicationEventOut"];
 export type ApplicationEventCreate = components["schemas"]["ApplicationEventCreate"];
@@ -12,21 +13,16 @@ const key = (jobId: number) => ["application-events", jobId] as const;
 
 function useInvalidateApplicationEvents(jobId: number) {
   const queryClient = useQueryClient();
-  return () => {
-    queryClient.invalidateQueries({ queryKey: key(jobId) });
-    queryClient.invalidateQueries({ queryKey: ["job", jobId] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
-    queryClient.invalidateQueries({ queryKey: ["applications"] });
-    queryClient.invalidateQueries({ queryKey: ["analytics-timeline"] });
-  };
+  return () => refreshApplicationViews(queryClient, jobId);
 }
 
 export function useApplicationEvents(jobId: number) {
   return useQuery({
     queryKey: key(jobId),
-    queryFn: (): Promise<ApplicationEvent[]> =>
+    queryFn: ({ signal }): Promise<ApplicationEvent[]> =>
       unwrap(
         api.GET("/api/jobs/{job_id}/events", {
+          signal,
           params: { path: { job_id: jobId } },
         }),
       ),

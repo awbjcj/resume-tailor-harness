@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { PROVIDER_QUERIES } from "@/features/settings/query-invalidation";
+import { refreshQueries } from "@/lib/refresh-queries";
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 
@@ -11,7 +13,7 @@ const queryKey = ["setup-provider"];
 export function useSetupProvider() {
   return useQuery({
     queryKey,
-    queryFn: () => unwrap(api.GET("/api/setup/provider")),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/setup/provider", { signal })),
   });
 }
 
@@ -22,13 +24,7 @@ export function useSaveSetupProvider() {
     mutationFn: (body: SetupProviderUpdate) => unwrap(api.PUT("/api/setup/provider", { body })),
     onSuccess: () => {
       // The write is complete. Refresh dependent views without delaying the next step.
-      void Promise.all([
-        client.invalidateQueries({ queryKey }),
-        client.invalidateQueries({ queryKey: ["setup-status"] }),
-        client.invalidateQueries({ queryKey: ["secrets"] }),
-        client.invalidateQueries({ queryKey: ["config", "/api/config/models"] }),
-        client.invalidateQueries({ queryKey: ["model-catalog"] }),
-      ]);
+      void refreshQueries(client, ...PROVIDER_QUERIES, ["secrets"]);
     },
   });
 }

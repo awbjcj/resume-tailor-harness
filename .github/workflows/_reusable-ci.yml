@@ -89,7 +89,17 @@ jobs:
       - name: Export locked Python dependencies
         run: uv export --frozen --no-emit-project --format requirements-txt --output-file requirements-audit.txt > /dev/null
       - name: Python dependency audit
-        run: uvx pip-audit --requirement requirements-audit.txt --require-hashes --disable-pip --strict
+        shell: bash
+        run: |
+          exceptions=()
+          # GHSA-rr9w-vmjp-9cg9 affects ImageMath operations we don't use.
+          # Remove this exception when Pillow 13.1.0 is available.
+          today=$(date -u +%F)
+          if [[ "$today" < "2027-01-05" ]] && grep -Eq '^pillow==13\.0\.0([[:space:]]|$)' requirements-audit.txt; then
+            echo "::warning::Temporarily accepting CVE-2026-137940 for Pillow 13.0.0 until 2027-01-05 00:00 UTC"
+            exceptions+=(--ignore-vuln CVE-2026-137940)
+          fi
+          uvx pip-audit --requirement requirements-audit.txt --require-hashes --disable-pip --strict "${exceptions[@]}"
       - uses: actions/setup-node@v7
         with:
           node-version: "22"

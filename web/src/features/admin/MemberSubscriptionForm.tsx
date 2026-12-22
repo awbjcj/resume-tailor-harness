@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { api, unwrap } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { formatUserDateTime } from "@/lib/date-time";
+import { refreshQuotaBalances } from "./use-quota-console";
 
 type Command = components["schemas"]["SubscriptionCommand"];
 
@@ -30,11 +31,7 @@ export function MemberSubscriptionForm({ account, tiers, onSaved }: {
       body: { action, tierId: action === "ACTIVATE" ? tierId : null,
         cycles: action === "REVOKE" ? 1 : Number(cycles), reason: reason.trim(), idempotencyKey: key },
     })),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["admin"] });
-      void queryClient.invalidateQueries({ queryKey: ["account"] });
-      onSaved();
-    },
+    onSuccess: () => refreshQuotaBalances(queryClient),
   });
   const validCycles = Number.isInteger(Number(cycles)) && Number(cycles) >= 1 && Number(cycles) <= 52;
   const selectClass = "h-9 w-full rounded-md border bg-background px-3 text-sm";
@@ -78,7 +75,7 @@ export function MemberSubscriptionForm({ account, tiers, onSaved }: {
           <Label htmlFor="subscription-reason">{t("subscription.reason")}</Label>
           <Input id="subscription-reason" maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
         </div>
-        <Button type="button" size="sm" disabled={!reason.trim() || (action === "ACTIVATE" && !tierId) || (action !== "REVOKE" && !validCycles)} onClick={() => mutation.mutate()}>
+        <Button type="button" size="sm" disabled={!reason.trim() || (action === "ACTIVATE" && !tierId) || (action !== "REVOKE" && !validCycles)} onClick={() => mutation.mutate(undefined, { onSuccess: onSaved })}>
           {mutation.isPending ? t("subscription.saving") : t("subscription.save")}
         </Button>
       </fieldset>

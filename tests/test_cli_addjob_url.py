@@ -29,7 +29,7 @@ def test_addjob_url_extracts_and_inserts(monkeypatch, tmp_path):
     db = f"sqlite:///{tmp_path / 't.db'}"
 
     result = runner.invoke(
-        cli.app, ["addjob", "--url", "https://acme.test/job", "--db-url", db]
+        cli.app, ["addjob", "--url", "https://acme.test/job", "--db-url", db], input="  \n"
     )
 
     assert result.exit_code == 0, result.output

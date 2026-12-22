@@ -54,15 +54,12 @@ export function RegisterPage() {
       <form onSubmit={submit}>
         <Field data-invalid={register.isError || undefined}>
           <FieldLabel htmlFor="register-invite">Invite code <span className="font-normal text-muted-foreground">(if required)</span></FieldLabel>
-          <Input id="register-invite" autoComplete="off" value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} aria-invalid={register.isError || undefined} />
-          {register.isError ? <FieldError>{register.error.message}</FieldError> : null}
+          <Input id="register-invite" autoComplete="off" value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} aria-invalid={register.isError || undefined} aria-describedby={register.isError ? "register-error" : undefined} />
+          {register.isError ? <FieldError id="register-error">{register.error.message}</FieldError> : null}
         </Field>
         <div className="mt-4">
           <GoogleButton mode="register" invite={inviteCode} />
         </div>
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          Google verifies your email and creates a passwordless account.
-        </p>
         <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or register with email<span className="h-px flex-1 bg-border" /></div>
         <FieldGroup>
           <Field><FieldLabel htmlFor="register-email">Email</FieldLabel><Input id="register-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></Field>

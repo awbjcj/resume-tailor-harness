@@ -2,24 +2,6 @@ import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 
 import { cn } from "@/lib/utils"
 
-// A tooltip delays before opening so that merely sweeping the cursor across a
-// dense toolbar does not flash every tooltip along the path. Once one is open,
-// the provider marks popups opened inside its timeout window with `data-instant`
-// and the popup drops its animation to 0ms, so moving between adjacent triggers
-// stays immediate — the delay guards against accidents, not against intent.
-function TooltipProvider({
-  delay = 600,
-  ...props
-}: TooltipPrimitive.Provider.Props) {
-  return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delay={delay}
-      {...props}
-    />
-  )
-}
-
 function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
 }
@@ -66,4 +48,4 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+export { Tooltip, TooltipTrigger, TooltipContent }

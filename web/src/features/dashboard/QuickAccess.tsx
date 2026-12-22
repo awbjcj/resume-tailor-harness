@@ -10,8 +10,6 @@ import {
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-import { cn } from "@/lib/utils";
-
 type Shortcut = {
   to: string;
   label: string;
@@ -67,14 +65,9 @@ const SHORTCUTS: Shortcut[] = [
 export function QuickAccess() {
   const { t } = useTranslation();
   return (
-    <nav aria-label={t("dashboard.shortcutsLabel")} className="overflow-hidden rounded-xl border bg-card/70 shadow-card">
-      <div className="flex items-center justify-between gap-4 border-b bg-muted/35 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold">{t("dashboard.quickAccess")}</span>
-        </div>
-        <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
-      </div>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+    <nav aria-label={t("dashboard.shortcutsLabel")} className="min-w-0">
+      <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{t("dashboard.quickAccess")}</h2>
+      <div className="flex flex-wrap gap-px overflow-hidden rounded-xl bg-border shadow-card ring-1 ring-border">
         {SHORTCUTS.map((shortcut) => (
           <Link
             key={shortcut.to}
@@ -83,19 +76,11 @@ export function QuickAccess() {
               label: t(shortcut.labelKey),
               detail: t(shortcut.detailKey),
             })}
-            className={cn(
-              "group flex min-h-18 items-center gap-3 px-4 py-3 outline-none transition-[background-color,color] duration-150 ease-out-strong hover:bg-accent/55 focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50",
-              "border-b sm:[&:nth-child(odd)]:border-r lg:[&:nth-child(odd)]:border-r-0 lg:[&:not(:nth-child(3n))]:border-r",
-              "2xl:border-b-0 2xl:border-r 2xl:[&:nth-child(3n)]:border-r 2xl:last:border-r-0",
-            )}
+            className="group flex min-h-12 min-w-0 flex-1 basis-44 items-center gap-2.5 bg-card px-4 py-3 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-background text-muted-foreground group-hover:text-foreground">
-              <shortcut.icon className="size-4" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2 text-sm font-medium">{t(shortcut.labelKey)}</span>
-            </span>
-            <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+            <shortcut.icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0 flex-1 wrap-anywhere">{t(shortcut.labelKey)}</span>
+            <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
           </Link>
         ))}
       </div>

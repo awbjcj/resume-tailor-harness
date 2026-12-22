@@ -10,12 +10,15 @@ conditions are checked.
 from __future__ import annotations
 
 import logging
+from collections.abc import Generator
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlmodel import Session, select
 
+from resume_tailor_harness.db import workspace_write
 from resume_tailor_harness.tracking.event_vocab import (
     KIND_IMPLIES_STATUS,
     EventKind,
@@ -24,6 +27,7 @@ from resume_tailor_harness.tracking.event_vocab import (
     Platform,
 )
 from resume_tailor_harness.tracking.repository import (
+    application_for_edit,
     application_for_job,
     events_for_application,
     get_application_event,
@@ -116,18 +120,20 @@ def _validate(payload: dict[str, Any]) -> None:
     if timezone:
         try:
             ZoneInfo(timezone)
-        except ZoneInfoNotFoundError as error:
+        except (ValueError, ZoneInfoNotFoundError) as error:
             raise EventValidationError(f"Unknown IANA timezone '{timezone}'") from error
 
 
-def _application(session: Session, job_id: int) -> Application:
-    existing = application_for_job(session, job_id)
-    if existing is not None:
-        return existing
-    application = Application(job_id=job_id)
-    session.add(application)
-    session.flush()
-    return application
+@contextmanager
+def _event_write(session: Session, *, commit: bool = True) -> Generator[None]:
+    """Serialize the timeline read, resequencing and status change as one edit."""
+    # Mailbox and notification callers already own the surrounding transaction.
+    with workspace_write(session) if commit else nullcontext():
+        try:
+            yield
+        except BaseException:
+            session.rollback()
+            raise
 
 
 def _advance(session: Session, application: Application, kind: str) -> None:
@@ -216,8 +222,11 @@ def create_event(
     the caller must commit the combined operation. Failures roll it back.
     """
     _validate(payload)
-    try:
-        application = _application(session, job_id)
+    with _event_write(session, commit=commit):
+        application = application_for_edit(session, job_id)
+        if application.id is None:
+            session.add(application)
+            session.flush()
         fields = {k: v for k, v in payload.items() if k in _WRITABLE}
         if fields.get("occurred_at") is not None:
             fields["occurred_at"] = fields["occurred_at"].astimezone(timezone.utc)
@@ -242,39 +251,30 @@ def create_event(
             session.commit()
             session.refresh(event)
         return event
-    except BaseException:
-        session.rollback()
-        raise
 
 
 def update_event(
     session: Session, job_id: int, event_id: int, payload: dict[str, Any]
 ) -> ApplicationEvent | None:
-    application = application_for_job(session, job_id)
-    event = get_application_event(session, event_id)
-    if application is None or event is None or event.application_id != application.id:
-        return None
-    try:
-        old_kind = event.kind
-        sequence_supplied = "sequence" in payload
-        sequence_override = payload.get("sequence") if sequence_supplied else None
-        if sequence_override is not None and (
-            not isinstance(sequence_override, int)
-            or isinstance(sequence_override, bool)
-            or sequence_override < 1
+    with _event_write(session):
+        application = application_for_job(session, job_id)
+        event = get_application_event(session, event_id)
+        if (
+            application is None
+            or event is None
+            or event.application_id != application.id
         ):
-            raise EventValidationError("sequence must be a positive integer")
-        merged = {field: getattr(event, field) for field in _WRITABLE}
-        merged.update(
-            {k: v for k, v in payload.items() if k in _WRITABLE and k != "sequence"}
-        )
+            return None
+        old_kind = event.kind
+        current = {field: getattr(event, field) for field in _WRITABLE}
+        changes = {k: v for k, v in payload.items() if k in _WRITABLE}
+        _validate(current | changes)
         if payload.get("occurred_at") is not None:
-            merged["occurred_at"] = payload["occurred_at"].astimezone(timezone.utc)
-        _validate(merged)
-        for field, value in merged.items():
+            changes["occurred_at"] = payload["occurred_at"].astimezone(timezone.utc)
+        if "sequence" in changes:
+            event.sequence_override = changes.pop("sequence")
+        for field, value in changes.items():
             setattr(event, field, value)
-        if sequence_supplied:
-            event.sequence_override = sequence_override
         event.updated_at = utcnow()
         session.add(event)
         session.flush()
@@ -286,18 +286,19 @@ def update_event(
         session.commit()
         session.refresh(event)
         return event
-    except BaseException:
-        session.rollback()
-        raise
 
 
 def delete_event(session: Session, job_id: int, event_id: int) -> bool:
     """Delete an event. Status is never moved back -- progression is forward-only."""
-    application = application_for_job(session, job_id)
-    event = get_application_event(session, event_id)
-    if application is None or event is None or event.application_id != application.id:
-        return False
-    try:
+    with _event_write(session):
+        application = application_for_job(session, job_id)
+        event = get_application_event(session, event_id)
+        if (
+            application is None
+            or event is None
+            or event.application_id != application.id
+        ):
+            return False
         application_id = event.application_id
         kind = event.kind
         session.delete(event)
@@ -305,9 +306,6 @@ def delete_event(session: Session, job_id: int, event_id: int) -> bool:
         _resequence_group(session, application_id, kind)
         session.commit()
         return True
-    except BaseException:
-        session.rollback()
-        raise
 
 
 def list_events(session: Session, job_id: int) -> list[ApplicationEvent]:

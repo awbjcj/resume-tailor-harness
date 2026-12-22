@@ -6167,12 +6167,20 @@ export interface components {
             /** Userconfirmed */
             userConfirmed: boolean;
         };
-        /** ApplicationUpsert */
+        /**
+         * ApplicationStatus
+         * @description The employer-side funnel status for a submitted application.
+         * @enum {string}
+         */
+        ApplicationStatus: "ready" | "submitted" | "interview" | "offer" | "rejected" | "closed";
+        /**
+         * ApplicationUpsert
+         * @description Omitted fields keep their existing values. New applications start ready.
+         */
         ApplicationUpsert: {
             /** Notes */
             notes?: string | null;
-            /** Status */
-            status: string;
+            status?: components["schemas"]["ApplicationStatus"];
         };
         /** ApprovalResultOut */
         ApprovalResultOut: {
@@ -9687,6 +9695,8 @@ export interface components {
         };
         /** ModelOption */
         ModelOption: {
+            /** Available */
+            available: boolean;
             /** Id */
             id: string;
             /** Label */
@@ -9697,6 +9707,8 @@ export interface components {
             supportsNativeSearch: boolean;
             /** Supportsreasoning */
             supportsReasoning: boolean;
+            /** Tiers */
+            tiers: ("cheap" | "mid" | "premium")[];
         };
         /** ModelsConfigDoc */
         ModelsConfigDoc: {
@@ -9709,14 +9721,14 @@ export interface components {
             cheapReasoningEffort?: string | null;
             /**
              * Midmodel
-             * @default openai:gpt-6.1-terra
+             * @default openai:gpt-6.2-sol
              */
             midModel: string;
             /** Midreasoningeffort */
             midReasoningEffort?: string | null;
             /**
              * Premiummodel
-             * @default claude-opus-5
+             * @default claude-opus-5-5
              */
             premiumModel: string;
             /** Premiumreasoningeffort */

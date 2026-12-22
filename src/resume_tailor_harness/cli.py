@@ -8,7 +8,7 @@ from sqlmodel import select
 
 from resume_tailor_harness.admin_cli import admin_app
 from resume_tailor_harness.config import get_settings, load_yaml
-from resume_tailor_harness.db import get_session, init_db, make_engine
+from resume_tailor_harness.db import get_session, init_db, make_engine, workspace_write
 from resume_tailor_harness.discovery.connectors.telemetry import read_runs
 from resume_tailor_harness.gmail.classify import classify_email
 from resume_tailor_harness.gmail.access_policy import AccessPurpose, open_rules_service
@@ -19,6 +19,7 @@ from resume_tailor_harness.profile.depth import SUPPLY_TARGET
 from resume_tailor_harness.profile.store import load_facts
 from resume_tailor_harness.progress import ProgressReporter
 from resume_tailor_harness.render.export import export_job_artifacts
+from resume_tailor_harness.services.board import set_stage
 from resume_tailor_harness.services.cover_letters import write_cover_letters
 from resume_tailor_harness.services.discovery import (
     UrlFetchError,
@@ -50,9 +51,9 @@ from resume_tailor_harness.tracking.match_gap import match_gap
 from resume_tailor_harness.tracking.queries import application_job_pairs
 from resume_tailor_harness.tracking.repository import (
     get_job,
-    save_job,
     update_application_status,
 )
+from resume_tailor_harness.tracking.stages import rank
 from resume_tailor_harness.tracking.tables import Job, JobStatus
 
 app = typer.Typer(help="Résumé Tailor Harness: automation tools for a personal job search.")
@@ -929,23 +930,19 @@ def addjob(
 
     Precedence: --jd-file, non-empty piped stdin, then URL extraction.
     """
-    stdin_text = None if jd_file else _read_piped_stdin()
-    engine = _engine(db_url)
-    is_url_extract = bool(url) and not (jd_file or stdin_text is not None)
-    if jd_file or stdin_text is not None:
-        jd_text = (
-            Path(jd_file).read_text(encoding="utf-8") if jd_file else stdin_text or ""
-        )
-        with get_session(engine) as session:
-            job = add_job_from_text(
-                session,
-                jd_text=jd_text,
-                url=url,
-                company=company,
-                title=title,
-                location=location,
-            )
+    if jd_file:
+        jd_text = Path(jd_file).read_text(encoding="utf-8")
     elif url:
+        jd_text = _read_piped_stdin()
+    else:
+        jd_text = typer.get_text_stream("stdin").read()
+    if jd_text is not None and not jd_text.strip():
+        typer.echo("Provide a non-empty job description or a posting URL.")
+        raise typer.Exit(code=1)
+
+    engine = _engine(db_url)
+    if jd_text is None:
+        assert url is not None
         try:
             with get_session(engine) as session:
                 job = add_job_from_url(
@@ -960,7 +957,6 @@ def addjob(
             typer.echo(str(exc))
             raise typer.Exit(code=1) from exc
     else:
-        jd_text = typer.get_text_stream("stdin").read()
         with get_session(engine) as session:
             job = add_job_from_text(
                 session,
@@ -970,7 +966,7 @@ def addjob(
                 title=title,
                 location=location,
             )
-    if is_url_extract and job is not None:
+    if jd_text is None and job is not None:
         typer.echo(
             f"Extracted: {job.title or '?'} @ {job.company or '?'} ({job.location or '?'})"
         )
@@ -1247,13 +1243,15 @@ def approve(
 ) -> None:
     """Approve a shortlisted job before tailoring."""
     engine = _engine(db_url)
-    with get_session(engine) as session:
+    with get_session(engine) as session, workspace_write(session):
         job = get_job(session, job_id)
         if job is None:
             typer.echo(f"Job #{job_id} not found.")
             raise typer.Exit(code=1)
-        job.status = JobStatus.approved.value
-        save_job(session, job)
+        if rank(job.status) > rank(JobStatus.approved.value):
+            typer.echo(f"Job #{job_id} is already {job.status}.")
+            return
+        set_stage(session, job_id, JobStatus.approved.value)
     typer.echo(f"Approved job #{job_id}.")
 
 
@@ -1305,6 +1303,8 @@ def tailor_cmd(
             )
         for jid, failure in outcome.failures.items():
             typer.echo(f"Job #{jid} failed: {failure.error_type}: {failure.message}")
+        if outcome.failures and not outcome.versions:
+            raise typer.Exit(code=1)
 
 
 @app.command("cover-letter")

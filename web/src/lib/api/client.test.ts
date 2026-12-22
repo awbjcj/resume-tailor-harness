@@ -1,5 +1,7 @@
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { server } from "@/test/server";
 import { api, ApiError, createDownloadUrl, getToken, setToken, unwrap, withTokenParam } from "./client";
 
 describe("token storage", () => {
@@ -19,6 +21,14 @@ describe("token storage", () => {
 });
 
 describe("unwrap", () => {
+  it("rejects an empty HTTP failure without mistaking it for a successful no-content response", async () => {
+    const path = "/api/config/models";
+    server.use(http.get(path, () => new HttpResponse(null, { status: 503, headers: { "Content-Length": "0" } })));
+    await expect(unwrap(api.GET(path))).rejects.toMatchObject({ name: "ApiError", code: "HTTP_ERROR" });
+
+    server.use(http.get(path, () => new HttpResponse(null, { status: 204 })));
+    await expect(unwrap(api.GET(path))).resolves.toBeUndefined();
+  });
   it("returns data when present", async () => {
     const r = await unwrap(Promise.resolve({ data: { ok: 1 }, error: undefined }));
     expect(r).toEqual({ ok: 1 });

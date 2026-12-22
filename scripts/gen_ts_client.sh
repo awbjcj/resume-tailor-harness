@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # Regenerate the committed TypeScript client from the OpenAPI contract.
-# Requires Node (npx). Run after scripts/export_openapi.py.
+# Requires Node (npx) and the project's Python environment.
 set -euo pipefail
-.venv/Scripts/python.exe scripts/export_openapi.py
+# A Windows checkout may be launched from Git Bash or WSL.
+if [[ -x .venv/Scripts/python.exe ]]; then
+  .venv/Scripts/python.exe scripts/export_openapi.py
+else
+  "${UV:-uv}" run python scripts/export_openapi.py
+fi
 mkdir -p contracts/ts
 if command -v node >/dev/null 2>&1; then
   npx --yes openapi-typescript contracts/openapi.json -o contracts/ts/api.ts

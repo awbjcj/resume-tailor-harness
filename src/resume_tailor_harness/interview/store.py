@@ -143,6 +143,45 @@ def list_sessions(
     return sessions
 
 
+def list_session_summaries(
+    interview_dir: Path | str,
+    job_id: int | None = None,
+    *,
+    include_archived: bool = False,
+) -> list[dict]:
+    """List compact practice-history rows after validating each source file."""
+
+    def project(session: InterviewSession) -> dict:
+        reviews = session.debrief.question_reviews if session.debrief else []
+        return {
+            "session_id": session.session_id,
+            "session_title": session.session_title,
+            "job_id": session.job_id,
+            "company": session.context.company,
+            "title": session.context.title,
+            "started_at": session.started_at,
+            "ended_at": session.ended_at,
+            "status": session.status,
+            "archived_at": session.archived_at,
+            "asked_count": sum(
+                item.status in {"asked", "done"} for item in session.plan
+            ),
+            "question_count": session.style.question_count,
+            "overall_score": (
+                round(sum(item.score for item in reviews) / len(reviews), 1)
+                if reviews
+                else None
+            ),
+        }
+
+    rows = _STORE.list_projected(
+        interview_dir, project, include_archived=include_archived
+    )
+    if job_id is not None:
+        rows = [row for row in rows if row["job_id"] == job_id]
+    return rows
+
+
 def load_session(interview_dir: Path | str, session_id: str) -> dict:
     return _STORE.load(interview_dir, session_id)
 

@@ -23,9 +23,9 @@ export function InsightsCard({ summary }: { summary: DashboardSummary }) {
     <Card>
       <CardContent className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-6">
         {showPractice ? <section aria-labelledby="practice-insight-title" className="min-w-0">
-          <div className="flex items-center gap-2 text-primary">
-            <Activity className="size-4" aria-hidden="true" />
-            <h2 id="practice-insight-title" className="text-sm font-semibold">
+          <div className="flex items-center gap-2">
+            <Activity className="size-[1.125rem] text-primary" aria-hidden="true" />
+            <h2 id="practice-insight-title" className="text-base font-semibold tracking-tight">
               {t("dashboard.practice")}
             </h2>
           </div>
@@ -47,9 +47,9 @@ export function InsightsCard({ summary }: { summary: DashboardSummary }) {
         </section> : null}
 
         {sources ? <section aria-labelledby="source-insight-title" className="min-w-0">
-          <div className="flex items-center gap-2 text-primary">
-            <DatabaseZap className="size-4" aria-hidden="true" />
-            <h2 id="source-insight-title" className="text-sm font-semibold">
+          <div className="flex items-center gap-2">
+            <DatabaseZap className="size-[1.125rem] text-primary" aria-hidden="true" />
+            <h2 id="source-insight-title" className="text-base font-semibold tracking-tight">
               {t("dashboard.sourceHealth")}
             </h2>
           </div>
@@ -64,12 +64,12 @@ export function InsightsCard({ summary }: { summary: DashboardSummary }) {
                   { count: affectedSources.length },
                 )}
               </p>
-              <p className="mt-2 truncate text-xs font-medium" title={affectedSources.join(", ")}>
+              <p className="mt-2 wrap-anywhere text-xs font-medium" title={affectedSources.join(", ")}>
                 {affectedSources.join(" · ")}
               </p>
             </div>
           ) : (
-            <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.sourcesHealthy")}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t("dashboard.sourcesHealthy")}</p>
           )}
         </section> : null}
       </CardContent>

@@ -25,8 +25,6 @@ import {
 import { Switch } from "@/components/ui/switch";
 import type { Facets } from "@/features/board/use-board-query";
 import { SavedViewsControl } from "@/features/board/SavedViewsControl";
-import { ImportJobsButton } from "@/features/runs/ImportJobsDialog";
-import { ManualJobDialog } from "@/features/runs/ManualJobDialog";
 import { facetLabel } from "@/i18n/facet-labels";
 import {
   emptyFilterState,
@@ -39,7 +37,7 @@ const SET_FILTER_KEYS: (keyof FilterState)[] = [
   "companySize", "skills",
 ];
 const CONTROL_LABEL =
-  "text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground";
+  "text-xs font-medium text-muted-foreground";
 
 function countsWithSelected(
   counts: Record<string, number> | undefined,
@@ -124,7 +122,7 @@ export function TriageFilters({
     rejectReason.trim() !== filter.rejectReason;
 
   return (
-    <section aria-label="Triage filters" className="mb-5 @container/filters rounded-lg border bg-card p-4">
+    <section aria-label="Triage filters" className="mb-4 @container/filters rounded-xl border bg-card p-3 shadow-card sm:p-4">
       <form id="triage-filters" onSubmit={(event) => {
         event.preventDefault();
         onChange({
@@ -133,7 +131,7 @@ export function TriageFilters({
           rejectReason: rejectReason.trim(),
         });
       }}>
-        <FieldGroup className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] items-end gap-3">
+        <FieldGroup className="grid grid-cols-1 items-end gap-3 @[16rem]/filters:grid-cols-2 @2xl/filters:grid-cols-3 @[52rem]/filters:grid-cols-[1fr_1fr_1.4fr_1.6fr_1fr]">
           <Field className="min-w-0 gap-1.5">
             <FieldTitle className={CONTROL_LABEL}>Status</FieldTitle>
             <FacetPopover
@@ -157,7 +155,7 @@ export function TriageFilters({
             />
           </Field>
 
-          <Field className="min-w-0 gap-1.5">
+          <Field className="col-span-full min-w-0 gap-1.5 @2xl/filters:col-span-1">
             <FieldLabel htmlFor="triage-search" className={CONTROL_LABEL}>
               Search
             </FieldLabel>
@@ -177,7 +175,7 @@ export function TriageFilters({
             </div>
           </Field>
 
-          <Field className="min-w-0 gap-1.5">
+          <Field className="col-span-full min-w-0 gap-1.5 @2xl/filters:col-span-2 @[52rem]/filters:col-span-1">
             <FieldLabel htmlFor="triage-reason" className={CONTROL_LABEL}>
               Rejection reason
             </FieldLabel>
@@ -191,7 +189,7 @@ export function TriageFilters({
             />
           </Field>
 
-          <Field className="min-w-0 gap-1.5">
+          <Field className="col-span-full min-w-0 gap-1.5 @2xl/filters:col-span-1">
             <FieldLabel htmlFor="triage-stale" className={CONTROL_LABEL}>
               Posted age
             </FieldLabel>
@@ -220,25 +218,19 @@ export function TriageFilters({
         </FieldGroup>
       </form>
 
-      <div className="mt-3 grid items-end gap-3 border-t pt-3 @2xl/filters:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2">
-            <Switch
-              id="show-archived"
-              checked={archived}
-              onCheckedChange={onArchivedChange}
-            />
-            <Label htmlFor="show-archived" className="text-sm font-medium">
-              Show archived
-            </Label>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <ManualJobDialog />
-            <ImportJobsButton />
-          </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+        <div className="flex items-center gap-2">
+          <Switch
+            id="show-archived"
+            checked={archived}
+            onCheckedChange={onArchivedChange}
+          />
+          <Label htmlFor="show-archived" className="text-sm font-medium">
+            Show archived
+          </Label>
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 @max-md/filters:w-full">
+          <span className="mr-auto text-sm font-medium tabular-nums text-muted-foreground">
             {t("interactionCopy.filters.matching", { count: total.toLocaleString() })}
           </span>
           <SavedViewsControl
@@ -258,6 +250,7 @@ export function TriageFilters({
             className="shrink-0"
             disabled={!hasDraftChanges}
           >
+            <SearchIcon aria-hidden="true" data-icon="inline-start" />
             Apply
           </Button>
         </div>

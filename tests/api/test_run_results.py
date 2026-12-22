@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from resume_tailor_harness.api.app import create_app
 from resume_tailor_harness.discovery.scout_store import ScoutSession
 from resume_tailor_harness.services.run_completions import record_run_completion
+from resume_tailor_harness.services.run_results import capture_run_target
 from resume_tailor_harness.sessions.store import SessionStore
 from resume_tailor_harness.tracking.tables import (
     Application,
@@ -166,6 +167,44 @@ def test_revision_uses_created_artifact_and_deleted_result_has_safe_fallback(
     assert row["resultAvailable"] is False and row["resultHref"] == "/pipeline"
 
 
+def test_generated_letter_result_stops_being_available_after_deletion(app_client):
+    app, client, job_id = app_client
+    with Session(app.state.engine) as session:
+        letter = CoverLetter(job_id=job_id, fact_check_passed=True)
+        session.add(letter)
+        session.commit()
+        letter_id = letter.id
+        record_run_completion(
+            session,
+            run_id="letter",
+            kind="coverLetter",
+            label="Done",
+            status="succeeded",
+            error=None,
+            completed_at=datetime.now(timezone.utc),
+            meta={"jobIds": [job_id]},
+            result={
+                "coverLetters": [
+                    {
+                        "jobId": job_id,
+                        "coverLetterId": letter_id,
+                        "factCheckPassed": True,
+                    }
+                ]
+            },
+        )
+        url = "/api/run-completions/by-run/letter"
+        initial = client.get(url).json()
+        assert initial["resultAvailable"] is True
+        assert initial["resultHref"] == f"/pipeline?job={job_id}&tab=coverLetters"
+        session.delete(letter)
+        session.commit()
+        assert client.get(url).json()["resultAvailable"] is False
+        session.add(CoverLetter(id=letter_id, job_id=job_id))
+        session.commit()
+        assert client.get(url).json()["resultAvailable"] is False
+
+
 def test_session_target_is_exact_and_deleted_or_invalid_sessions_fall_back(app_client):
     app, client, _ = app_client
     store = SessionStore(ScoutSession, label="scout")
@@ -282,6 +321,37 @@ def test_deleted_job_id_cannot_redirect_history_to_a_new_job(app_client):
         assert replacement.id == job_id  # SQLite reuses the deleted highest ID.
     result = client.get("/api/run-completions/by-run/targeted").json()
     assert result["resultHref"] == "/pipeline"
+    assert result["resultAvailable"] is False
+
+
+def test_bulk_letter_generation_does_not_bind_a_partial_result_to_one_job():
+    target = capture_run_target(
+        "bulk-letters",
+        meta={"jobIds": [1, 2]},
+        result={"coverLetters": [{"jobId": 1, "coverLetterId": 9}]},
+    )
+    assert target is not None
+    assert target.job_ids_json == [1, 2]
+    assert target.cover_letter_id is None
+
+
+@pytest.mark.parametrize(
+    "model, key", [(ResumeVersion, "versionId"), (CoverLetter, "coverLetterId")]
+)
+def test_artifact_owned_by_another_job_cannot_replace_a_recorded_destination(
+    app_client, model, key
+):
+    app, client, job_id = app_client
+    with Session(app.state.engine) as session:
+        other = Job(source="manual", status="approved", title="Another job")
+        session.add(other)
+        session.flush()
+        artifact = model(job_id=other.id, fact_check_passed=True)
+        session.add(artifact)
+        session.commit()
+        record(app, meta={"jobId": job_id}, result={key: artifact.id})
+    result = client.get("/api/run-completions/by-run/targeted").json()
+    assert result["resultHref"] == f"/pipeline?job={job_id}&tab=resumes"
     assert result["resultAvailable"] is False
 
 

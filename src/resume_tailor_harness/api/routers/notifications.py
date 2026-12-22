@@ -12,34 +12,33 @@ from resume_tailor_harness.api.schemas.notifications import (
 from resume_tailor_harness.services.application_events import EventValidationError
 from resume_tailor_harness.services.notifications import (
     NotificationConflictError,
+    NotificationView,
     accept_notification,
     clear_notification_history,
     dismiss_notification,
-    list_pending,
     notification_revision,
+    pending_notification_views,
+    reviewed_notification_view,
 )
-from resume_tailor_harness.tracking.tables import Application, Job
 
 router = APIRouter()
 
 
-def _to_out(session: Session, notification) -> NotificationOut:
-    out = NotificationOut.model_validate(
-        {**notification.model_dump(), "revision": notification_revision(notification)}
+def _to_out(view: NotificationView) -> NotificationOut:
+    return NotificationOut.model_validate(
+        {
+            **view.notification.model_dump(),
+            "revision": notification_revision(view.notification),
+            "job_id": view.job_id,
+            "company": view.company,
+            "title": view.title,
+        }
     )
-    application = session.get(Application, notification.application_id)
-    if application is not None:
-        job = session.get(Job, application.job_id)
-        if job is not None:
-            return out.model_copy(
-                update={"job_id": job.id, "company": job.company, "title": job.title}
-            )
-    return out
 
 
 @router.get("/notifications", response_model=list[NotificationOut])
 def list_notifications(session: Session = Depends(get_session)):
-    return [_to_out(session, n) for n in list_pending(session)]
+    return [_to_out(view) for view in pending_notification_views(session)]
 
 
 @router.post("/notifications/{notification_id}/accept", response_model=NotificationOut)
@@ -68,7 +67,7 @@ def accept(
         raise ApiException(
             404, "NOT_FOUND", f"Notification #{notification_id} not found"
         )
-    return _to_out(session, notification)
+    return _to_out(reviewed_notification_view(session, notification))
 
 
 @router.post("/notifications/{notification_id}/dismiss", response_model=NotificationOut)
@@ -78,7 +77,7 @@ def dismiss(notification_id: int, session: Session = Depends(get_session)):
         raise ApiException(
             404, "NOT_FOUND", f"Notification #{notification_id} not found"
         )
-    return _to_out(session, notification)
+    return _to_out(reviewed_notification_view(session, notification))
 
 
 @router.delete("/notifications", response_model=dict[str, int])

@@ -61,5 +61,4 @@ def revise_cover_letter_version(
     )
     if child.id is None:
         raise RuntimeError("Revised cover letter was not persisted")
-    render_cover_letter(session, child.id)
-    return child
+    return child if render_cover_letter(session, child.id) is not None else None

@@ -3,10 +3,9 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import datetime, timezone
-from typing import Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import func, or_, select, true
+from sqlalchemy import func, or_, select, text, true
 from sqlalchemy.orm import Session
 
 from resume_tailor_harness.api.deps import require_admin
@@ -23,14 +22,14 @@ from resume_tailor_harness.api.schemas.admin_quotas import (
     QuotaAccountOut,
     QuotaAccountPage,
     QuotaAccountPatch,
+    QuotaLedgerEntryOut,
+    QuotaLedgerPage,
     QuotaOperationCommit,
     QuotaOperationOut,
     QuotaOperationPage,
     QuotaOperationPreviewCreate,
     QuotaOperationPreviewOut,
     QuotaPlatformSummary,
-    QuotaLedgerEntryOut,
-    QuotaLedgerPage,
     QuotaTierCreate,
     QuotaTierOut,
     QuotaTierPage,
@@ -40,34 +39,40 @@ from resume_tailor_harness.api.schemas.admin_quotas import (
 )
 from resume_tailor_harness.api.schemas.base import Pagination
 from resume_tailor_harness.tenancy.context import UserContext
-from resume_tailor_harness.tenancy.openai_credit_budget import CreditBudgetError, reconcile, snapshot
-from resume_tailor_harness.tenancy.usage import UsageSettlementError
-from resume_tailor_harness.tenancy.costs import invalidate_rate_cache, normalize_provider
-from resume_tailor_harness.tenancy.quotas import (
-    InsufficientCreditError,
-    IdempotencyConflictError,
-    StaleQuotaPreviewError,
-    change_tier,
-    create_operation_preview,
-    ensure_quota_account,
-    execute_operation,
+from resume_tailor_harness.tenancy.costs import (
+    invalidate_rate_cache,
+    normalize_provider,
 )
-from resume_tailor_harness.mail.account_notifications import (
-    add_quota_entry,
-    enqueue_account_email,
+from resume_tailor_harness.tenancy.openai_credit_budget import (
+    CreditBudgetError,
+    reconcile,
+    snapshot,
+)
+from resume_tailor_harness.tenancy.quota_queries import (
+    account_page,
+    account_summary,
+    tier_page,
+    tier_summary,
+)
+from resume_tailor_harness.tenancy.quota_tiers import update_tier
+from resume_tailor_harness.tenancy.quotas import (
+    IdempotencyConflictError,
+    InsufficientCreditError,
+    StaleQuotaPreviewError,
+    create_operation_preview,
+    execute_operation,
+    update_member_quota,
 )
 from resume_tailor_harness.tenancy.system_db import (
     LlmRate,
     OpenAICreditReservation,
-    QuotaAccount,
     QuotaLedgerEntry,
     QuotaOperation,
-    QuotaPeriod,
     QuotaTier,
     UsageEvent,
     User,
-    MemberSubscription,
 )
+from resume_tailor_harness.tenancy.usage import UsageSettlementError
 
 router = APIRouter(prefix="/admin", tags=["admin-quotas"])
 
@@ -159,20 +164,11 @@ def _pagination(page: int, page_size: int, total: int) -> Pagination:
     )
 
 
-def _tier_out(session: Session, tier: QuotaTier) -> QuotaTierOut:
-    member_count = session.execute(
-        select(func.count())
-        .select_from(QuotaAccount)
-        .where(QuotaAccount.tier_id == tier.id)
-    ).scalar_one()
-    spend = session.execute(
-        select(func.coalesce(func.sum(QuotaPeriod.spent_micros), 0)).where(
-            QuotaPeriod.tier_id == tier.id, QuotaPeriod.closed_at.is_(None)
-        )
-    ).scalar_one()
-    return QuotaTierOut.model_validate(tier).model_copy(
-        update={"member_count": int(member_count), "spend_micros": int(spend)}
-    )
+def _tier_out(session: Session, tier_id: str) -> QuotaTierOut:
+    row = tier_summary(session, tier_id)
+    if row is None:
+        raise ApiException(404, "NOT_FOUND", "No such quota tier")
+    return QuotaTierOut.model_validate(row)
 
 
 @router.get("/quota-tiers")
@@ -184,25 +180,11 @@ def list_tiers(
     _context: UserContext = Depends(require_admin),
 ) -> QuotaTierPage:
     with Session(request.app.state.system_engine) as session:
-        query = select(QuotaTier)
-        if not include_archived:
-            query = query.where(QuotaTier.archived_at.is_(None))
-        total = int(
-            session.execute(
-                select(func.count()).select_from(query.subquery())
-            ).scalar_one()
-        )
-        rows = (
-            session.execute(
-                query.order_by(QuotaTier.is_default.desc(), QuotaTier.name)
-                .offset((page - 1) * page_size)
-                .limit(page_size)
-            )
-            .scalars()
-            .all()
+        rows, total = tier_page(
+            session, page=page, page_size=page_size, include_archived=include_archived
         )
         return QuotaTierPage(
-            data=[_tier_out(session, row) for row in rows],
+            data=[QuotaTierOut.model_validate(row) for row in rows],
             pagination=_pagination(page, page_size, total),
         )
 
@@ -214,13 +196,13 @@ def create_tier(
     _context: UserContext = Depends(require_admin),
 ) -> QuotaTierOut:
     with Session(request.app.state.system_engine) as session:
+        session.execute(text("BEGIN IMMEDIATE"))
         if session.get(QuotaTier, body.id) is not None:
             raise ApiException(409, "TIER_EXISTS", "Quota tier already exists")
         tier = QuotaTier(**body.model_dump(exclude={"reason"}))
         session.add(tier)
         session.commit()
-        session.refresh(tier)
-        return _tier_out(session, tier)
+        return _tier_out(session, body.id)
 
 
 @router.get("/quota-tiers/{tier_id}")
@@ -230,10 +212,7 @@ def get_tier(
     _context: UserContext = Depends(require_admin),
 ) -> QuotaTierOut:
     with Session(request.app.state.system_engine) as session:
-        tier = session.get(QuotaTier, tier_id)
-        if tier is None:
-            raise ApiException(404, "NOT_FOUND", "No such quota tier")
-        return _tier_out(session, tier)
+        return _tier_out(session, tier_id)
 
 
 @router.patch("/quota-tiers/{tier_id}")
@@ -244,122 +223,19 @@ def patch_tier(
     context: UserContext = Depends(require_admin),
 ) -> QuotaTierOut:
     with Session(request.app.state.system_engine) as session:
-        tier = session.get(QuotaTier, tier_id)
-        if tier is None:
-            raise ApiException(404, "NOT_FOUND", "No such quota tier")
-        if body.archived and tier.is_default:
-            raise ApiException(
-                409, "DEFAULT_TIER_REQUIRED", "The FREE tier cannot be archived"
+        try:
+            update_tier(
+                session,
+                tier_id,
+                actor_user_id=context.user_id,
+                **body.model_dump(exclude_unset=True),
             )
-        before = (
-            tier.name, tier.cycle_unit, tier.cycle_count, tier.archived_at is not None
-        )
-        for field in ("name", "cycle_unit", "cycle_count", "allowance_micros"):
-            if field in body.model_fields_set:
-                setattr(tier, field, getattr(body, field))
-        if body.archived is not None:
-            tier.archived_at = datetime.now(timezone.utc) if body.archived else None
-        if before != (
-            tier.name, tier.cycle_unit, tier.cycle_count, tier.archived_at is not None
-        ):
-            users = session.scalars(
-                select(User).join(QuotaAccount, QuotaAccount.user_id == User.id)
-                .where(QuotaAccount.tier_id == tier.id)
-            )
-            for user in users:
-                enqueue_account_email(
-                    session, user, "tier_updated", {
-                        "Quota tier": tier.name,
-                        "Renewal cycle": f"{tier.cycle_count} {tier.cycle_unit.lower()}",
-                        "Available for new assignments": "No" if tier.archived_at else "Yes",
-                    },
-                )
-        if "allowance_micros" in body.model_fields_set:
-            periods = session.execute(
-                select(QuotaPeriod)
-                .join(QuotaAccount, QuotaAccount.active_period_id == QuotaPeriod.id)
-                .where(
-                    QuotaAccount.tier_id == tier.id,
-                    QuotaAccount.quota_override_micros.is_(None),
-                )
-            ).scalars()
-            for period in periods:
-                before_allowance = period.allowance_micros
-                period.allowance_micros = tier.allowance_micros
-                add_quota_entry(
-                    session,
-                    QuotaLedgerEntry(
-                        user_id=period.user_id,
-                        period_id=period.id,
-                        kind="TIER_ALLOWANCE_CHANGE",
-                        amount_micros=0,
-                        actor_user_id=context.user_id,
-                        reason=body.reason,
-                        snapshot_json=json.dumps(
-                            {
-                                "before": {"allowanceMicros": before_allowance},
-                                "after": {"allowanceMicros": tier.allowance_micros},
-                            }
-                        ),
-                    )
-                )
+        except LookupError as exc:
+            raise ApiException(404, "NOT_FOUND", str(exc)) from exc
+        except ValueError as exc:
+            raise ApiException(409, "DEFAULT_TIER_REQUIRED", str(exc)) from exc
         session.commit()
-        session.refresh(tier)
-        return _tier_out(session, tier)
-
-
-def _account_out(session: Session, user: User) -> QuotaAccountOut:
-    account = session.get(QuotaAccount, user.id)
-    if account is None or account.active_period_id is None:
-        raise RuntimeError("quota account was not initialized")
-    period = session.get(QuotaPeriod, account.active_period_id)
-    if period is None:
-        raise RuntimeError("active quota period is missing")
-    allowance = period.allowance_micros
-    recurring = None if allowance is None else max(0, allowance - period.spent_micros)
-    remaining = None if recurring is None else recurring + account.credit_balance_micros
-    if allowance is None:
-        status = "UNLIMITED"
-    elif period.overage_micros:
-        status = "OVERAGE"
-    elif remaining == 0:
-        status = "EXHAUSTED"
-    else:
-        status = "ACTIVE"
-    sums = session.execute(
-        select(
-            func.coalesce(func.sum(UsageEvent.quota_cost_micros), 0),
-            func.coalesce(
-                func.sum(UsageEvent.cost_micros).filter(UsageEvent.own_key.is_(True)), 0
-            ),
-            func.coalesce(func.sum(UsageEvent.total_tokens), 0),
-        ).where(UsageEvent.user_id == user.id)
-    ).one()
-    subscription = session.get(MemberSubscription, user.id)
-    return QuotaAccountOut(
-        subscription_status=cast(
-            Literal["ACTIVE", "EXPIRED", "REVOKED"] | None,
-            subscription.status if subscription else None,
-        ),
-        subscription_expires_at=subscription.expires_at if subscription else None,
-        user_id=user.id,
-        username=user.username,
-        disabled=user.disabled_at is not None,
-        tier_id=account.tier_id,
-        allowance_micros=allowance,
-        override_micros=account.quota_override_micros,
-        spent_micros=period.spent_micros,
-        recurring_remaining_micros=recurring,
-        credit_balance_micros=account.credit_balance_micros,
-        remaining_micros=remaining,
-        overage_micros=period.overage_micros,
-        period_start=period.starts_at,
-        period_end=period.ends_at,
-        status=status,
-        shared_cost_micros=int(sums[0]),
-        byok_cost_micros=int(sums[1]),
-        total_tokens=int(sums[2]),
-    )
+        return _tier_out(session, tier_id)
 
 
 @router.get("/quota-accounts")
@@ -374,50 +250,20 @@ def list_accounts(
     disabled: bool | None = None,
     _context: UserContext = Depends(require_admin),
 ) -> QuotaAccountPage:
-    engine = request.app.state.system_engine
-    with Session(engine) as session:
-        member_ids = list(
-            session.execute(select(User.id).where(User.role != "admin")).scalars()
-        )
-    for user_id in member_ids:
-        ensure_quota_account(engine, user_id)
-    with Session(engine) as session:
-        query = (
-            select(User)
-            .join(QuotaAccount, QuotaAccount.user_id == User.id)
-            .where(User.role != "admin")
-        )
-        if search:
-            query = query.where(User.username.ilike(f"%{search.strip()}%"))
-        if tier:
-            query = query.where(QuotaAccount.tier_id == tier)
-        if disabled is not None:
-            query = query.where(
-                User.disabled_at.is_not(None)
-                if disabled
-                else User.disabled_at.is_(None)
-            )
-        rows = session.execute(query.order_by(User.username)).scalars().all()
-        results = [_account_out(session, row) for row in rows]
-        if status:
-            results = [row for row in results if row.status == status]
-        if balance == "POSITIVE":
-            results = [
-                row
-                for row in results
-                if row.remaining_micros is not None and row.remaining_micros > 0
-            ]
-        elif balance == "ZERO":
-            results = [row for row in results if row.remaining_micros == 0]
-        elif balance == "OVERAGE":
-            results = [row for row in results if row.overage_micros > 0]
-        elif balance == "UNLIMITED":
-            results = [row for row in results if row.remaining_micros is None]
-        total = len(results)
-        results = results[(page - 1) * page_size : page * page_size]
-        return QuotaAccountPage(
-            data=results, pagination=_pagination(page, page_size, total)
-        )
+    rows, total = account_page(
+        request.app.state.system_engine,
+        page=page,
+        page_size=page_size,
+        search=search,
+        tier=tier,
+        status=status,
+        balance=balance,
+        disabled=disabled,
+    )
+    return QuotaAccountPage(
+        data=[QuotaAccountOut.model_validate(row) for row in rows],
+        pagination=_pagination(page, page_size, total),
+    )
 
 
 @router.get("/quota-accounts/{user_id}")
@@ -426,15 +272,10 @@ def get_account(
     request: Request,
     _context: UserContext = Depends(require_admin),
 ) -> QuotaAccountOut:
-    with Session(request.app.state.system_engine) as session:
-        user = session.get(User, user_id)
-        if user is None or user.role == "admin":
-            raise ApiException(404, "NOT_FOUND", "No such member")
-    ensure_quota_account(request.app.state.system_engine, user_id)
-    with Session(request.app.state.system_engine) as session:
-        user = session.get(User, user_id)
-        assert user is not None
-        return _account_out(session, user)
+    row = account_summary(request.app.state.system_engine, user_id)
+    if row is None:
+        raise ApiException(404, "NOT_FOUND", "No such member")
+    return QuotaAccountOut.model_validate(row)
 
 
 @router.get("/quota-accounts/{user_id}/ledger")
@@ -498,58 +339,17 @@ def patch_account(
     request: Request,
     context: UserContext = Depends(require_admin),
 ) -> QuotaAccountOut:
-    engine = request.app.state.system_engine
-    with Session(engine) as session:
-        user = session.get(User, user_id)
-        if user is None or user.role == "admin":
-            raise ApiException(404, "NOT_FOUND", "No such member")
-    ensure_quota_account(engine, user_id)
-    if body.tier_id is not None:
-        try:
-            change_tier(
-                engine,
-                user_id,
-                body.tier_id,
-                actor_user_id=context.user_id,
-                reason=body.reason,
-            )
-        except ValueError as exc:
-            raise ApiException(409, "TIER_UNAVAILABLE", str(exc)) from exc
-    if "allowance_override_micros" in body.model_fields_set:
-        with Session(engine) as session:
-            account = session.get(QuotaAccount, user_id)
-            if account is None:
-                raise ApiException(404, "NOT_FOUND", "No such member")
-            previous_override = account.quota_override_micros
-            account.quota_override_micros = body.allowance_override_micros
-            period = session.get(QuotaPeriod, account.active_period_id)
-            tier = session.get(QuotaTier, account.tier_id)
-            if period is not None and tier is not None:
-                period.allowance_micros = (
-                    body.allowance_override_micros
-                    if body.allowance_override_micros is not None
-                    else tier.allowance_micros
-                )
-                add_quota_entry(
-                    session,
-                    QuotaLedgerEntry(
-                        user_id=user_id,
-                        period_id=period.id,
-                        kind="OVERRIDE_CHANGE",
-                        amount_micros=0,
-                        actor_user_id=context.user_id,
-                        reason=body.reason,
-                        snapshot_json=json.dumps(
-                            {
-                                "before": {"overrideMicros": previous_override},
-                                "after": {
-                                    "overrideMicros": body.allowance_override_micros
-                                },
-                            }
-                        ),
-                    )
-                )
-            session.commit()
+    try:
+        update_member_quota(
+            request.app.state.system_engine,
+            user_id,
+            actor_user_id=context.user_id,
+            **body.model_dump(exclude_unset=True),
+        )
+    except LookupError as exc:
+        raise ApiException(404, "NOT_FOUND", str(exc)) from exc
+    except ValueError as exc:
+        raise ApiException(409, "TIER_UNAVAILABLE", str(exc)) from exc
     return get_account(user_id, request, context)
 
 

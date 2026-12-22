@@ -2,7 +2,7 @@ import type { roadmapEn } from "./roadmap-copy";
 import { emailNotificationsEn, emailNotificationsZh } from "./email-notifications";
 import type { workflowEn } from "./workflow";
 import type { providerSetupEn } from "./provider-setup";
-import autoEn from "./auto-en.json";
+import type autoEn from "./auto-en.json";
 import { billingEn, billingZh } from "./billing";
 import type { passwordManagerEn } from "./password-manager";
 import { manualJobEn, manualJobZh } from "./manual-job";
@@ -16,14 +16,8 @@ import type { tagListEn } from "./tag-list-input";
 import type { longListEn } from "./long-list-copy";
 import type { applicationListEn } from "./application-list-copy";
 
-const autoZhCN = {} as typeof autoEn;
-
-export async function loadAutoTranslations(
-  language: "en" | "zh-CN",
-): Promise<typeof autoEn> {
-  if (language === "en") return autoEn;
-  const { default: translations } = await import("./auto-zh-CN.json");
-  return translations as typeof autoEn;
+export async function loadChineseAutoTranslations(): Promise<typeof autoEn> {
+  return (await import("./auto-zh-CN.json")).default;
 }
 
 export async function loadChineseInteractionTranslations(): Promise<InteractionCopy> {
@@ -103,7 +97,7 @@ const en = {
       REVOKED: "Subscription revoked"
     }
   },
-  auto: autoEn,
+  auto: {} as typeof autoEn,
   app: {
     documentTitle: "Résumé Tailor Harness",
   },
@@ -286,6 +280,8 @@ const en = {
       "Get new jobs and check how well they fit. Then make resumes for the jobs you approve.",
     navigation: "Main navigation",
     skipToMain: "Skip to main content",
+    moreJobActions: "Show more job actions",
+    firstJobActions: "Return to first job actions",
     systemStatus: "System status",
     toggleTheme: "Toggle theme",
     toggleLightDark: "Toggle light / dark",
@@ -964,7 +960,7 @@ const zhCN = {
   agentPrompts: {
     originalLanguage: "内置指令以原文显示。",
   },
-  auto: autoZhCN,
+  auto: {} as typeof autoEn,
   app: {
     documentTitle: "求职助手",
   },
@@ -1136,6 +1132,8 @@ const zhCN = {
     operationsSummary: "先获取新职位，看看有多匹配，再为你批准的职位定制简历。",
     navigation: "主导航",
     skipToMain: "跳到主要内容",
+    moreJobActions: "显示更多职位操作",
+    firstJobActions: "返回第一组职位操作",
     systemStatus: "系统状态",
     toggleTheme: "切换主题",
     toggleLightDark: "切换明暗主题",

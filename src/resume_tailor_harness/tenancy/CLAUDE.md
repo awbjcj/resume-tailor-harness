@@ -1,7 +1,5 @@
 # Tenancy developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-15, CLAUDE.md split) — loads only when working under `src/resume_tailor_harness/tenancy/`.
-
 ### Tenancy context (ADR-0003)
 
 Multi-user state rides a `contextvars.ContextVar` holding the active
@@ -16,10 +14,11 @@ environment settings and must never be cached across requests. System tables
 use separate SQLAlchemy metadata and never appear in workspace databases.
 Session cookies and PATs resolve only to that context. Short-lived query tokens
 are purpose-bound to SSE or selected downloads and are never accepted as
-general API authorization. Limits use `NULL = system default` and `0 =
-unlimited`; admins and calls made with a user's own provider key are exempt from
-shared-key budget enforcement. Admin user deletion evicts open workspace
-engines before a staged, rollback-safe removal.
+general API authorization. Per-user limit overrides use `NULL = system default`
+and `0 = unlimited`. Genuine BYOK is exempt from shared-key charges. Admins
+skip individual allowances but remain subject to platform caps.
+Admin user deletion evicts open workspace engines before a staged,
+rollback-safe removal.
 
 ---
 
@@ -44,8 +43,8 @@ admin-users API.
 
 - `api/attempts.py::consume_global_signup` is an atomic (`BEGIN IMMEDIATE`),
   rolling-24h counter independent of per-email/per-IP attempt budgets, capping
-  total verification emails sent per day (`Settings.global_daily_signup_limit`)
-  regardless of how many distinct emails/IPs originate them.
+  signup requests (`Settings.global_daily_signup_limit`) across email
+  registration and eligible new Google sign-ins.
 - **Spend policy has one seam.** `tenancy/spend.py` owns key and endpoint
   selection plus shared-funding eligibility. In `enforce` mode it rechecks
   database eligibility per call so concurrent consumption, subscription expiry,
@@ -80,12 +79,12 @@ admin-users API.
   allocation. Gateway credentials belong to the platform and are billable;
   genuine BYOK remains exempt. Hosted mode defaults to `enforce`, while an
   explicit `shadow` setting remains available for migration.
-- `tenancy/limits.py::enforce_agent_budget` runs before every LLM call
-  (`llm_runner.py`'s `AgentRunner.run`/`arun` and direct transcription), and
-  delegates to `SpendGate`. A
-  non-admin account without `shared_key_access` is rejected when its resolved
-  provider has no per-user key. In `shadow` mode, the legacy rolling token
-  guard remains active while calls dual-record exact token metrics and USD
+- `AgentRunner._enter` calls `SpendGate.open` directly to obtain the funding
+  decision. Direct transcription and speech call
+  `tenancy/limits.py::enforce_agent_budget`, which delegates shared-key checks
+  to the same gate. A non-admin account without `shared_key_access` is
+  rejected when its resolved provider has no per-user key. In `shadow` mode,
+  the legacy rolling token guard remains active while calls record token metrics and USD
   micro-cost. In `enforce` mode, an exact active rate is required before a
   shared-key call, user cost allowance and credit balances are checked, and a
   platform-wide UTC calendar-month shared-key cost is checked against

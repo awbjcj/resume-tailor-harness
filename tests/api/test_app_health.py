@@ -9,6 +9,15 @@ def _client(**kw):
     return TestClient(create_app(db_url="sqlite://", **kw))
 
 
+def test_api_fixtures_keep_sweeps_in_temporary_storage(tmp_path):
+    # Check the destination before starting the lifespan that sweeps old runs.
+    app = create_app(db_url="sqlite://")
+    assert app.state.run_manager.root == tmp_path / "runs"
+    explicit = tmp_path / "custom"
+    custom_app = create_app(db_url="sqlite://", runs_root=explicit)
+    assert custom_app.state.run_manager.root == explicit
+
+
 def test_health_ok():
     resp = _client().get("/api/health")
     assert resp.status_code == 200

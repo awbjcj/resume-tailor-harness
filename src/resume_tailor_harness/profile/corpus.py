@@ -6,7 +6,7 @@ import re
 import shutil
 import tempfile
 import threading
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from ipaddress import ip_address
 from datetime import datetime, timezone
@@ -37,7 +37,7 @@ _LOCKS_GUARD = threading.Lock()
 
 
 @contextmanager
-def source_lock(profile_dir: str | Path) -> Iterator[None]:
+def source_lock(profile_dir: str | Path) -> Generator[None]:
     """Serialize corpus mutations within one tenant, including sync writes."""
     key = resolve_tenant_path(profile_dir).resolve()
     with _LOCKS_GUARD:

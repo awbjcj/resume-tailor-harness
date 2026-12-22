@@ -14,10 +14,10 @@ export function BoardViewToggle({ view, onChange }: { view: ViewMode; onChange: 
         if (next === "cards" || next === "list") onChange(next);
       }}
     >
-      <ToggleGroupItem value="cards" aria-label="Card view" className="h-8 rounded-md border-transparent bg-transparent px-3 text-muted-foreground shadow-none aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm">
+      <ToggleGroupItem value="cards" aria-label="Card view" className="h-8 pointer-coarse:h-11 rounded-md border-transparent bg-transparent px-3 text-muted-foreground shadow-none aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm">
         <LayoutGrid aria-hidden="true" /> Cards
       </ToggleGroupItem>
-      <ToggleGroupItem value="list" aria-label="List view" className="h-8 rounded-md border-transparent bg-transparent px-3 text-muted-foreground shadow-none aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm">
+      <ToggleGroupItem value="list" aria-label="List view" className="h-8 pointer-coarse:h-11 rounded-md border-transparent bg-transparent px-3 text-muted-foreground shadow-none aria-pressed:border-border aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm">
         <List aria-hidden="true" /> List
       </ToggleGroupItem>
     </ToggleGroup>

@@ -13,11 +13,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
   useEffect(() => {
     const root = document.documentElement;
-    const dark =
-      theme === "dark" ||
-      (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    root.classList.toggle("dark", dark);
+    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => root.classList.toggle("dark", theme === "dark" || (theme === "system" && scheme.matches));
+    apply();
     localStorage.setItem("theme", theme);
+    if (theme === "system") {
+      scheme.addEventListener("change", apply);
+      return () => scheme.removeEventListener("change", apply);
+    }
   }, [theme]);
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>

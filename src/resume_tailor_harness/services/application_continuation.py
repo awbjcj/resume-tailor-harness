@@ -6,14 +6,15 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import or_, select as sql_select
+from sqlalchemy import or_
+from sqlalchemy import select as sql_select
+from sqlalchemy.orm import Session as SQLAlchemySession
 from sqlalchemy.sql.elements import ColumnElement
 from sqlmodel import Session, col, select
 
-from resume_tailor_harness.services.application_materials import (
-    resume_application_eligible,
-)
+from resume_tailor_harness.models.review import stored_fact_lock_passed
 from resume_tailor_harness.tenancy.storage import resolve_artifact_pdf
+from resume_tailor_harness.tracking.repository import select_surfaced
 from resume_tailor_harness.tracking.tables import (
     Application,
     ApplicationEvent,
@@ -49,10 +50,11 @@ def _resume_next_step(
     if selected_id:
         version = next((row for row in versions if row.id == selected_id), None)
     else:
-        version = max(
+        version, _, _ = select_surfaced(
             versions,
-            key=lambda row: (row.eligible, row.score, row.round, row.id),
-            default=None,
+            is_clean=lambda row: row.eligible,
+            score_key=lambda row: (row.score, row.round, row.id),
+            latest_key=lambda row: (row.round, row.id),
         )
     if version is None:
         return ("review" if selected_id else "tailor"), None
@@ -80,6 +82,61 @@ def application_progress_clause() -> ColumnElement[bool]:
         col(Application.submitted_at).is_not(None),
         col(Application.id).in_(submitted_events),
     )
+
+
+def _resume_candidates(
+    session: SQLAlchemySession,
+    unresolved_ids: list[int],
+    selected: dict[int, int | None],
+) -> dict[int, list[_ResumeCandidate]]:
+    """Read only the resume rows needed by unresolved continuation work."""
+    # A zero pointer follows the same ranking path as a missing selection.
+    unselected_ids = {job_id for job_id in unresolved_ids if not selected.get(job_id)}
+    selected_ids = {version_id for version_id in selected.values() if version_id}
+    version_filters = []
+    if unselected_ids:
+        version_filters.append(col(ResumeVersion.job_id).in_(unselected_ids))
+    if selected_ids:
+        version_filters.append(col(ResumeVersion.id).in_(selected_ids))
+    if not version_filters:
+        return {}
+
+    # SQLAlchemy types the full projection, including all eight columns.
+    versions: dict[int, list[_ResumeCandidate]] = {}
+    for (
+        version_id,
+        job_id,
+        passed,
+        path,
+        critiques,
+        gates,
+        score,
+        round_number,
+    ) in session.execute(
+        sql_select(
+            col(ResumeVersion.id),
+            col(ResumeVersion.job_id),
+            col(ResumeVersion.fact_check_passed),
+            col(ResumeVersion.pdf_path),
+            col(ResumeVersion.critique_json),
+            col(ResumeVersion.gate_reviewers_json),
+            col(ResumeVersion.review_score),
+            col(ResumeVersion.round),
+        ).where(or_(*version_filters))
+    ).all():
+        # A stale cross-Job selection must never supply someone else's choice.
+        if job_id not in unselected_ids and selected.get(job_id) != version_id:
+            continue
+        versions.setdefault(job_id, []).append(
+            _ResumeCandidate(
+                id=version_id,
+                eligible=stored_fact_lock_passed(passed, critiques, gates),
+                pdf_path=path,
+                score=score if score is not None else -1,
+                round=round_number,
+            )
+        )
+    return versions
 
 
 def application_next_steps(
@@ -111,60 +168,38 @@ def application_next_steps(
             )
         ).all()
     )
-    selected: dict[int, int] = {}
-    for job_id, version_id in session.exec(
-        select(Application.job_id, Application.resume_version_id)
-        .where(col(Application.job_id).in_(ids))
-        .order_by(col(Application.id))
-    ).all():
-        if version_id is not None:
-            selected.setdefault(job_id, version_id)
-    versions: dict[int, list[_ResumeCandidate]] = {}
-    for (
-        version_id,
-        job_id,
-        passed,
-        path,
-        critiques,
-        gates,
-        score,
-        round_number,
-    ) in session.execute(
-        sql_select(
-            col(ResumeVersion.id),
-            col(ResumeVersion.job_id),
-            col(ResumeVersion.fact_check_passed),
-            col(ResumeVersion.pdf_path),
-            col(ResumeVersion.critique_json),
-            col(ResumeVersion.gate_reviewers_json),
-            col(ResumeVersion.review_score),
-            col(ResumeVersion.round),
-        ).where(col(ResumeVersion.job_id).in_(ids))
-    ).all():
-        if version_id is not None:
-            versions.setdefault(job_id, []).append(
-                _ResumeCandidate(
-                    id=version_id,
-                    eligible=resume_application_eligible(passed, critiques, gates),
-                    pdf_path=path,
-                    score=score if score is not None else -1,
-                    round=round_number,
-                )
-            )
-    result: dict[int, ApplicationNextStep] = {}
+    classified: list[tuple[int, NextStepKind | None]] = []
     for job_id, status in jobs:
         if job_id is None:
             continue
-        version_id = None
         if job_id in progressed:
-            kind: NextStepKind = "track"
+            classified.append((job_id, "track"))
         elif status == "rejected":
             continue
         elif status in {"raw", "extracted", "filtered"}:
-            kind = "triage"
+            classified.append((job_id, "triage"))
         elif status == "shortlisted":
-            kind = "approve"
+            classified.append((job_id, "approve"))
         else:
+            classified.append((job_id, None))
+
+    unresolved_ids = [job_id for job_id, kind in classified if kind is None]
+
+    selected: dict[int, int | None] = {}
+    if unresolved_ids:
+        for job_id, version_id in session.exec(
+            select(Application.job_id, Application.resume_version_id)
+            .where(col(Application.job_id).in_(unresolved_ids))
+            .order_by(col(Application.id))
+        ).all():
+            # A missing selection on the first row is itself authoritative.
+            selected.setdefault(job_id, version_id)
+
+    versions = _resume_candidates(session, unresolved_ids, selected)
+    result: dict[int, ApplicationNextStep] = {}
+    for job_id, kind in classified:
+        version_id = None
+        if kind is None:
             kind, version_id = _resume_next_step(
                 versions.get(job_id, []), selected.get(job_id)
             )

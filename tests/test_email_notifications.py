@@ -1,7 +1,6 @@
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from typing import Any
 
 import pytest
 from sqlmodel import Session
@@ -18,9 +17,9 @@ from resume_tailor_harness.tracking.tables import Application, ApplicationEvent,
 
 
 NOW = datetime(2026, 10, 16, 12, tzinfo=timezone.utc)
-SETTINGS_OPTIONS: dict[str, Any] = {"_env_file": None}
-SETTINGS = Settings(
-    **SETTINGS_OPTIONS,
+# This constant is built at collection, before per-test settings isolation.
+# Use only these literal mail values and field defaults, ignoring the shell.
+SETTINGS = Settings.model_construct(
     resend_api_key="test-key",
     mail_from="test@example.com",
     app_base_url="https://app.example.com",

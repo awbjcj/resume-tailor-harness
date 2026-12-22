@@ -5,6 +5,8 @@ description: Create personalized, compelling cover letters from resume and job d
 
 # Cover Letter Generator
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## When to Use This Skill
 
 Use this skill when the user wants to:
@@ -161,7 +163,7 @@ Dear [Mr./Ms. Last Name / Hiring Manager],
 
 [BRIDGE TO POSITION - 1 sentence stating the role and your interest]
 
-[BODY 1 - 3-4 sentences connecting your strongest relevant experience to their primary requirement. Include specific metrics and results.]
+[BODY 1 - 3-4 sentences connecting your strongest relevant experience to their primary requirement. Use a documented contribution or result.]
 
 [BODY 2 - 3-4 sentences adding additional value, addressing any gaps if needed, and demonstrating company research/culture fit]
 
@@ -181,7 +183,7 @@ Sincerely,
 ### Marketing/Creative
 - Show creativity in the letter itself (within reason)
 - Reference their campaigns or brand voice
-- Include relevant metrics (engagement, conversion, etc.)
+- Include engagement or conversion figures only when supported
 
 ### Finance/Consulting
 - More formal tone
@@ -268,7 +270,7 @@ Before delivering any cover letter:
 1. ✅ Opens with a hook (not "I am writing to apply")
 2. ✅ Mentions specific company knowledge
 3. ✅ Connects experience directly to job requirements
-4. ✅ Includes at least one specific metric/achievement
+4. ✅ Includes a specific documented example
 5. ✅ Addresses any obvious gaps (if applicable)
 6. ✅ Has confident but not arrogant tone
 7. ✅ Ends with clear call to action

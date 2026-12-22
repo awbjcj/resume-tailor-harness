@@ -49,10 +49,13 @@ def test_suggestion_out_camelizes_nested_fields():
         generated_at=datetime(2026, 6, 26, tzinfo=timezone.utc),
     )
 
-    dumped = suggestion.model_dump(by_alias=True)
+    dumped = suggestion.model_dump(mode="json", by_alias=True)
 
     assert dumped["project"]["skillsDemonstrated"] == ["Go"]
-    assert "generatedAt" in dumped
+    assert dumped["generatedAt"] == "2026-06-26T00:00:00Z"
+    assert dumped["repos"][0]["url"] == "https://github.com/foo/bar"
+    assert dumped["resources"][0]["url"] == "https://example.com/docs"
+    assert dumped["citations"] == ["https://example.com/docs"]
 
 
 def test_suggestion_envelope_allows_empty_cache():

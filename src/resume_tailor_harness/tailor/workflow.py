@@ -143,11 +143,11 @@ def _deterministic_critiques(
 ) -> list[ReviewCritique]:
     """Every in-process critique for one round, gates first.
 
-    The gates run before the panel because each is mechanically provable: their
-    issues reach the reviser in the round they were detected rather than costing
-    a premium fact-check round to rediscover.
+    The panel has already run when the round is recorded. Put deterministic
+    critiques first in the combined list so the reviser sees failures in the
+    same round. All gates must pass regardless of the panel score.
 
-    Coverage rides along last and is advisory, never a gate. The runtime marker
+    Coverage is advisory, never a gate. The runtime marker
     keeps it out of gate and weighted-review selection, while a configured
     reviewer with the same name remains valid and authoritative. It carries the
     coverage rate for `tailor_health`.

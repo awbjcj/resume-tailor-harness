@@ -14,12 +14,9 @@ from collections.abc import Sequence
 
 from agno.tools.mcp import MCPTools
 
+from resume_tailor_harness.h1b.mcp import H1B_INCLUDE_TOOLS
 
-EXPECTED_TOOLS = {
-    "get_available_data",
-    "get_company_stats",
-    "search_h1b_jobs",
-}
+EXPECTED_TOOLS = frozenset(H1B_INCLUDE_TOOLS)
 
 
 async def _probe(url: str, timeout: int) -> set[str]:
@@ -32,7 +29,7 @@ async def _probe(url: str, timeout: int) -> set[str]:
     )
     await tools.connect()
     try:
-        if not getattr(tools, "_initialized", False):
+        if not tools.initialized:
             raise RuntimeError("MCP handshake or tool discovery did not complete")
         return {
             name.removeprefix("h1b_")
@@ -54,7 +51,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parse_args(argv)
     try:
         discovered = asyncio.run(_probe(args.url, args.timeout))
-    except Exception as error:  # pragma: no cover - exercised by live checks
+    except Exception as error:
         print(f"H1B MCP connection failed: {error}", file=sys.stderr)
         return 1
 

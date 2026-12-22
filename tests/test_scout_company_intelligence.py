@@ -1,7 +1,7 @@
 import json
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Iterator
+from typing import Generator
 
 from sqlmodel import Session
 
@@ -52,7 +52,7 @@ def _evidence(
 @contextmanager
 def _lookup(
     evidence: CompanyIntelligenceEvidence,
-) -> Iterator[ScoutCompanyIntelligenceLookup]:
+) -> Generator[ScoutCompanyIntelligenceLookup]:
     engine = make_engine("sqlite://")
     init_db(engine)
     with Session(engine) as session:

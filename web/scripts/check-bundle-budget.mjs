@@ -24,6 +24,7 @@ const entry = Object.keys(manifest).find((key) => manifest[key].isEntry);
 if (!entry) throw new Error("No JavaScript entry in build manifest");
 const total = (keys) => keys.reduce((bytes, key) => bytes + size(key), 0);
 const initialGraph = new Set(graph(entry));
+const targetInitialGzipBytes = 200_000;
 const initial = total([...initialGraph]);
 const dashboard = total(graph(entry, "src/app/AppLayout.tsx", "src/features/dashboard/DashboardPage.tsx"));
 const pipeline = total(graph(entry, "src/app/AppLayout.tsx", "src/features/pipeline/PipelinePage.tsx"));
@@ -32,10 +33,7 @@ const largest = Object.keys(manifest)
   .map((key) => ({ key, gzipBytes: size(key) }))
   .sort((a, b) => b.gzipBytes - a.gzipBytes)[0];
 console.log(JSON.stringify({ initialGzipBytes: initial, dashboardGzipBytes: dashboard,
-  pipelineGzipBytes: pipeline, largestDeferredChunk: largest, targetInitialGzipBytes: 200_000 }, null, 2));
-// Retain the target while enforcing the measured, complete graph as a ratchet.
-// The historical 131.72 KB figure omitted transitive shared chunks.
-if (initial > 200_000) console.warn("Initial JavaScript remains above the 200 KB target; see performance-budget.md.");
-if (initial > 270_000 || largest.gzipBytes > 120_000 || dashboard > 360_000 || pipeline > 625_000) {
+  pipelineGzipBytes: pipeline, largestDeferredChunk: largest, targetInitialGzipBytes }, null, 2));
+if (initial > targetInitialGzipBytes || largest.gzipBytes > 120_000 || dashboard > 360_000 || pipeline > 625_000) {
   throw new Error("JavaScript exceeded a regression ceiling; inspect the complete import graph.");
 }

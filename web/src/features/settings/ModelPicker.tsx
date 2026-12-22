@@ -44,15 +44,23 @@ function CapabilityBadges({ model }: { model: ModelEntry }) {
 }
 
 export function ModelPicker({
-  id, value, onChange, catalog,
+  id, value, onChange, catalog, tier,
 }: {
   id?: string;
   value: string;
   onChange: (value: string) => void;
   catalog: ProviderModelCatalog[] | undefined;
+  tier?: ModelEntry["tiers"][number];
 }) {
   const { t } = useTranslation();
-  const allModels = useMemo(() => (catalog ?? []).flatMap((p) => p.models), [catalog]);
+  const tierCatalog = useMemo(() => (catalog ?? []).map((provider) => ({
+    ...provider,
+    models: provider.models
+      .filter((model) => !tier || model.tiers.includes(tier))
+      // Older catalogs only reported provider-wide access.
+      .map((model) => ({ ...model, available: model.available ?? provider.hasKey })),
+  })).filter((provider) => provider.models.length > 0), [catalog, tier]);
+  const allModels = useMemo(() => tierCatalog.flatMap((p) => p.models), [tierCatalog]);
   const knownIds = useMemo(() => new Set(allModels.map((m) => m.id)), [allModels]);
   // Explicit escape hatch: once the user picks "Custom model id…", stay in
   // custom mode even while they clear/retype the field to something empty or
@@ -80,13 +88,13 @@ export function ModelPicker({
           onChange(selected);
         }}
         groups={[
-          ...(catalog ?? []).map((provider) => ({
+          ...tierCatalog.map((provider) => ({
             id: provider.provider,
             label: provider.label,
             detail: (
               <span className="flex flex-wrap items-center gap-1.5">
                 {provider.provider === "deepseek" ? <DeepSeekPricingBadge /> : null}
-                {!provider.hasKey ? (
+                {!provider.models.some((model) => model.available) ? (
                   <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
                     {t("model.noKey")}
                   </Badge>
@@ -96,9 +104,9 @@ export function ModelPicker({
             items: provider.models.map((model) => ({
               value: model.id,
               label: model.label,
-              disabled: !provider.hasKey,
+              disabled: !model.available,
               detail: <CapabilityBadges model={model} />,
-              title: !provider.hasKey ? t("model.addProviderKey", { provider: provider.label }) : undefined,
+              title: !model.available ? t("model.addProviderKey", { provider: provider.label }) : undefined,
             })),
           })),
           { id: CUSTOM_VALUE, items: [{ value: CUSTOM_VALUE, label: t("model.customModelId") }] },

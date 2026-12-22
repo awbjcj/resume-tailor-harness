@@ -5,9 +5,12 @@ import shutil
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
+from resume_tailor_harness.career_skills.agno import ReadOnlySkills
 from resume_tailor_harness.career_skills.models import AgentFamily
 from resume_tailor_harness.career_skills.registry import (
+    MAX_SKILL_BYTES,
     SkillUnavailable,
     registry_for_paths,
 )
@@ -75,7 +78,19 @@ def test_shipped_manifest_covers_every_skill_once():
 
 
 @pytest.mark.parametrize(
-    "failure", ["traversal", "symlink_escape", "hash", "utf8", "oversize", "duplicate"]
+    "failure",
+    [
+        "traversal",
+        "symlink_escape",
+        "hash",
+        "utf8",
+        "yaml",
+        "unverified_yaml",
+        "no_description",
+        "non_string_key",
+        "oversize",
+        "duplicate",
+    ],
 )
 def test_invalid_manifest_entry_fails_only_its_capability(tmp_path, failure):
     root = tmp_path / "root"
@@ -88,6 +103,14 @@ def test_invalid_manifest_entry_fails_only_its_capability(tmp_path, failure):
         uses=["fit"],
     )
     bad_content = b"---\nname: resume-customizer\ndescription: bad\n---\n"
+    if failure == "utf8":
+        bad_content = b"\xff\xfe"
+    elif failure in {"yaml", "unverified_yaml"}:
+        bad_content = b"---\nname: resume-customizer\ndescription: [unfinished\n---\n"
+    elif failure == "no_description":
+        bad_content = b"---\nname: resume-customizer\n---\n"
+    elif failure == "non_string_key":
+        bad_content = b"---\nname: resume-customizer\ndescription: test\n1: bad\n---\n"
     bad = _manifest_entry(
         root,
         "resume-customizer",
@@ -97,11 +120,8 @@ def test_invalid_manifest_entry_fails_only_its_capability(tmp_path, failure):
     )
     if failure == "traversal":
         bad["skillPath"] = "../outside/SKILL.md"
-    elif failure == "hash":
+    elif failure in {"hash", "unverified_yaml"}:
         bad["computedHash"] = "0" * 64
-    elif failure == "utf8":
-        path = root / bad["skillPath"]
-        path.write_bytes(b"\xff\xfe")
     elif failure == "oversize":
         path = root / bad["skillPath"]
         path.write_bytes(
@@ -128,6 +148,15 @@ def test_invalid_manifest_entry_fails_only_its_capability(tmp_path, failure):
     )
     registry = registry_for_paths(root, manifest)
 
+    row = next(c for c in registry.public_capabilities() if c.name == "resume-customizer")
+    assert not row.is_available
+    assert row.description == ""
+    if failure in {"hash", "unverified_yaml"}:
+        assert row.unavailable_reason == "SKILL.md hash does not match the manifest"
+    elif failure == "yaml":
+        assert row.unavailable_reason == "SKILL.md has invalid YAML frontmatter"
+    elif failure in {"no_description", "non_string_key"}:
+        assert row.unavailable_reason == "SKILL.md has invalid skill metadata"
     with pytest.raises(SkillUnavailable):
         registry.require(
             "resume-customizer", family=AgentFamily.RESUME_AUTHORING, use="tailor"
@@ -179,6 +208,59 @@ def test_registry_revalidates_a_skill_after_the_file_changes(tmp_path):
     assert first is not second
     with pytest.raises(SkillUnavailable):
         second.require("job-fit-analyzer", family=AgentFamily.JOB_ANALYSIS, use="fit")
+
+
+def test_registry_consumers_cannot_change_shared_skill_provenance(tmp_path):
+    root = tmp_path / "root"
+    manifest = tmp_path / "skills-lock.json"
+    entry = _manifest_entry(root, "resume-customizer")
+    _write_manifest(manifest, {"resume-customizer": entry})
+    ref = registry_for_paths(root, manifest).all()[0].ref
+
+    with pytest.raises(ValidationError, match="frozen"):
+        setattr(ref, "sha256", "0" * 64)
+    assert registry_for_paths(root, manifest).all()[0].ref.sha256 == entry["computedHash"]
+
+
+def test_registry_rechecks_raw_size_even_when_canonical_hash_is_unchanged(tmp_path):
+    root = tmp_path / "root"
+    manifest = tmp_path / "skills-lock.json"
+    content = b"---\nname: resume-customizer\ndescription: test\n---\n".ljust(
+        MAX_SKILL_BYTES, b"x"
+    )
+    entry = _manifest_entry(root, "resume-customizer", content=content)
+    _write_manifest(manifest, {"resume-customizer": entry})
+    reader = ReadOnlySkills(registry_for_paths(root, manifest).all()[0])
+    assert reader.read_instructions("resume-customizer") == content.decode()
+
+    path = root / entry["skillPath"]
+    path.write_bytes(content.replace(b"\n", b"\r\n", 1))
+    with pytest.raises(ValueError, match="content changed"):
+        reader.read_instructions("resume-customizer")
+    row = registry_for_paths(root, manifest).capabilities()[0]
+    assert not row.is_available
+    assert row.unavailable_reason == f"SKILL.md exceeds {MAX_SKILL_BYTES} bytes"
+
+    path.write_bytes(content)
+    assert registry_for_paths(root, manifest).capabilities()[0].is_available
+
+
+def test_instruction_reader_rejects_a_redirected_directory(tmp_path):
+    root = tmp_path / "root"
+    manifest = tmp_path / "skills-lock.json"
+    entry = _manifest_entry(root, "resume-customizer")
+    _write_manifest(manifest, {"resume-customizer": entry})
+    skill = registry_for_paths(root, manifest).all()[0]
+    reader = ReadOnlySkills(skill)
+    moved = tmp_path / "moved"
+    skill.directory.rename(moved)
+    try:
+        skill.directory.symlink_to(moved, target_is_directory=True)
+    except OSError:
+        pytest.skip("directory symlinks are unavailable")
+
+    with pytest.raises(ValueError, match="path changed"):
+        reader.read_instructions("resume-customizer")
 
 
 def test_registry_revalidates_a_same_size_swap_with_preserved_mtime(tmp_path):

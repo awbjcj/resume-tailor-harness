@@ -127,6 +127,50 @@ def test_check_provenance_flags_fabricated_id():
     assert report.missing == ["ghost999"]
 
 
+def test_generated_contact_must_match_the_profile_verbatim():
+    content = _content()
+    content.contact.email = "invented@example.org"
+    critique = provenance_critique(content, _facts())
+    assert not critique.passed
+    assert "contact" in critique.issues[0].message
+
+
+@pytest.mark.parametrize("section", ["experience", "projects", "skills"])
+def test_existing_id_from_the_wrong_section_cannot_support_an_entry(section):
+    content = _content()
+    entry = (
+        content.skills["languages"][0]
+        if section == "skills"
+        else getattr(content, section)[0]
+    )
+    entry.provenance = "b1"
+    report = check_provenance(content, _facts())
+    assert not report.ok and not report.missing
+    assert any("b1" in reason for reason in report.invalid)
+
+
+@pytest.mark.parametrize("section", ["experience", "projects", "portfolio"])
+def test_bullets_can_cite_the_parent_but_not_a_different_owners_evidence(section):
+    facts, content = _facts(), _content()
+    facts.experience.append(
+        Experience(
+            id="e2",
+            company="Other",
+            title="Engineer",
+            bullets=[Bullet(id="foreign", text="Built X")],
+        )
+    )
+    if section == "portfolio":
+        content.portfolio = [content.projects.pop()]
+    owner = getattr(content, section)[0]
+    owner.bullets = [TailoredBullet(text="Built X", provenance=owner.provenance)]
+    assert check_provenance(content, facts).ok
+    owner.bullets[0].provenance = "foreign"
+    report = check_provenance(content, facts)
+    assert not report.ok and not report.missing
+    assert any("foreign" in reason for reason in report.invalid)
+
+
 def test_provenance_critique_passes_for_clean_content():
     crit = provenance_critique(_content(), _facts())
     assert crit.reviewer == "provenance"
@@ -275,6 +319,11 @@ def test_renderable_profile_keeps_inferred_hard_skills_and_their_evidence():
     index = index_facts(renderable_profile(facts))
     assert skill.id in index
     assert "proof" in index  # the literal bullet backing it survives
+
+
+def test_writer_is_not_offered_an_inferred_skill_with_missing_evidence():
+    facts, skill = _facts_with_inferred_skill(evidence_fact_ids=["missing"])
+    assert skill.id not in index_facts(renderable_profile(facts))
 
 
 def test_renderable_profile_leaves_every_other_section_untouched():

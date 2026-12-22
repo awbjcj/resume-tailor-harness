@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
-from sqlalchemy import delete, func, select
-from sqlmodel import SQLModel, Session
+from sqlalchemy import delete, func
+from sqlmodel import SQLModel, Session, select
 
 from resume_tailor_harness.workspace_agent.tables import (
     WorkspaceNote,
@@ -217,9 +217,9 @@ def scope_paths(paths: ResetPaths, scope: ResetScope) -> tuple[Path, ...]:
 
 def count_rows(session: Session, scope: ResetScope) -> dict[str, int]:
     return {
-        str(model.__tablename__): session.execute(
+        str(model.__tablename__): session.exec(
             select(func.count()).select_from(model)
-        ).scalar_one()
+        ).one()
         for model in scope_tables(scope)
     }
 
@@ -230,7 +230,7 @@ def reset_workspace(
     try:
         rows_deleted = count_rows(session, scope)
         for model in scope_tables(scope):
-            session.execute(delete(model))
+            session.exec(delete(model))
         session.commit()
     except BaseException:
         session.rollback()

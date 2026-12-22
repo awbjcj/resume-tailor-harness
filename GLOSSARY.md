@@ -58,3 +58,13 @@ _Avoid_: Applied, when referring only to selected materials.
 The outcome of background work and the work it belongs to, available for the
 applicant to revisit after leaving and returning to the workspace.
 _Avoid_: Notification read state, when describing whether the next work is done.
+
+**Cost allowance**:
+The amount a member can spend on shared model access during a recurring period.
+Unused allowance expires at the end of that period. Purchased credits carry over.
+_Avoid_: Token budget, when referring to a monetary allowance.
+
+**Session history**:
+The collection of active and ended conversations a user can revisit in a workspace.
+An archived conversation remains available when the user includes archived sessions.
+_Avoid_: Transcript, when referring to the list of conversations.

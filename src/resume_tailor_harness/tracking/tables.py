@@ -5,7 +5,7 @@ from typing import Any, cast
 from sqlalchemy import JSON, Column, UniqueConstraint, event, inspect
 from sqlmodel import Field, SQLModel
 
-from resume_tailor_harness.models.review import has_failed_fact_check
+from resume_tailor_harness.models.review import stored_fact_lock_passed
 
 
 def utcnow() -> datetime:
@@ -42,7 +42,6 @@ class Job(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     source: str
     url: str | None = Field(default=None, index=True)
-    source_identity: str | None = Field(default=None, index=True)
     source_identity: str | None = Field(default=None, index=True)
     company: str | None = None
     title: str | None = None
@@ -118,8 +117,8 @@ class ResumeVersion(SQLModel, table=True):
 
     @property
     def fact_lock_passed(self) -> bool:
-        return self.fact_check_passed and not has_failed_fact_check(
-            self.critique_json, self.gate_reviewers_json
+        return stored_fact_lock_passed(
+            self.fact_check_passed, self.critique_json, self.gate_reviewers_json
         )
 
 

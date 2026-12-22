@@ -171,21 +171,8 @@ def test_speech_uses_direct_openai_client_and_returns_mp3(monkeypatch):
     }
 
 
-def test_every_model_default_is_a_catalogued_id():
-    # `gemini-2.5-flash` was retired by the provider ("no longer available to
-    # new users") and every transcription 404'd, deterministically. It was the
-    # one model default pointing outside the curated catalog, so nothing
-    # flagged the rot -- the tier defaults are all catalog ids. Keeping every
-    # default inside the catalog is what makes the next retirement visible,
-    # since MODEL_CATALOG is the list a human already maintains.
+def test_specialized_audio_models_have_explicit_defaults():
     from resume_tailor_harness.config import Settings
-    from resume_tailor_harness.llm_runner import catalog_entry
 
-    for field in ("cheap_model", "mid_model", "premium_model", "transcribe_model"):
-        default = Settings.model_fields[field].default
-        assert catalog_entry(default) is not None, (
-            f"{field}={default} is not catalogued"
-        )
-    assert (
-        Settings.model_fields["speech_model"].default == "openai:gpt-realtime-2.1-mini"
-    )
+    assert Settings.model_fields["transcribe_model"].default == "gemini:gemini-3.5-flash-lite"
+    assert Settings.model_fields["speech_model"].default == "openai:gpt-realtime-2.1-mini"

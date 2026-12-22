@@ -1,32 +1,17 @@
 from resume_tailor_harness.models.cover_letter import CoverLetterContent
-from resume_tailor_harness.models.profile import ProfileFacts
+from resume_tailor_harness.models.profile import ProfileFacts, Skill
+from resume_tailor_harness.tailor.provenance import index_facts
 
 
-def collect_fact_ids(facts: ProfileFacts) -> set[str]:
-    """Every provenance-eligible fact id in the profile."""
-    ids: set[str] = set()
-    for exp in facts.experience:
-        ids.add(exp.id)
-        for bullet in exp.bullets:
-            ids.add(bullet.id)
-    for project in facts.projects:
-        ids.add(project.id)
-    for skills in facts.skills.values():
-        for skill in skills:
-            ids.add(skill.id)
-    for group in (
-        facts.education,
-        facts.certifications,
-        facts.publications,
-        facts.awards,
-        facts.languages,
-        facts.volunteer,
-    ):
-        for item in group:
-            ids.add(item.id)
-    ids.update(
-        entry.id for section in facts.additional_sections for entry in section.entries
-    )
+def collect_fact_ids(
+    facts: ProfileFacts, *, include_inferred: bool = False
+) -> set[str]:
+    """Snapshots include inferred skills, but those pointers cannot support prose."""
+    ids = {
+        fact_id
+        for fact_id, fact in index_facts(facts).items()
+        if include_inferred or not isinstance(fact, Skill) or not fact.inferred
+    }
     if facts.github_profile is not None:
         ids.add(facts.github_profile.id)
     return ids

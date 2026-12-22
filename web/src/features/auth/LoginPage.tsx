@@ -48,15 +48,15 @@ export function LoginPage() {
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="login-email">{t("auth.email")}</FieldLabel>
-            <Input id="login-email" type="text" autoComplete="username" value={identifier} disabled={login.isPending} onChange={(event) => setIdentifier(event.target.value)} required />
+            <Input id="login-email" type="text" inputMode="email" autoCapitalize="none" autoComplete="username" value={identifier} disabled={login.isPending} onChange={(event) => setIdentifier(event.target.value)} required />
           </Field>
           <Field data-invalid={login.isError || undefined}>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <FieldLabel htmlFor="login-password">{t("auth.password")}</FieldLabel>
-              <Link className="text-xs text-muted-foreground underline underline-offset-4" to={withTaskDestination("/forgot-password", taskDestination(params))}>{t("auth.forgotPassword")}</Link>
+              <Link className="inline-flex min-h-6 items-center text-sm underline underline-offset-4" to={withTaskDestination("/forgot-password", taskDestination(params))}>{t("auth.forgotPassword")}</Link>
             </div>
-            <Input id="login-password" type="password" autoComplete="current-password" value={password} disabled={login.isPending} aria-invalid={login.isError || undefined} onChange={(event) => setPassword(event.target.value)} required />
-            {login.isError ? <FieldError>{login.error.message}</FieldError> : null}
+            <Input id="login-password" type="password" autoComplete="current-password" value={password} disabled={login.isPending} aria-invalid={login.isError || undefined} aria-describedby={login.isError ? "login-error" : undefined} onChange={(event) => setPassword(event.target.value)} required />
+            {login.isError ? <FieldError id="login-error">{login.error.message}</FieldError> : null}
           </Field>
         </FieldGroup>
         <Button className="mt-6 w-full" type="submit" disabled={login.isPending}>

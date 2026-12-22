@@ -5,6 +5,8 @@ description: Generate STAR stories, practice questions, and talking points from 
 
 # Interview Prep Generator
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## When to Use This Skill
 
 Use this skill when the user wants to:
@@ -46,7 +48,7 @@ Use this skill when the user wants to:
 - **S**ituation: Set the context (1-2 sentences)
 - **T**ask: Describe your responsibility (1 sentence)
 - **A**ction: Explain what YOU did (2-3 sentences)
-- **R**esult: Share the outcome with metrics (1-2 sentences)
+- **R**esult: Describe the documented outcome or what you learned (1-2 sentences)
 
 ### STAR Story Template
 
@@ -57,7 +59,7 @@ TASK: "I was responsible for [specific ownership]..."
 
 ACTION: "I [specific action 1], [specific action 2], and [specific action 3]..."
 
-RESULT: "As a result, [quantified outcome]. This led to [business impact]."
+RESULT: [Documented result or lesson, including a metric only if supported]
 ```
 
 ### Example STAR Story
@@ -331,7 +333,7 @@ When generating interview prep:
 - S: [Situation]
 - T: [Task]
 - A: [Action]
-- R: [Result with metrics]
+- R: [Documented result or lesson]
 **Short version:** [60 second version]
 
 ### Story 2: [Name]

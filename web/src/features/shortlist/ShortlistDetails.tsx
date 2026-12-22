@@ -1,5 +1,3 @@
-import { Fragment } from "react";
-
 import { fieldLabel, recency, salaryLabel } from "@/lib/format";
 
 type ShortlistDetailsRow = {
@@ -34,24 +32,18 @@ export function ShortlistDetails({ row }: { row: ShortlistDetailsRow }) {
 
   return (
     <div
-      className="flex min-w-0 items-baseline gap-2 overflow-hidden whitespace-nowrap"
+      className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm [overflow-wrap:anywhere]"
       aria-label="Job details"
     >
-      {details.map((detail, index) => (
-        <Fragment key={detail.label}>
-          {index > 0 && (
-            <span aria-hidden className="shrink-0 text-border">
-              •
-            </span>
-          )}
-          <span
-            className={`min-w-0 truncate text-sm ${detail.className}`}
-            title={`${detail.label}: ${detail.value}`}
-          >
-            <span className="sr-only">{detail.label}: </span>
-            {detail.value}
-          </span>
-        </Fragment>
+      {details.map((detail) => (
+        <span
+          key={detail.label}
+          className={detail.className}
+          title={`${detail.label}: ${detail.value}`}
+        >
+          <span className="sr-only">{detail.label}: </span>
+          {detail.value}
+        </span>
       ))}
     </div>
   );

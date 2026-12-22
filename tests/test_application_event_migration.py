@@ -47,6 +47,40 @@ def test_backfills_one_event_per_submitted_application():
     assert events[0].source == "migration"
 
 
+def test_backfill_only_adds_missing_dated_events_and_preserves_existing_ones():
+    engine = _seed(datetime(2026, 3, 3, 12, 0, tzinfo=timezone.utc))
+    with Session(engine) as session:
+        first = session.exec(select(Application)).one()
+        session.add(
+            ApplicationEvent(
+                application_id=_persisted_id(first.id),
+                kind="application_submitted",
+                source="manual",
+                notes="Keep this",
+            )
+        )
+        for day in (4, 5, None):
+            session.add(
+                Application(
+                    job_id=first.job_id,
+                    submitted_at=datetime(2026, 3, day, 12, 0) if day else None,
+                )
+            )
+        session.commit()
+
+    ensure_application_submitted_events(engine)
+    with Session(engine) as session:
+        events = session.exec(select(ApplicationEvent)).all()
+        assert len(events) == 3
+        assert [e.notes for e in events if e.source == "manual"] == ["Keep this"]
+        added = [e for e in events if e.source == "migration"]
+        assert {e.occurred_at for e in added} == {
+            datetime(2026, 3, 4, 12, 0),
+            datetime(2026, 3, 5, 12, 0),
+        }
+        assert all(e.created_at == e.updated_at for e in added)
+
+
 def test_is_idempotent():
     engine = _seed(datetime(2026, 3, 3, 12, 0, tzinfo=timezone.utc))
     ensure_application_submitted_events(engine)

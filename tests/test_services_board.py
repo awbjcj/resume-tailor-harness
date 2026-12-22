@@ -1,3 +1,8 @@
+from unittest.mock import patch
+
+import pytest
+from sqlmodel import Session
+
 from resume_tailor_harness.db import get_session, init_db, make_engine
 from resume_tailor_harness.services import board
 from resume_tailor_harness.services.pagination import paginate
@@ -288,6 +293,33 @@ def test_delete_refuses_job_with_progress():
         assert board.delete(session, job.id) is False
 
 
+@pytest.mark.parametrize("bulk", [False, True])
+def test_delete_rechecks_progress_after_another_session_approved_job(bulk):
+    with _session() as session:
+        job = _job(session, status=JobStatus.raw.value)
+        assert job.id is not None
+        job_id = job.id
+        with Session(session.get_bind()) as other:
+            board.set_stage(other, job_id, JobStatus.approved.value)
+
+        if bulk:
+            result = board.bulk_apply(
+                session,
+                board="triage",
+                action="delete",
+                scope="ids",
+                board_filter=board.BoardFilter(),
+                ids=[job_id],
+                dry_run=False,
+            )
+            assert result.reasons == {"hasProgress": 1}
+            assert result.affected == 0
+        else:
+            assert board.delete(session, job_id) is False
+        session.refresh(job)
+        assert job.status == JobStatus.approved.value
+
+
 def test_bulk_apply_commits_once():
     with _session() as session:
         ids = [
@@ -301,15 +333,7 @@ def test_bulk_apply_commits_once():
         ]
         assert all(job_id is not None for job_id in ids)
 
-        commits = []
-        original_commit = session.commit
-
-        def counting_commit():
-            commits.append(1)
-            original_commit()
-
-        session.commit = counting_commit  # type: ignore[method-assign]
-        try:
+        with patch.object(session, "commit", wraps=session.commit) as commit:
             result = board.bulk_apply(
                 session,
                 board="shortlist",
@@ -319,11 +343,8 @@ def test_bulk_apply_commits_once():
                 ids=[job_id for job_id in ids if job_id is not None],
                 dry_run=False,
             )
-        finally:
-            session.commit = original_commit  # type: ignore[method-assign]
-
         assert result.affected == 3
-        assert len(commits) == 1
+        commit.assert_called_once()
 
 
 def test_bulk_stage_change_out_of_rejection_overrides_discovery_gates():

@@ -255,7 +255,7 @@ def _clarifying_question(route: CareerLabRoute) -> str:
     question = route.question.strip()
     if question.endswith(("?", "？")):
         return question
-    return "What outcome would you like help with? For example, interview preparation, resume tailoring, outreach, or a career decision."
+    return "What would you like to work on, such as comparing offers, preparing for a negotiation, or drafting an outreach email?"
 
 
 def _route(

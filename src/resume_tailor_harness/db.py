@@ -1,6 +1,6 @@
 import sqlite3
 import uuid
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -138,7 +138,7 @@ def get_session(engine: Engine) -> Session:
 
 
 @contextmanager
-def workspace_write(session: Session) -> Iterator[None]:
+def workspace_write(session: Session) -> Generator[None]:
     """Reserve SQLite's writer before reading state used by a mutation."""
     connection = session.connection()
     driver = connection.connection.driver_connection

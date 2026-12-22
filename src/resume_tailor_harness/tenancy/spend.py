@@ -25,7 +25,7 @@ cap. BYOK remains separate from deployment-owned subscription credentials.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from sqlalchemy.orm import Session
@@ -72,7 +72,7 @@ __all__ = [
 class SpendDecision:
     """Which key funds this call, where it is sent, and why."""
 
-    api_key: str
+    api_key: str = field(repr=False)
     own_key: bool
     provider: str
     model: str
@@ -387,7 +387,8 @@ class SpendGate:
     def open(self, model_id: str, *, now: datetime | None = None) -> SpendDecision:
         """Return the funded key for ``model_id``, raising if nothing funds it.
 
-        Cached on the active context for ``Settings.spend_gate_ttl_seconds``.
+        Enforcement mode checks current eligibility on every call. Shadow mode
+        can reuse a decision for ``Settings.spend_gate_ttl_seconds``.
         An explicit ``now`` bypasses the cache: it means a caller is asking
         about a different moment, and a decision made for one moment must not
         answer for another.

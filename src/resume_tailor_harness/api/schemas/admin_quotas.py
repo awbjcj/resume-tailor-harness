@@ -1,13 +1,16 @@
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from resume_tailor_harness.api.schemas.base import CamelModel, Page
 
 CycleUnit = Literal["WEEK", "MONTH"]
 QuotaStatus = Literal["ACTIVE", "EXHAUSTED", "OVERAGE", "UNLIMITED"]
 RatePeriod = Literal["peak", "off_peak"]
+AuditReason = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+]
 
 
 class UtcCamelModel(CamelModel):
@@ -48,7 +51,7 @@ class QuotaTierCreate(CamelModel):
     cycle_unit: CycleUnit
     cycle_count: int = Field(ge=1, le=52)
     allowance_micros: int | None = Field(default=None, ge=0)
-    reason: str = Field(min_length=1, max_length=500)
+    reason: AuditReason
 
 
 class QuotaTierPatch(CamelModel):
@@ -57,7 +60,14 @@ class QuotaTierPatch(CamelModel):
     cycle_count: int | None = Field(default=None, ge=1, le=52)
     allowance_micros: int | None = Field(default=None, ge=0)
     archived: bool | None = None
-    reason: str = Field(min_length=1, max_length=500)
+    reason: AuditReason
+
+    @field_validator("name", "cycle_unit", "cycle_count")
+    @classmethod
+    def require_value_when_provided(cls, value: str | int | None) -> str | int:
+        if value is None:
+            raise ValueError("A tier name and renewal cycle cannot be cleared")
+        return value
 
 
 class QuotaAccountOut(UtcCamelModel):
@@ -105,7 +115,7 @@ class QuotaLedgerPage(Page[QuotaLedgerEntryOut]):
 class QuotaAccountPatch(CamelModel):
     tier_id: str | None = None
     allowance_override_micros: int | None = Field(default=None, ge=0)
-    reason: str = Field(min_length=1, max_length=500)
+    reason: AuditReason
 
 
 class SubscriptionCommand(CamelModel):
@@ -160,7 +170,7 @@ class QuotaOperationPreviewOut(UtcCamelModel):
 
 class QuotaOperationCommit(CamelModel):
     preview_id: str
-    reason: str = Field(min_length=1, max_length=500)
+    reason: AuditReason
     idempotency_key: str = Field(min_length=8, max_length=64)
 
 
@@ -258,7 +268,7 @@ class LlmRateCreate(CamelModel):
     effective_from: datetime
     effective_to: datetime | None = None
     source_url: str = Field(min_length=1, max_length=500)
-    reason: str = Field(min_length=1, max_length=500)
+    reason: AuditReason
 
     @field_validator("effective_from", "effective_to")
     @classmethod
@@ -268,3 +278,9 @@ class LlmRateCreate(CamelModel):
         if value.tzinfo is None:
             raise ValueError("effective timestamps must include a UTC offset")
         return value.astimezone(timezone.utc)
+
+    @model_validator(mode="after")
+    def check_rate_window(self) -> "LlmRateCreate":
+        if self.effective_to is not None and self.effective_to <= self.effective_from:
+            raise ValueError("The rate must end after it starts")
+        return self

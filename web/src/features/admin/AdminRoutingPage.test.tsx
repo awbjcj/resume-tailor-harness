@@ -27,18 +27,38 @@ function renderPage(savedBodies: Array<Record<string, unknown>> = [], providerDa
       return HttpResponse.json({ baseUrl: "https://gateway.example.com", providers: providerData });
     }),
   );
-  return render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(
+    <QueryClientProvider client={client}>
       <MemoryRouter><AdminRoutingPage /></MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...view, client };
 }
 
 describe("AdminRoutingPage", () => {
-  it("shows effective routes and saves write-only key changes", async () => {
+  it("retains a saved key when a replacement is erased before saving other changes", async () => {
     const savedBodies: Array<Record<string, unknown>> = [];
     const user = userEvent.setup();
     renderPage(savedBodies);
+
+    const key = await screen.findByLabelText("Gateway key", { selector: "#anthropic-gateway-key" });
+    await user.type(key, "replacement");
+    await user.clear(key);
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+    await user.type(key, "  ");
+    await user.type(screen.getByLabelText("Sub2API base URL"), "/v1");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(savedBodies).toHaveLength(1));
+    expect(savedBodies[0]).not.toHaveProperty("anthropicKey");
+  });
+
+  it("shows effective routes and saves write-only key changes", async () => {
+    const savedBodies: Array<Record<string, unknown>> = [];
+    const user = userEvent.setup();
+    const { client } = renderPage(savedBodies);
+    const dependentQueries = [["model-catalog"], ["setup-status"], ["setup-provider"], ["config", "/api/config/models"]];
+    for (const key of dependentQueries) client.setQueryData(key, {});
 
     expect(await screen.findByRole("heading", { name: "Provider routing" })).toBeInTheDocument();
     expect(screen.getByText("Subscription")).toBeInTheDocument();
@@ -49,7 +69,9 @@ describe("AdminRoutingPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Clear key" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(savedBodies).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument());
+    expect(savedBodies).toHaveLength(1);
+    for (const key of dependentQueries) expect(client.getQueryState(key)?.isInvalidated).toBe(true);
     expect(savedBodies[0]).toMatchObject({
       baseUrl: "https://gateway.example.com",
       anthropicBaseUrl: "",

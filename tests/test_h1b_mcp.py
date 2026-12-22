@@ -131,3 +131,42 @@ def test_real_agno_mcp_toolkit_accepts_the_h1b_configuration():
     assert isinstance(tools, MCPTools)
     assert tools.include_tools == H1B_INCLUDE_TOOLS
     assert tools.tool_name_prefix == "h1b"
+
+
+@pytest.mark.parametrize("has_trend", [True, False])
+def test_health_probe_requires_the_full_application_allowlist(monkeypatch, capsys, has_trend):
+    from scripts import check_h1b_mcp
+
+    class ProbeMCP(FakeMCP):
+        async def connect(self):
+            await super().connect()
+            self.initialized = True
+            self.functions = {
+                f"h1b_{name}": object()
+                for name in self.include_tools
+                if has_trend or name != "get_company_sponsorship_trend"
+            }
+
+    monkeypatch.setattr(check_h1b_mcp, "MCPTools", ProbeMCP)
+    code = check_h1b_mcp.main(["--url", "http://127.0.0.1:8001/mcp"])
+    output = capsys.readouterr()
+    probe = ProbeMCP.instances[-1]
+    assert set(probe.include_tools) == set(H1B_INCLUDE_TOOLS)
+    assert probe.closed == 1
+    if has_trend:
+        assert code == 0
+        assert "get_company_sponsorship_trend" in output.out
+    else:
+        assert code == 1
+        assert "required tools are missing: get_company_sponsorship_trend" in output.err
+
+
+def test_health_probe_rejects_incomplete_handshake(monkeypatch, capsys):
+    from scripts import check_h1b_mcp
+
+    class UninitializedMCP(FakeMCP):
+        initialized = False
+
+    monkeypatch.setattr(check_h1b_mcp, "MCPTools", UninitializedMCP)
+    assert check_h1b_mcp.main(["--url", "http://127.0.0.1:8001/mcp"]) == 1
+    assert "handshake or tool discovery did not complete" in capsys.readouterr().err

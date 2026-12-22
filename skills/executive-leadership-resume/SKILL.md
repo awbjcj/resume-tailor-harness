@@ -5,6 +5,8 @@ description: Write an executive resume for VP, Director, and C-suite roles — l
 
 # Executive Leadership Resume
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## Trigger
 
 Use when the user is applying for C-suite, VP, or Director roles with 15+ years of senior leadership experience.
@@ -50,7 +52,7 @@ P&L Management ($X+)   | Global Team Leadership  | Board Relations
 
 ### Step 3: Career Highlights
 
-4-6 biggest achievements before chronological experience. Each must have a metric at organizational scale: revenue growth, margin improvement, exits, headcount scaled, transformation outcomes.
+Lead with the strongest documented achievements. Distinguish the executive's decisions from company results. Use revenue growth, margin, headcount or exit figures only if supported and cleared for disclosure.
 
 ### Step 4: Experience with Strategic Framing
 
@@ -100,7 +102,7 @@ Avoid: Managed, Handled, Assisted (too tactical for executives).
 ## Rules
 
 - Show what changed because of you — executives are hired to transform
-- Always include company context so achievements have scale
-- Use percentages when absolute numbers are confidential
+- Use available company context to explain the scope of the role
+- Omit confidential figures. Use a percentage only if independently documented and cleared for disclosure.
 - Frame short tenures around missions ("Recruited for turnaround; completed in 18 months")
 - Everything will be fact-checked — keep it defensible

@@ -8,7 +8,6 @@ export type ProviderModelCatalog = components["schemas"]["ProviderModelCatalog"]
 export function useModelCatalog() {
   return useQuery({
     queryKey: ["model-catalog"],
-    queryFn: (): Promise<ProviderModelCatalog[]> =>
-      unwrap(api.GET("/api/config/models/catalog", {})) as Promise<ProviderModelCatalog[]>,
+    queryFn: ({ signal }) => unwrap(api.GET("/api/config/models/catalog", { signal })),
   });
 }

@@ -244,14 +244,14 @@ def test_terra_61_forwards_only_supported_api_efforts(
     + [(False, "high", "low"), (True, "minimal", "high")],
 )
 @pytest.mark.parametrize("gateway", [False, True])
-def test_argon_uses_named_levels_and_a_single_generate_content_hop(
+def test_carbon_uses_named_levels_and_a_single_generate_content_hop(
     monkeypatch, reasoning, selected, expected, gateway
 ):
     from resume_tailor_harness.config import Settings
 
     settings = Settings(
         _env_file=None,  # type: ignore[call-arg]
-        mid_model="gemini:gemini-4-argon",
+        mid_model="gemini:gemini-4-carbon",
         mid_reasoning_effort=selected,
         gemini_api_key="offline-key",
         gemini_route_mode="subscription" if gateway else "api",
@@ -259,7 +259,7 @@ def test_argon_uses_named_levels_and_a_single_generate_content_hop(
         sub2api_gemini_key="offline-gateway-key" if gateway else "",
     )
     monkeypatch.setattr(llm_runner, "get_settings", lambda: settings)
-    model = build_model("gemini:gemini-4-argon", reasoning=reasoning, settings=settings)
+    model = build_model("gemini:gemini-4-carbon", reasoning=reasoning, settings=settings)
     config = model.get_request_params()["config"].model_dump(exclude_none=True)
     assert config["thinking_config"] == {
         "thinking_level": expected.upper(),

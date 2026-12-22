@@ -8,7 +8,6 @@ from datetime import datetime
 from sqlmodel import Session, col, func, select
 
 from resume_tailor_harness.tracking.tables import (
-    Application,
     ErrorRecord,
     Job,
     JobStatus,
@@ -16,7 +15,6 @@ from resume_tailor_harness.tracking.tables import (
 from resume_tailor_harness.services.application_continuation import (
     ApplicationNextStep,
     application_next_steps,
-    application_progress_clause,
 )
 
 
@@ -62,12 +60,7 @@ def summarize_dashboard(session: Session) -> DashboardSummary:
         if step.kind in queues:
             queues[step.kind] += 1
             targets.setdefault(step.kind, step)
-    applied = session.exec(
-        select(func.count(col(Application.job_id).distinct()))
-        .select_from(Application)
-        .join(Job, col(Application.job_id) == Job.id)
-        .where(application_progress_clause(), Job.archived_at == None)  # noqa: E711
-    ).one()
+    applied = sum(step.kind == "track" for step in steps.values())
     return DashboardSummary(
         status_counts=counts, queues=queues, applied=applied, queue_targets=targets
     )

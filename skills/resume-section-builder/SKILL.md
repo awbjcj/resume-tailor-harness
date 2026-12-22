@@ -5,6 +5,8 @@ description: Create targeted resume sections optimized for different experience 
 
 # Resume Section Builder
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## When to Use This Skill
 
 Use this skill when the user:
@@ -138,9 +140,9 @@ Best for: Roles requiring specific proficiency, honest representation
 COMPANY NAME | City, State
 Job Title | Start Date - End Date
 
-• Achievement bullet with metric and impact
-• Achievement bullet with metric and impact
-• Achievement bullet with metric and impact
+• Supported contribution or result
+• Supported contribution or result
+• Supported contribution or result
 ```
 
 ### Bullet Guidelines by Career Stage
@@ -148,14 +150,14 @@ Job Title | Start Date - End Date
 **Entry Level (0-2 years):**
 - 3-5 bullets per role
 - Include relevant projects
-- Quantify where possible
+- Use measurements only from the cited work
 - Show initiative and learning
 
 **Mid-Career (3-10 years):**
 - 4-6 bullets for recent roles
 - 2-3 bullets for older roles
 - Focus on achievements over duties
-- Strong metrics throughout
+- Concrete examples of scope, method or impact
 
 **Senior (10+ years):**
 - 5-6 bullets for recent roles

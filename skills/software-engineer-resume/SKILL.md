@@ -1,13 +1,15 @@
 ---
 name: software-engineer-resume
-description: Build a software engineer resume that gets interviews — format tech stacks, write metrics-driven bullets, showcase projects, and optimize your GitHub profile
+description: Structure a software engineering résumé around technical contributions, actual tools and project evidence
 ---
 
 # Software Engineer Resume
 
+Use examples for structure only. Keep each claim tied to the candidate's own source. Never invent or estimate metrics. When figures are absent, describe the documented work.
+
 ## Trigger
 
-Use when the user is applying for technical roles: software engineering, data engineering/science, DevOps/SRE, or technical PM.
+Use for résumé drafting in engineering, data, infrastructure or technical product roles.
 
 Keywords: "software engineer resume", "developer resume", "SWE resume", "tech resume", "engineering resume", "data science resume", "DevOps resume", "backend developer resume", "frontend developer resume", "full stack resume", "programmer resume", "GitHub profile", "technical skills section", "coding resume", "IT resume", "software developer resume"
 
@@ -17,7 +19,7 @@ Recommended section order:
 1. Contact — include GitHub and portfolio links
 2. Summary — optional, helpful for senior roles
 3. Technical Skills — critical for ATS
-4. Experience — technical achievements with scale
+4. Experience — technical contributions and any documented scale
 5. Projects — especially important for early career
 6. Education
 7. Certifications — if relevant
@@ -43,7 +45,7 @@ Rules:
 
 ### Step 2: Write Technical Bullets
 
-Formula: **[Action Verb] + [Technical What] + [Scale/Performance] + [Tech Used]**
+Formula: **[Action Verb] + [Technical What] + [Tech Used] + [Documented scope or outcome, if available]**
 
 Key metrics:
 - **Scale**: DAU/MAU, requests/sec, data volume (TB/day)
@@ -63,7 +65,7 @@ Format:
 ```
 Project Name | Tech Stack | Link
 - What it does + technical highlight
-- Scale or usage metric
+- Documented usage or a concrete technical decision
 ```
 
 Good projects: real users, open-source contributions, solve real problems, show system design thinking.
@@ -88,7 +90,7 @@ Recommend:
 
 ### Bullet Improvements
 **Original:** "[weak bullet]"
-**Improved:** "[technical bullet with metrics]"
+**Improved:** "[technical bullet with a supported detail]"
 
 ### Projects to Highlight
 [Suggestions]
@@ -100,7 +102,7 @@ Recommend:
 ## Rules
 
 - Generic bullets like "built features" waste space — every bullet needs technical specificity
-- Every bullet needs a scale or performance metric
+- If no metric is recorded, describe the actual component, method or deliverable.
 - Don't claim technologies you can't whiteboard
 - Balance technical detail with business impact
 - ATS rules still apply — no fancy formatting

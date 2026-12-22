@@ -77,7 +77,10 @@ def test_skill_artifacts_uses_taxonomy_corrections(tmp_path, monkeypatch):
     assert cluster_map.aliases["js"] == "javascript"
 
 
-def test_discover_jobs_delegates_and_forwards_bundle(monkeypatch, tmp_path):
+@pytest.mark.parametrize("h1b_enabled", [False, True])
+def test_discover_jobs_delegates_and_forwards_bundle(monkeypatch, h1b_enabled):
+    from types import SimpleNamespace
+
     seen = {}
 
     def _canonicalizer(skills: set[str]) -> dict[str, str]:
@@ -104,13 +107,18 @@ def test_discover_jobs_delegates_and_forwards_bundle(monkeypatch, tmp_path):
         scope=None,
         matrix=None,
         cluster_map=None,
+        h1b_enricher=None,
     ):
+        seen["enrichment"] = isinstance(h1b_enricher, discovery.DefaultH1BEnricher)
         seen["relevance"] = relevance
         seen["canonicalizer"] = canonicalizer
         seen["industry_classifier"] = industry_classifier
         return {"raw": 0, "shortlisted": 2}
 
     monkeypatch.setattr(discovery, "discover", fake_discover)
+    monkeypatch.setattr(
+        discovery, "get_settings", lambda: SimpleNamespace(h1b_mcp_enabled=h1b_enabled)
+    )
     monkeypatch.setattr(discovery, "load_search_config", lambda p: object())
     monkeypatch.setattr(discovery, "load_facts", lambda p: object())
     monkeypatch.setattr(discovery, "build_discovery_bundle", lambda: bundle)
@@ -118,6 +126,7 @@ def test_discover_jobs_delegates_and_forwards_bundle(monkeypatch, tmp_path):
         counts = discovery.discover_jobs(session, search_path="x", facts_path="y")
     assert counts == {"raw": 0, "shortlisted": 2}
     assert seen == {
+        "enrichment": h1b_enabled,
         "relevance": bundle.relevance,
         "canonicalizer": bundle.canonicalizer,
         "industry_classifier": bundle.industry_classifier,

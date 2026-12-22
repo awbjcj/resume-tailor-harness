@@ -1,7 +1,5 @@
 # Discovery connectors — developer reference
 
-Migrated from the project root `CLAUDE.md` (2026-08-02, /doctor lazy-load pass) — loads only when working under `src/resume_tailor_harness/discovery/connectors/`.
-
 ## ATS detection flow (`detect.py`)
 
 `detect_ats(url)` resolves in order — stop at the first match:
@@ -32,8 +30,8 @@ when browser use is disabled, preserving the existing gateway and review rules.
 LinkedIn has a bounded HTTP connector under the same access policy. A blocked
 site is an acquisition failure, not an empty board.
 
-Add-from-URL routes a pasted posting through `identify_host` (pure, no network)
-to a deterministic reader — the browser is never used for a recognized ATS.
+Add-from-URL uses the pure `identify_host` lookup to route recognized
+non-singleton ATS postings to deterministic readers.
 
 - **The ATS's own JSON API is tried first; the page's JSON-LD is the fallback.**
   A posting page shows more than its body: location, workplace type, employment
@@ -47,7 +45,7 @@ to a deterministic reader — the browser is never used for a recognized ATS.
 - **Sidebar facts ride in `jd_text` as `Label: value` lines** (the shape
   `ashby.parse_ashby` already used), so the relevance gate, criteria
   extraction, and tailoring read them as part of the description.
-  `_json_ld_meta_lines` renders the schema.org equivalents — `baseSalary`,
+  `text.jobposting_meta_lines` renders the schema.org equivalents — `baseSalary`,
   `employmentType`, `jobLocationType`, `occupationalCategory` — which the
   4-field description-only mapping used to discard.
 - **The page's JSON-LD enriches whatever produced the body, via
@@ -88,10 +86,9 @@ to a deterministic reader — the browser is never used for a recognized ATS.
   `fetch.upgrade_if_shell` rather than issuing a second request for it.
 - **Routing reads the post-redirect `final_url`**, so a tracking or shortened
   link that lands on LinkedIn still reaches `read_linkedin_posting`.
-- Workday goes through `workday.fetch_job_detail` (not a bare `httpx.get`) so a
-  pasted URL inherits the same 429/5xx retry a board pull gets, and stores
-  `jobPostingInfo.companyName` rather than the tenant slug — a slug as the
-  company breaks `dedup_key` against the same requisition pulled from the board.
+- Workday uses `workday.fetch_job_detail` for the shared 429/5xx retry policy.
+  Pass the entire response to `workday.detail_company_name`, as board pulls do.
+  Use the tenant slug only as a fallback. A slug can break `dedup_key` matching.
 
 ---
 
@@ -127,7 +124,7 @@ line, against 561/561 for ashby. It now emits Location, Workplace Type, and
 Department (live: anthropic 441/441 · 389/441 · 441/441; stripe 555/578 · 0 ·
 578/578; figma 161/161 · 0 · 161/161).
 
-Two Greenhouse-specific traps:
+Three Greenhouse-specific traps:
 
 - **`location.name` is the literal string `"N/A"` when unset** — a value, not
   an absent key (23 of Stripe's 578 jobs). It is suppressed, not rendered.
@@ -224,14 +221,12 @@ locally is infeasible.
      cache failures, and empty faceted restarts fall back to searchText-only
      paging. Category/job-family facets remain out of scope.
 2. **`title_relevance_gate`** prunes the list _before_ any detail fetch.
-3. **GET** `…/wday/cxs/{tenant}/{site}{externalPath}` for each survivor → `jobPostingInfo.jobDescription` (HTML → text via `html_to_text`).
+3. **GET** `…/wday/cxs/{tenant}/{site}{externalPath}` for each survivor → `jobPostingInfo.jobDescription` (HTML → Markdown via `html_to_markdown`).
 
-**The employer name is not where the docs say it is — read it via
-`detail_company_name(detail)`, never `jobPostingInfo.companyName`.** Workday now
-serves that documented key as `null`: measured live on four unrelated tenants
-(generalmotors, phinia, toyota, nvidia) it was null on every one, with the real
-name at the payload's **top level** under `hiringOrganization.name`. Note the
-helper takes the _whole_ detail payload, not `jobPostingInfo`.
+**Pass the whole Workday response to `detail_company_name(detail)`.** The
+helper prefers `jobPostingInfo.companyName` and falls back to top-level
+`hiringOrganization.name`. In a live sample of four unrelated tenants
+(generalmotors, phinia, toyota, nvidia), only the latter was populated.
 
 This drift was silent and cost two things. Every row kept the URL slug as its
 company with `company_provenance == "token"` — the slug-as-company case
@@ -350,9 +345,9 @@ not at `httpx`.
   (LinkedIn/Greenhouse branches, else JSON-LD → description selectors →
   whole-page markdown, taking the **first** materially-richer candidate in
   specificity order, with logo `![](…)` images stripped). Any render/extract
-  failure leaves the snippet intact and is recorded in `.failures`. Enrichment
-  is un-exercised by the offline suite (the browser is faked); a pull is
-  slower and pops a window.
+  failure leaves the snippet intact and is recorded in `.failures`.
+  `tests/test_connector_adzuna.py` exercises enrichment and fallback with
+  a fake browser. It cannot verify live redirects or browser availability.
 
 ## Relevance gates (`text.py`)
 

@@ -8,7 +8,7 @@ import threading
 import time
 from collections.abc import Awaitable, Callable, Iterator
 from copy import deepcopy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import lru_cache
 from inspect import isawaitable
 from types import SimpleNamespace
@@ -23,13 +23,13 @@ from resume_tailor_harness.career_skills.models import AgentRunMeta
 from resume_tailor_harness.config import Settings, get_settings
 from resume_tailor_harness.llm_limits import llm_call, retry_after_seconds
 from resume_tailor_harness.llm_routing import (
-    RouteConfigError,
-    effective_mode,
     gemini_antigravity_base_url,
-    gemini_antigravity_model_ids,
     provider_sdk_base_url,
-    subscription_base_url,
-    subscription_key,
+)
+from resume_tailor_harness.model_catalog import (
+    MODEL_CATALOG as MODEL_CATALOG,
+    ModelCatalogEntry as ModelCatalogEntry,
+    model_reasoning_efforts,
 )
 from resume_tailor_harness.structured_output import (
     StructuredOutputError,
@@ -508,7 +508,7 @@ class AgentRunner:
             except Exception as exc:
                 if attempt >= settings.llm_retries or not is_transient(exc):
                     record_agent_run(
-                        self, None, retries=attempt, status="error", error=str(exc)
+                        self, None, retries=attempt, status="error", error=exc
                     )
                     raise
                 time.sleep(_retry_delay(settings, attempt, exc))
@@ -568,7 +568,7 @@ class AgentRunner:
             except Exception as exc:
                 if attempt >= settings.llm_retries or not is_transient(exc):
                     record_agent_run(
-                        self, None, retries=attempt, status="error", error=str(exc)
+                        self, None, retries=attempt, status="error", error=exc
                     )
                     raise
                 await asyncio.sleep(_retry_delay(settings, attempt, exc))
@@ -706,7 +706,7 @@ class AgentRunner:
                     )
                 if emitted or attempt >= settings.llm_retries or not retryable:
                     record_agent_run(
-                        self, None, retries=attempt, status="error", error=str(exc)
+                        self, None, retries=attempt, status="error", error=exc
                     )
                     yield failure_event
                     return
@@ -1086,263 +1086,6 @@ def expect_text(result: Any, *, source: str) -> str:
     raise UnparsedAgentOutput(_describe_unparsed(result, content, headline))
 
 
-@dataclass(frozen=True)
-class ModelCatalogEntry:
-    """One selectable model id in the cheap/mid/premium tier pickers."""
-
-    id: str
-    label: str
-    reasoning_efforts: tuple[str, ...] = ()
-
-
-# Curated model choices per provider for the tier pickers, so a UI can offer a
-# closed dropdown instead of free text a user could mistype. Ids follow the
-# same ``provider:model`` convention as everywhere else in this module — bare
-# ids are Anthropic. Update this list as providers ship new models.
-MODEL_CATALOG: dict[str, list[ModelCatalogEntry]] = {
-    "anthropic": [
-        ModelCatalogEntry(
-            "claude-sonnet-5-5",
-            "Claude Sonnet 5.5",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "claude-opus-5-5",
-            "Claude Opus 5.5",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "claude-haiku-5-5",
-            "Claude Haiku 5.5",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry("claude-haiku-4-5", "Claude Haiku 4.5"),
-        ModelCatalogEntry(
-            "claude-sonnet-5",
-            "Claude Sonnet 5",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "claude-opus-4-8",
-            "Claude Opus 4.8",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "claude-opus-5", "Claude Opus 5", ("low", "medium", "high", "xhigh", "max")
-        ),
-    ],
-    "openai": [
-        ModelCatalogEntry(
-            "openai:gpt-6.2-sol",
-            "GPT-6.2 Sol",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-6.2-astra",
-            "GPT-6.2 Astra",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-6.1-terra",
-            "GPT-6.1 Terra",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        # GPT-6.1 Sol rejects `none` and `minimal`; low still allows reasoning.
-        ModelCatalogEntry(
-            "openai:gpt-6.1-sol",
-            "GPT-6.1 Sol",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        # Astra does not accept `none`. Its lowest supported effort is therefore
-        # the non-reasoning bound; it is not an off switch like GPT-5.6's `none`.
-        ModelCatalogEntry(
-            "openai:gpt-6-astra",
-            "GPT-6 Astra",
-            ("low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-6-sol",
-            "GPT-6 Sol",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-6-luna",
-            "GPT-6 Luna",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.6-luna",
-            "GPT-5.6 Luna",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.6-terra",
-            "GPT-5.6 Terra",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.6-sol",
-            "GPT-5.6 Sol",
-            ("none", "low", "medium", "high", "xhigh", "max"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.5-pro",
-            "GPT-5.5 Pro",
-            ("medium", "high", "xhigh"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.5",
-            "GPT-5.5",
-            ("none", "low", "medium", "high", "xhigh"),
-        ),
-        ModelCatalogEntry(
-            "openai:gpt-5.4-mini",
-            "GPT-5.4 Mini",
-            ("none", "low", "medium", "high", "xhigh"),
-        ),
-    ],
-    "gemini": [
-        ModelCatalogEntry(
-            "gemini:gemini-4-hydrogen",
-            "Gemini 4 Hydrogen",
-            ("low", "medium", "high", "xhigh"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-4-neon",
-            "Gemini 4 Neon",
-            ("low", "medium", "high", "xhigh"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-4-carbon",
-            "Gemini 4 Carbon",
-            ("low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-4-argon",
-            "Gemini 4 Argon",
-            ("low", "medium", "high"),
-        ),
-        # 3.8 and 3.7 Flash both reject `minimal`: their documented levels are
-        # low/medium/high only (default medium, thinking always on). The tuple
-        # is the whole guard: `_reasoning_effort_for` can only
-        # return "minimal" for an effort that is *in* this tuple, and
-        # `build_model`'s non-reasoning Gemini-3 branch bounds at "low", which
-        # both snapshots accept. So no generation check is needed here.
-        ModelCatalogEntry(
-            "gemini:gemini-3.8-flash",
-            "Gemini 3.8 Flash",
-            ("low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.7-flash",
-            "Gemini 3.7 Flash",
-            ("low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.5-flash-lite",
-            "Gemini 3.5 Flash Lite",
-            ("minimal", "low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.1-flash-lite",
-            "Gemini 3.1 Flash Lite",
-            ("low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.6-flash",
-            "Gemini 3.6 Flash",
-            ("minimal", "low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.5-flash",
-            "Gemini 3.5 Flash",
-            ("minimal", "low", "medium", "high"),
-        ),
-        ModelCatalogEntry(
-            "gemini:gemini-3.1-pro-preview",
-            "Gemini 3.1 Pro (Preview)",
-            ("low", "medium", "high"),
-        ),
-    ],
-    "deepseek": [
-        # On the Responses API `reasoning.effort` is BOTH the thinking toggle and
-        # the effort dial -- `none` disables thinking outright -- so `none` belongs
-        # in the declared vocabulary. `_responses_effort` picks the lowest declared
-        # effort for a non-reasoning agent, which is what turns thinking off.
-        # DeepSeek maps a requested effort to an actual one as
-        # low->low, medium->high, high->high, xhigh->high, max->max, so only these
-        # four are distinct.
-        ModelCatalogEntry(
-            "deepseek:deepseek-flash",
-            "DeepSeek V4.1 Flash",
-            ("none", "low", "high", "max"),
-        ),
-        ModelCatalogEntry(
-            "deepseek:deepseek-v4-pro",
-            "DeepSeek V4 Pro",
-            ("none", "low", "high", "max"),
-        ),
-    ],
-}
-
-
-# Built-in text models with public keys in Sub2API's
-# backend/internal/domain/constants.go: DefaultAntigravityModelMapping.
-_ANTIGRAVITY_DEFAULT_CATALOG_IDS = frozenset(
-    {
-        "gemini-4-carbon",
-        "gemini-4-argon",
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.1-pro-preview",
-    }
-)
-
-
-def model_catalog_for(provider: str, settings: Settings) -> list[ModelCatalogEntry]:
-    entries = MODEL_CATALOG[provider]
-    if provider != "gemini":
-        return entries
-    try:
-        if effective_mode(provider, settings) != "subscription":
-            return entries
-        base_url = gemini_antigravity_base_url(
-            subscription_base_url(provider, settings)
-        )
-    except RouteConfigError:
-        return entries
-    if not base_url:
-        return entries
-
-    ids = gemini_antigravity_model_ids(base_url, subscription_key(provider, settings))
-    if ids is None:
-        ids = _ANTIGRAVITY_DEFAULT_CATALOG_IDS
-    return [
-        replace(
-            entry,
-            reasoning_efforts=tuple(
-                effort for effort in entry.reasoning_efforts if effort != "minimal"
-            ),
-        )
-        for entry in entries
-        if entry.id.removeprefix("gemini:") in ids
-    ]
-
-
-def catalog_entry(model_id: str) -> ModelCatalogEntry | None:
-    """Return curated capabilities for a selectable model, if known."""
-    return next(
-        (
-            entry
-            for entries in MODEL_CATALOG.values()
-            for entry in entries
-            if entry.id == model_id
-        ),
-        None,
-    )
-
-
 OPENAI_WEB_SEARCH_TOOL = {"type": "web_search"}
 
 # Claude ids name their family before the version (``claude-opus-4-8``,
@@ -1493,16 +1236,7 @@ def provider_capabilities(model_id: str) -> ProviderCapabilities:
     if provider == "openai" and folded.startswith(("gpt-", "o1", "o3", "o4")):
         return ProviderCapabilities(
             folded.startswith(("gpt-5", "o1", "o3", "o4"))
-            or folded
-            in {
-                "gpt-6.2-astra",
-                "gpt-6.2-sol",
-                "gpt-6.1-terra",
-                "gpt-6.1-sol",
-                "gpt-6-astra",
-                "gpt-6-sol",
-                "gpt-6-luna",
-            },
+            or bool(model_reasoning_efforts(f"openai:{folded}")),
             True,
             True,
         )
@@ -2301,9 +2035,11 @@ def _anthropic_max_tokens(model: str, *, reasoning: bool) -> int:
     return min(want, ceiling) if ceiling else want
 
 
-def _configured_model_option(model_id: str, suffix: str) -> str | None:
+def _configured_model_option(
+    model_id: str, suffix: str, settings: Settings | None
+) -> str | None:
     """Resolve per-tier tuning for ``model_id`` from effective settings."""
-    settings = get_settings()
+    settings = settings or get_settings()
     for tier in ("premium", "mid", "cheap"):
         if getattr(settings, f"{tier}_model", None) == model_id:
             value = getattr(settings, f"{tier}_{suffix}", None)
@@ -2312,10 +2048,9 @@ def _configured_model_option(model_id: str, suffix: str) -> str | None:
     return None
 
 
-def _reasoning_effort_for(model_id: str, provider: str) -> str:
-    configured = _configured_model_option(model_id, "reasoning_effort")
-    entry = catalog_entry(model_id)
-    if configured and entry and configured in entry.reasoning_efforts:
+def _reasoning_effort_for(model_id: str, provider: str, settings: Settings | None) -> str:
+    configured = _configured_model_option(model_id, "reasoning_effort", settings)
+    if configured and configured in model_reasoning_efforts(model_id):
         return configured
     if provider == "anthropic" and split_provider(model_id)[1] == "claude-haiku-5-5":
         return "medium"
@@ -2323,13 +2058,11 @@ def _reasoning_effort_for(model_id: str, provider: str) -> str:
 
 
 _EFFORT_ORDER = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
-_DEEPSEEK_FLASH_LEGACY_IDS = {
-    "deepseek:deepseek-v4-flash",
-    "deepseek:deepseek-v4-flash-vision-exp",
-}
 
 
-def _responses_effort(model_id: str, provider: str, *, reasoning: bool) -> str | None:
+def _responses_effort(
+    model_id: str, provider: str, *, reasoning: bool, settings: Settings | None = None
+) -> str | None:
     """Resolve the explicit ``reasoning.effort`` for a catalogued Responses model.
 
     Shared by OpenAI and DeepSeek because both speak the Responses API. For
@@ -2338,26 +2071,18 @@ def _responses_effort(model_id: str, provider: str, *, reasoning: bool) -> str |
     thinking off. The retired Flash IDs share the current Flash vocabulary.
     Other uncatalogued IDs return ``None`` because their vocabulary is unknown.
     """
-    entry = catalog_entry(model_id)
-    if (
-        entry is None
-        and provider == "deepseek"
-        and model_id in _DEEPSEEK_FLASH_LEGACY_IDS
-    ):
-        # These retired IDs still route to V4.1 Flash. Preserve its explicit
-        # thinking toggle without putting the old IDs back in the UI catalog.
-        entry = catalog_entry("deepseek:deepseek-flash")
-    if entry is None or not entry.reasoning_efforts:
+    efforts = model_reasoning_efforts(model_id)
+    if not efforts:
         return None
     if not reasoning:
-        return min(entry.reasoning_efforts, key=_EFFORT_ORDER.index)
+        return min(efforts, key=_EFFORT_ORDER.index)
 
-    selected = _reasoning_effort_for(model_id, provider)
-    if selected in entry.reasoning_efforts:
+    selected = _reasoning_effort_for(model_id, provider, settings)
+    if selected in efforts:
         return selected
     target = _EFFORT_ORDER.index(selected)
     return min(
-        entry.reasoning_efforts,
+        efforts,
         key=lambda effort: (
             abs(_EFFORT_ORDER.index(effort) - target),
             _EFFORT_ORDER.index(effort),
@@ -2447,71 +2172,35 @@ def _endpoint_kwargs(provider: str, base_url: str | None) -> dict[str, Any]:
     return {}
 
 
-def _build_openai_responses(
-    model_id: str, *, api_key: str | None, reasoning: bool, base_url: str | None = None
+def _build_responses(
+    model_id: str,
+    *,
+    api_key: str | None,
+    reasoning: bool,
+    base_url: str | None,
+    settings: Settings | None,
 ) -> Any:
-    """Build an OpenAI model with the shared Responses request policy."""
-    OpenAIResponses = _compatible_openai_responses_class()
-    effort = _responses_effort(model_id, "openai", reasoning=reasoning)
-    return OpenAIResponses(
-        id=split_provider(model_id)[1],
+    """Apply the shared Responses policy to the provider's own adapter."""
+    provider, model = split_provider(model_id)
+    adapter = (
+        _compatible_deepseek_responses_class()
+        if provider == "deepseek"
+        else _compatible_openai_responses_class()
+    )
+    effort = _responses_effort(model_id, provider, reasoning=reasoning, settings=settings)
+    return adapter(
+        id=model,
         api_key=api_key,
-        **_endpoint_kwargs("openai", base_url),
-        # Agno's reasoning_effort Literal omits valid Responses values.
+        # Omit a missing override to retain DeepSeek's own endpoint.
+        **_endpoint_kwargs(provider, base_url),
+        # Agno's typed reasoning_effort omits valid values. An effort without
+        # a summary also makes it echo the visible answer as reasoning.
         reasoning={"effort": effort} if effort is not None else None,
-        # Ask for a summary whenever a reasoning config is sent, including at
-        # effort "none". Agno's Responses adapter treats "reasoning requested
-        # but no summary requested" as "the visible output text *is* the
-        # reasoning" and copies every output_text delta into reasoning_content.
-        # Because a catalogued id always carries an explicit effort, that fired
-        # on every OpenAI agent: the reply was duplicated into the reasoning
-        # channel token by token, alternating the two event kinds on each delta
-        # so the chat rendered one disclosure and one markdown block per token.
-        # Verified live on gpt-5.6-terra -- accepted at every effort, drops the
-        # duplication to zero, and a real reasoning call streams genuine
-        # summaries (752 reasoning tokens) instead of an echo of its answer.
-        # An uncatalogued id sends no reasoning config, so it asks for nothing.
         reasoning_summary="auto" if effort is not None else None,
         max_output_tokens=_openai_max_output_tokens(reasoning=reasoning),
         # AgentRunner owns retries so every attempt re-enters shared admission.
         max_retries=0,
         # Agno requests encrypted reasoning for stateless tool-call replay.
-        store=False,
-    )
-
-
-def _build_deepseek_responses(
-    model_id: str, *, api_key: str | None, reasoning: bool, base_url: str | None = None
-) -> Any:
-    """Build a DeepSeek model on the Responses API.
-
-    DeepSeek is the fourth provider with the "unset means provider decides"
-    trap, and on Responses the fix is a first-class parameter rather than the
-    ``extra_body={"thinking": {"type": "disabled"}}`` side-channel the Chat
-    Completions adapter needed: ``reasoning.effort`` is *both* the toggle and
-    the dial, and ``none`` disables thinking. Verified live -- omitting
-    ``reasoning`` entirely spent 46 reasoning tokens, ``effort="none"`` spends
-    zero and emits no reasoning output item at all.
-    """
-    DeepSeekResponses = _compatible_deepseek_responses_class()
-    effort = _responses_effort(model_id, "deepseek", reasoning=reasoning)
-    return DeepSeekResponses(
-        id=split_provider(model_id)[1],
-        api_key=api_key,
-        # Omitted when not routed, so the class default (api.deepseek.com)
-        # stands -- passing base_url=None explicitly would null it instead.
-        **_endpoint_kwargs("deepseek", base_url),
-        reasoning={"effort": effort} if effort is not None else None,
-        # Same rule as OpenAI: whenever a reasoning config is sent, ask for a
-        # summary, or agno's streaming branch relabels every visible output_text
-        # delta as reasoning. DeepSeek accepts the field and never generates a
-        # summary (verified: `summary` is always `[]`), which is exactly why the
-        # non-streaming echo needs its own override in the model class.
-        reasoning_summary="auto" if effort is not None else None,
-        max_output_tokens=_openai_max_output_tokens(reasoning=reasoning),
-        max_retries=0,
-        # Documented as unsupported and always reported back as false. Sent
-        # anyway so the value we ask for matches the value we get.
         store=False,
     )
 
@@ -2563,6 +2252,7 @@ def build_model(
     return _build_model_from_route(
         model_id,
         route,
+        settings=settings,
         api_key=api_key,
         cache_system_prompt=cache_system_prompt,
         reasoning=reasoning,
@@ -2573,6 +2263,7 @@ def _build_model_from_route(
     model_id: str,
     route: "SpendDecision",
     *,
+    settings: Settings | None,
     api_key: str | None = None,
     cache_system_prompt: bool = False,
     reasoning: bool = False,
@@ -2580,13 +2271,19 @@ def _build_model_from_route(
     """Build from one already-resolved spend decision without re-evaluation."""
     provider, model = split_provider(model_id)
     reasoning = reasoning and provider_capabilities(model_id).supports_reasoning
-    reasoning_effort = _reasoning_effort_for(model_id, provider) if reasoning else None
     key = api_key or route.api_key or None
     base_url = route.sdk_base_url
-    if provider == "openai":
-        return _build_openai_responses(
-            model_id, api_key=key, reasoning=reasoning, base_url=base_url
+    if provider in {"openai", "deepseek"}:
+        return _build_responses(
+            model_id,
+            api_key=key,
+            reasoning=reasoning,
+            base_url=base_url,
+            settings=settings,
         )
+    reasoning_effort = (
+        _reasoning_effort_for(model_id, provider, settings) if reasoning else None
+    )
     if provider == "gemini":
         Gemini = _compatible_gemini_class()
         options = _endpoint_kwargs("gemini", base_url)
@@ -2635,10 +2332,6 @@ def _build_model_from_route(
             include_thoughts=reasoning,
             **options,
         )
-    if provider == "deepseek":
-        return _build_deepseek_responses(
-            model_id, api_key=key, reasoning=reasoning, base_url=base_url
-        )
     Claude = _compatible_claude_class()
 
     thinking, output_config = _anthropic_thinking(model, reasoning=reasoning)
@@ -2676,45 +2369,29 @@ def build_search_equipped(
     plan = plan_search(model_id, search_mode)
     if plan.strategy == "none":
         raise ValueError("advisor web search is disabled by search_mode=off")
-    route = resolve_route(model_id, settings=resolved_settings)
-    api_key = route.api_key or None
-    base_url = route.sdk_base_url
-    reasoning = reasoning and provider_capabilities(model_id).supports_reasoning
-
-    if plan.strategy == "native_openai":
-        return (
-            _build_openai_responses(
-                model_id, api_key=api_key, reasoning=reasoning, base_url=base_url
-            ),
-            [OPENAI_WEB_SEARCH_TOOL],
-        )
-    if plan.strategy == "native_deepseek":
-        from resume_tailor_harness.deepseek_search import DeepSeekSearchTools
-
-        search = DeepSeekSearchTools(settings=resolved_settings)
-        return (
-            _build_deepseek_responses(
-                model_id, api_key=api_key, reasoning=reasoning, base_url=base_url
-            ),
-            # Preserve caller-owned search budgets/backends in auto mode.
-            [tool_search]
-            if tool_search is not None and search_mode != "native"
-            else [search.web_search, search.fetch_web],
-        )
-    if plan.strategy == "native_gemini":
-        # Sub2API implements GenerateContent, not /interactions. Reuse the
-        # same native model for search so tools, thinking and routing agree.
-        model = _build_model_from_route(model_id, route, reasoning=reasoning)
-        model.search = True
-        return model, []
-
-    model = _build_model_from_route(
+    model = build_model(
         model_id,
-        route,
-        api_key=api_key,
+        settings=resolved_settings,
         cache_system_prompt=cache_system_prompt,
         reasoning=reasoning,
     )
+
+    if plan.strategy == "native_openai":
+        return model, [OPENAI_WEB_SEARCH_TOOL]
+    if plan.strategy == "native_deepseek":
+        # Preserve caller-owned search budgets/backends in auto mode.
+        if tool_search is not None and search_mode != "native":
+            return model, [tool_search]
+        from resume_tailor_harness.deepseek_search import DeepSeekSearchTools
+
+        search = DeepSeekSearchTools(settings=resolved_settings)
+        return model, [search.web_search, search.fetch_web]
+    if plan.strategy == "native_gemini":
+        # Sub2API implements GenerateContent, not /interactions. Reuse the
+        # same native model for search so tools, thinking and routing agree.
+        model.search = True
+        return model, []
+
     if plan.strategy == "native_anthropic":
         return model, [anthropic_web_search_tool(model_id)]
     if plan.strategy == "tool":

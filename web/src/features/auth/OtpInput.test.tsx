@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +11,16 @@ function Harness() {
 }
 
 describe("OtpInput", () => {
+  it("shows the group label and accepts a full code from mobile autofill", () => {
+    render(<Harness />);
+    expect(screen.getByRole("group", { name: "Verification code" })).toBeVisible();
+    expect(screen.getByText("Verification code")).toBeVisible();
+    const boxes = screen.getAllByRole("textbox");
+    fireEvent.input(boxes[0], { target: { value: "048291" } });
+    expect(boxes.map((box) => (box as HTMLInputElement).value).join("")).toBe("048291");
+    expect(boxes[5]).toHaveFocus();
+  });
+
   it("accepts pasted digits and does not shift later digits on a middle edit", async () => {
     const user = userEvent.setup();
     render(<Harness />);

@@ -52,7 +52,7 @@ export function useGmailConnectOutcome() {
 export function useGmailStatus() {
   return useQuery<GmailStatus>({
     queryKey: KEY,
-    queryFn: () => unwrap(api.GET("/api/gmail/status")),
+    queryFn: ({ signal }) => unwrap(api.GET("/api/gmail/status", { signal })),
   });
 }
 

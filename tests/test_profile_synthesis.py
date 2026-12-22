@@ -1,3 +1,5 @@
+import pytest
+
 from resume_tailor_harness.models.profile import (
     Contact,
     Experience,
@@ -196,9 +198,30 @@ def test_excerpt_whitespace_is_normalized():
     assert deterministic_failures(claim, _SOURCE) == []
 
 
-def test_missing_support_fails():
-    failures = deterministic_failures(SynthesizedClaim(text="Cut latency"), _SOURCE)
+@pytest.mark.parametrize("support", [[], [""], [" \t\n"]])
+def test_missing_support_fails(support):
+    failures = deterministic_failures(
+        SynthesizedClaim(text="Cut latency", support=support), _SOURCE
+    )
     assert failures == ["no supporting excerpt"]
+
+
+def test_technology_must_be_present_as_a_whole_name():
+    claim = SynthesizedClaim(text="Built a CLI", support=["Built a CLI"])
+    failures = deterministic_failures(
+        claim,
+        "Built a CLI in C++ for Google Cloud.",
+        tech=["Go", "C", "C++", "Google Cloud"],
+    )
+    assert failures == ["tech 'Go' not in source", "tech 'C' not in source"]
+
+
+def test_sentence_punctuation_is_not_part_of_a_proper_noun():
+    claim = _claim(
+        "Migrated the pipeline to Kubernetes.",
+        support=["migrated the pipeline to Kubernetes"],
+    )
+    assert deterministic_failures(claim, _SOURCE) == []
 
 
 def test_unknown_tech_token_fails():
@@ -352,18 +375,25 @@ def test_entailment_unsupported_fails_closed():
     assert any("overreach" in d for d in drops)
 
 
-def test_missing_verdict_counts_as_unsupported():
+@pytest.mark.parametrize(
+    "verdicts",
+    [
+        [],
+        [
+            ClaimVerdict(index=0, verdict="unsupported"),
+            ClaimVerdict(index=0, verdict="supported"),
+        ],
+    ],
+    ids=["missing", "conflicting"],
+)
+def test_unconfirmed_verdict_counts_as_unsupported(verdicts):
     synthesis = _SeqAgent([SynthesizedFragment(entries=[_entry()])])
-
-    class _Silent:
-        def run(self, prompt):
-            return _FakeResult(ClaimVerdicts(verdicts=[]))
-
-        async def arun(self, prompt):
-            return self.run(prompt)
-
     fragment, drops = synthesize_document(
-        _doc(), _DECK, profile_skeleton(_facts()), synthesis, _Silent()
+        _doc(),
+        _DECK,
+        profile_skeleton(_facts()),
+        synthesis,
+        _FakeAgent(ClaimVerdicts(verdicts=verdicts)),
     )
     assert fragment.entries == []
     assert drops
