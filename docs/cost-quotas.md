@@ -83,10 +83,18 @@ the applicable quotas and BYOK retains analytics with zero quota deduction.
 LLM tokens consumed while reading results remain on the selected model's token
 rate, avoiding double counting. Existing model-token rates are unchanged.
 
-DeepSeek separately documents a grace period for **server-side** Search/Fetch
-tools used through DeepSeek Harness, Claude Code, and Codex: per-request billing
-starts at 2026-11-01 00:00 Beijing time (2026-10-31 16:00 UTC). This app calls the
-standalone endpoints and applies their published rate immediately.
+From November 18, 2026 at 04:00 UTC, [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/)
+bills server-side tools through the tokens they return to the context.
+The harness calls standalone Search and Fetch, which retain per-request fees.
+
+## December 2026 model rates
+
+[Gemini Helium](https://aistudio.google.com/docs/models/gemini-helium) uses
+$1.50 input, $0.075 cached input and $7.50 output per million tokens from
+December 18. From December 21, [Claude Opus 5.6 and Sonnet 5.6](https://platform.claude.com/docs/en/about-claude/pricing)
+cost $4/$20 and $2/$10 per million input/output tokens, respectively.
+Five-minute cache writes cost 1.25 times input and reads cost 5% of input.
+Historical Claude 5.5 rows remain available.
 
 ## Standard model rate refresh (2026-10-23)
 

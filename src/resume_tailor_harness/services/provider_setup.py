@@ -22,13 +22,14 @@ from resume_tailor_harness.model_catalog import (
     TIERS,
     ModelCatalogEntry,
     model_catalog_for,
+    preferred_model,
 )
 from resume_tailor_harness.provider_registry import provider_spec
 from resume_tailor_harness.services.env_config import write_env_updates
 from resume_tailor_harness.tenancy.context import current_context, use_context
 
 STARTER_MODELS = {
-    provider: tuple(next(entry.id for entry in entries if tier in entry.tiers) for tier in TIERS)
+    provider: tuple(preferred_model(entries, tier) for tier in TIERS)
     for provider, entries in MODEL_CATALOG.items()
 }
 
@@ -162,10 +163,7 @@ def save_initial_provider(
             )
         # A hosted plan can allow only some models from a provider. Choose a
         # funded model for any tier whose starter is unavailable to the user.
-        starters = tuple(
-            next((entry.id for entry in available if tier in entry.tiers), available[0].id)
-            for tier in TIERS
-        )
+        starters = tuple(preferred_model(available, tier) for tier in TIERS)
 
     updates = _tier_updates(starters)
     if key:

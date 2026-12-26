@@ -100,7 +100,7 @@ def test_settings_has_cheap_model_default():
 def test_settings_has_model_tier_defaults():
     settings = _settings(env_file=None)
     assert settings.mid_model == "openai:gpt-6.2-sol"
-    assert settings.premium_model == "claude-opus-5-5"
+    assert settings.premium_model == "claude-opus-5-6"
 
 
 def test_concurrency_settings_defaults(monkeypatch):

@@ -100,7 +100,8 @@ def test_haiku_55_reasoning_forwards_supported_efforts(monkeypatch, effort):
 
 
 @pytest.mark.parametrize("reasoning", [False, True])
-def test_haiku_55_serializes_valid_messages_api_requests(monkeypatch, reasoning):
+@pytest.mark.parametrize("model_id", ["claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"])
+def test_current_claude_messages_requests(monkeypatch, reasoning, model_id):
     import json
 
     import httpx
@@ -112,7 +113,7 @@ def test_haiku_55_serializes_valid_messages_api_requests(monkeypatch, reasoning)
     settings_options: dict[str, Any] = {"_env_file": None}
     settings = Settings(
         **settings_options,
-        cheap_model="claude-haiku-5-5",
+        cheap_model=model_id,
         cheap_reasoning_effort="max",
     )
     monkeypatch.setattr(llm_runner, "get_settings", lambda: settings)
@@ -126,7 +127,7 @@ def test_haiku_55_serializes_valid_messages_api_requests(monkeypatch, reasoning)
                 "id": "msg_test",
                 "type": "message",
                 "role": "assistant",
-                "model": "claude-haiku-5-5",
+                "model": model_id,
                 "content": [{"type": "text", "text": "ok"}],
                 "stop_reason": "end_turn",
                 "stop_sequence": None,
@@ -134,7 +135,7 @@ def test_haiku_55_serializes_valid_messages_api_requests(monkeypatch, reasoning)
             },
         )
 
-    model = build_model("claude-haiku-5-5", api_key="k", reasoning=reasoning)
+    model = build_model(model_id, api_key="k", reasoning=reasoning)
     with httpx.Client(transport=httpx.MockTransport(respond)) as http_client:
         model.http_client = http_client
         model.invoke(
@@ -145,15 +146,52 @@ def test_haiku_55_serializes_valid_messages_api_requests(monkeypatch, reasoning)
             assert model.get_client().timeout == 900.0
     assert len(requests) == 1
     body = requests[0]
-    assert body["model"] == "claude-haiku-5-5"
-    assert body["thinking"] == {"type": "adaptive" if reasoning else "disabled"}
+    assert body["model"] == model_id
+    adaptive = reasoning or model_id != "claude-haiku-5-5"
+    assert body["thinking"] == {"type": "adaptive" if adaptive else "disabled"}
     if reasoning:
         assert body["output_config"] == {"effort": "max"}
+    elif adaptive:
+        assert body["output_config"] == {"effort": "low"}
     else:
         # A saved max effort must never accompany disabled thinking.
         assert "output_config" not in body
     assert not {"temperature", "top_p", "top_k"}.intersection(body)
     assert model.append_trailing_user_message is True
+
+
+@pytest.mark.parametrize("model_id", ["claude-sonnet-5-6", "claude-opus-5-6"])
+def test_claude_56_defaults_to_medium_when_reasoning(model_id):
+    from resume_tailor_harness.config import Settings
+
+    options: dict[str, Any] = {"_env_file": None}
+    settings = Settings(**options, mid_model=model_id, mid_reasoning_effort=None)
+    model = build_model(model_id, api_key="test", reasoning=True, settings=settings)
+    assert model.get_request_params()["output_config"]["effort"] == "medium"
+
+
+def test_claude_schema_enforcement_failure_rejects_even_parseable_output():
+    import httpx
+
+    response = {
+        "id": "msg_test",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-5-6",
+        "content": [{"type": "text", "text": '{"ok":true}'}],
+        "stop_reason": "schema_enforcement_failed",
+        "usage": {"input_tokens": 10, "output_tokens": 4},
+    }
+    model = build_model("claude-sonnet-5-6", api_key="test")
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, json=response))
+    with httpx.Client(transport=transport) as client:
+        model.http_client = client
+        parsed = model.invoke(
+            messages=[Message(role="user", content="hello")],
+            assistant_message=Message(role="assistant"),
+        )
+    assert parsed.response_usage.output_tokens == 4
+    assert parsed.provider_data[llm_runner.INCOMPLETE_KEY]["reason"] == response["stop_reason"]
 
 
 def test_openai_asks_for_a_reasoning_summary_whenever_it_sends_a_reasoning_config():

@@ -179,3 +179,27 @@ def test_gemini_promotion_boundaries_and_cache_accounting(
             )
         ).all()
         assert len(rows) == 2
+
+
+@pytest.mark.parametrize(
+    "provider,model,day,rates",
+    [
+        ("anthropic", "claude-opus-5-6", 21, (4_000_000, 200_000, 5_000_000, 20_000_000)),
+        ("anthropic", "claude-sonnet-5-6", 21, (2_000_000, 100_000, 2_500_000, 10_000_000)),
+        ("gemini", "gemini-helium", 18, (1_500_000, 75_000, None, 7_500_000)),
+    ],
+)
+def test_december_model_launch_rates(engine, provider, model, day, rates):
+    launch = datetime(2026, 12, day, tzinfo=UTC)
+    assert find_rate(engine, provider, model, now=launch - timedelta(seconds=1)) is None
+    rate = find_rate(engine, provider, model, now=launch)
+    assert rate is not None
+    assert (
+        rate.input_micros_per_million,
+        rate.cache_read_micros_per_million,
+        rate.cache_write_micros_per_million,
+        rate.output_micros_per_million,
+    ) == rates
+    seed_llm_rates(engine)
+    seeded = find_rate(engine, provider, model, now=launch)
+    assert seeded is not None and seeded.id == rate.id

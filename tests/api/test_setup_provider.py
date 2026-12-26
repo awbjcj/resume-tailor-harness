@@ -55,26 +55,33 @@ def test_start_with_one_provider_key(local_app, provider):
 
 
 @pytest.mark.parametrize(
-    ("model_names", "expected"),
+    ("model_names", "expected", "starters"),
     [
         (
             ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-neon"],
-            {"gemini-3.8-flash": ["cheap"], "gemini-4-neon": ["mid"]},
+            {"gemini-3.8-flash": ["cheap", "mid"], "gemini-4-neon": ["cheap", "mid", "premium"]},
+            ("gemini-3.8-flash", "gemini-4-neon", "gemini-4-neon"),
         ),
         (
             ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon"],
             {
-                "gemini-4-hydrogen": ["cheap"],
-                "gemini-4-neon": ["mid"],
-                "gemini-4-carbon": ["premium"],
+                "gemini-4-hydrogen": ["cheap", "mid"],
+                "gemini-4-neon": ["cheap", "mid", "premium"],
+                "gemini-4-carbon": ["mid", "premium"],
             },
+            ("gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon"),
         ),
-        ([], {}),
-        (None, {"gemini-3.8-flash": ["cheap", "mid"], "gemini-4-carbon": ["premium"]}),
+        (["gemini-helium"], {"gemini-helium": ["cheap", "mid"]}, ("gemini-helium",) * 3),
+        ([], {}, ()),
+        (
+            None,
+            {"gemini-3.8-flash": ["cheap", "mid"], "gemini-4-carbon": ["mid", "premium"]},
+            ("gemini-3.8-flash", "gemini-3.8-flash", "gemini-4-carbon"),
+        ),
     ],
 )
 def test_gemini_antigravity_setup_and_catalog_follow_group_mapping(
-    tmp_path, monkeypatch, model_names, expected
+    tmp_path, monkeypatch, model_names, expected, starters
 ):
     env = tmp_path / ".env"
     env.write_text(
@@ -108,17 +115,17 @@ def test_gemini_antigravity_setup_and_catalog_follow_group_mapping(
         gemini = next(group for group in catalog if group["provider"] == "gemini")
         ids = [row["id"] for row in gemini["models"]]
         assert {row["id"].removeprefix("gemini:"): row["tiers"] for row in gemini["models"]} == expected
-        assert all("minimal" not in row["reasoningEfforts"] for row in gemini["models"])
         response = client.put("/api/setup/provider", json={"provider": "gemini"})
         if ids:
             assert response.status_code == 204, response.text
             selected = tier_models(app.state.default_context.settings)
-            for tier, model in zip(("cheap", "mid", "premium"), selected, strict=True):
-                preferred = next(
-                    (f"gemini:{name}" for name, tiers in expected.items() if tier in tiers),
-                    ids[0],
+            assert selected == tuple(f"gemini:{name}" for name in starters)
+            if "gemini-3.8-flash" in expected:
+                # A fallback model can also be an explicit mid-tier choice.
+                saved = client.put(
+                    "/api/config/models", json={"midModel": "gemini:gemini-3.8-flash"}
                 )
-                assert model == preferred
+                assert saved.json()["midModel"] == "gemini:gemini-3.8-flash"
         else:
             assert response.status_code == 422
     assert requests

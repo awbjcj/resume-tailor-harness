@@ -90,8 +90,8 @@ def test_models_defaults_round_trip_and_partial_update_preserve_other_fields(cli
         },
     )
     assert put.status_code == 200
-    assert put.json()["midModel"] == "claude-sonnet-5-5"
-    assert client.get("/api/config/models").json()["midModel"] == "claude-sonnet-5-5"
+    assert put.json()["midModel"] == "claude-sonnet-5-6"
+    assert client.get("/api/config/models").json()["midModel"] == "claude-sonnet-5-6"
     assert client.get("/api/config/models").json()["midReasoningEffort"] == "low"
 
     put = client.put(
@@ -123,28 +123,56 @@ def test_model_catalog_keys_labels_and_capabilities(client):
     assert by_provider["openai"]["hasKey"] is False
     assert {"anthropic", "openai", "gemini", "deepseek"} == set(by_provider)
 
+    economy = ["cheap", "mid"]
+    balanced = ["cheap", "mid", "premium"]
+    advanced = ["mid", "premium"]
     expected = {
-        "anthropic": ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"),
-        "openai": ("openai:gpt-6-luna", "openai:gpt-6.2-sol", "openai:gpt-6.3-astra"),
-        "gemini": (
-            "gemini:gemini-4-hydrogen",
-            "gemini:gemini-4-neon",
-            "gemini:gemini-4-carbon",
-        ),
-        "deepseek": ("deepseek:deepseek-flash", "deepseek:deepseek-v4-pro", "deepseek:deepseek-v4-pro"),
+        "claude-haiku-5-5": economy,
+        "claude-sonnet-5-6": balanced,
+        "claude-opus-5-6": advanced,
+        "openai:gpt-6-luna": economy,
+        "openai:gpt-6.1-terra": balanced,
+        "openai:gpt-6.2-sol": balanced,
+        "openai:gpt-6.3-astra": advanced,
+        "gemini:gemini-4-hydrogen": economy,
+        "gemini:gemini-helium": economy,
+        "gemini:gemini-4-neon": balanced,
+        "gemini:gemini-4-carbon": advanced,
+        "deepseek:deepseek-flash": economy,
+        "deepseek:deepseek-v4-pro": balanced,
     }
-    for provider, ids in expected.items():
-        models = by_provider[provider]["models"]
-        assert {model["id"] for model in models} == set(ids)
-        for tier, model_id in zip(("cheap", "mid", "premium"), ids, strict=True):
-            assert [model["id"] for model in models if tier in model["tiers"]] == [model_id]
-        assert all(model["label"] and model["supportsReasoning"] for model in models)
-        assert all(model["supportsNativeSearch"] for model in models)
+    models = {m["id"]: m for row in body for m in row["models"]}
+    assert {key: m["tiers"] for key, m in models.items()} == expected
+    assert all(m["label"] and m["supportsReasoning"] for m in models.values())
+    assert all(m["supportsNativeSearch"] for m in models.values())
+    assert len(models) == sum(len(row["models"]) for row in body)
+    assert "1214" in models["deepseek:deepseek-flash"]["label"]
+    assert models["openai:gpt-6.1-terra"]["reasoningEfforts"] == [
+        "none", "low", "medium", "high", "xhigh", "max"
+    ]
+    assert models["gemini:gemini-helium"]["reasoningEfforts"] == [
+        "minimal", "low", "medium", "high", "xhigh"
+    ]
+    assert models["gemini:gemini-4-carbon"]["reasoningEfforts"] == ["low", "medium", "high"]
+    assert models["deepseek:deepseek-flash"]["reasoningEfforts"] == ["none", "low", "high", "max"]
 
-    for model in by_provider["openai"]["models"][1:]:
-        assert model["reasoningEfforts"] == ["low", "medium", "high", "xhigh", "max"]
-    assert by_provider["gemini"]["models"][2]["reasoningEfforts"] == ["low", "medium", "high"]
-    assert by_provider["deepseek"]["models"][0]["reasoningEfforts"] == ["none", "low", "high", "max"]
+
+def test_cross_tier_selections_and_family_upgrades_round_trip(client):
+    draft = {
+        "cheapModel": "anthropic:claude-sonnet-5-5",
+        "cheapReasoningEffort": "max",
+        "midModel": "claude-opus-5-5",
+        "midReasoningEffort": "low",
+        "premiumModel": "openai:gpt-6.1-terra",
+        "premiumReasoningEffort": "none",
+    }
+    expected = {**draft, "cheapModel": "claude-sonnet-5-6", "midModel": "claude-opus-5-6"}
+    assert client.put("/api/config/models", json=draft).json() == expected
+    assert client.get("/api/config/models").json() == expected
+    assert client.put(
+        "/api/config/models",
+        json={"midModel": "deepseek:deepseek-v4-flash", "midReasoningEffort": "none"},
+    ).json()["midModel"] == "deepseek:deepseek-flash"
 
 
 def test_catalog_keeps_other_providers_usable_when_one_route_is_incomplete(tmp_path):
@@ -178,7 +206,8 @@ def test_put_models_rejects_capabilities_the_selected_model_does_not_support(cli
 @pytest.mark.parametrize(
     "saved,expected",
     [
-        ("anthropic:claude-opus-5", "claude-opus-5-5"),
+        ("anthropic:claude-opus-5-5", "claude-opus-5-6"),
+        ("anthropic:claude-opus-5", "claude-opus-5-6"),
         ("openai:gpt-6.2-astra", "openai:gpt-6.3-astra"),
     ],
 )
@@ -201,8 +230,8 @@ def test_saved_tier_models_upgrade_for_api_and_runtime(tmp_path, saved, expected
         assert client.get("/api/config/models").json() == {
             "cheapModel": "gemini:gemini-4-hydrogen",
             "cheapReasoningEffort": None,
-            "midModel": "openai:gpt-6.2-sol",
-            "midReasoningEffort": None,
+            "midModel": "openai:gpt-6.1-terra",
+            "midReasoningEffort": "none",
             "premiumModel": expected,
             "premiumReasoningEffort": "high",
         }
@@ -316,7 +345,7 @@ def test_local_workspace_model_changes_apply_without_restart(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "model,effort", [("gpt-6.1-terra", "none"), ("gpt-6.2-astra", "max")]
+    "model,effort", [("gpt-5.6-terra", "none"), ("gpt-6.2-astra", "max")]
 )
 def test_save_models_preserves_legacy_reasoning_for_local_custom_endpoint(
     tmp_path, model, effort

@@ -278,7 +278,7 @@ Choose one setup path:
   **Node.js 22+** with npm. `uv` manages Python 3.13 for the project.
 
 AI-powered operations need provider access. Defaults use **Claude Haiku/Opus**
-for cheap/premium work and **GPT-6.1 Terra** for mid-tier work, so configure
+for cheap/premium work and **GPT-6.2 Sol** for mid-tier work, so configure
 Anthropic and OpenAI access or choose different tiers. Google Gemini and
 DeepSeek are also supported. The app can start
 without a key, letting you configure one in the web UI. See
@@ -986,15 +986,17 @@ requirements.
 
 Every LLM call uses one of three model tiers: `CHEAP_MODEL`, `MID_MODEL`, and
 `PREMIUM_MODEL`. They default to Claude Haiku 5.5, GPT-6.2 Sol, and Claude
-Opus 5.5. The settings picker offers one model per provider and tier. A model ID can
-carry a provider prefix. An unprefixed ID uses Anthropic, while an `openai:`,
+Opus 5.6. The economy picker includes economy and mid-level models. The mid
+picker includes every model, and the advanced picker includes mid-level and
+advanced models. See the [model list](docs/configuration.md#model-choices).
+A model ID can carry a provider prefix. An unprefixed ID uses Anthropic, while an `openai:`,
 `gemini:`, or `deepseek:` prefix routes that tier to another provider. Each tier
 uses its provider's key, so you can mix providers freely:
 
 ```bash
-CHEAP_MODEL=gemini:gemini-4-hydrogen  # cheap extraction and fit scoring on Gemini
+CHEAP_MODEL=gemini:gemini-helium     # cheap extraction and fit scoring on Gemini
 MID_MODEL=deepseek:deepseek-v4-pro   # reviewers and cover-letter revision on DeepSeek
-PREMIUM_MODEL=claude-opus-5-5        # bare id → Anthropic for the tailor writer
+PREMIUM_MODEL=claude-opus-5-6        # bare id → Anthropic for the tailor writer
 ```
 
 Set only the keys for the providers you actually use; a provider's SDK is loaded

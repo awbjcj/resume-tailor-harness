@@ -719,14 +719,15 @@ def seed_llm_rates(engine: Engine) -> None:
             )
         # Gemini 4 uses implicit caching. The promotional models are seeded
         # below with both their launch and regular rates.
-        for model, launch_day, input_rate, cache_read, output_rate in (
-            ("gemini-4-hydrogen", 12, 1.5, 0.075, 7.5),
-            ("gemini-4-neon", 18, 3, 0.15, 15),
+        for model, month, launch_day, input_rate, cache_read, output_rate in (
+            ("gemini-4-hydrogen", 11, 12, 1.5, 0.075, 7.5),
+            ("gemini-4-neon", 11, 18, 3, 0.15, 15),
+            ("gemini-helium", 12, 18, 1.5, 0.075, 7.5),
         ):
             upsert_rate(
                 provider="gemini",
                 model=model,
-                effective_from=datetime(2026, 11, launch_day, tzinfo=timezone.utc),
+                effective_from=datetime(2026, month, launch_day, tzinfo=timezone.utc),
                 input_rate=input_rate,
                 cache_read=cache_read,
                 cache_write=None,
@@ -757,6 +758,21 @@ def seed_llm_rates(engine: Engine) -> None:
             tool=10_000,
             source=anthropic,
         )
+        for model, input_rate, cache_read, cache_write, output_rate in (
+            ("claude-opus-5-6", 4, 0.2, 5, 20),
+            ("claude-sonnet-5-6", 2, 0.1, 2.5, 10),
+        ):
+            upsert_rate(
+                provider="anthropic",
+                model=model,
+                effective_from=datetime(2026, 12, 21, tzinfo=timezone.utc),
+                input_rate=input_rate,
+                cache_read=cache_read,
+                cache_write=cache_write,
+                output_rate=output_rate,
+                tool=10_000,
+                source=f"https://platform.claude.com/docs/en/models/{model.removeprefix('claude-')}/overview",
+            )
         # Above 100K prompt tokens, Haiku 5.5's higher band prices the entire
         # request, including output and caching, rather than only the excess.
         for minimum, maximum, rates in (
@@ -1018,7 +1034,7 @@ def seed_llm_rates(engine: Engine) -> None:
         # Standalone Search/Fetch are model-independent and billed per nonempty
         # successful request, independent of token peak/off-peak pricing. Use
         # separate identities so model-token costs and tool requests cannot be
-        # charged twice. The Nov 1 grace period is for server-side tools only.
+        # charged twice. Server-side tools have separate billing rules.
         for operation in ("search", "fetch"):
             upsert_rate(
                 provider="deepseek",

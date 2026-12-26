@@ -112,8 +112,9 @@ different model or SDK version.
   of an echo of its own answer. `_map_stream_event` additionally refuses to
   forward a `reasoning_content` equal to the event's `content` — the seam's
   standing rule that the visible answer is never reasoning.
-- **Model tiers.** `model_catalog.py` defines the current model per provider
-  and tier. First-run setup and the settings picker use that catalog.
+- **Model tiers.** `model_catalog.py` separates setup preferences from
+  selectable tiers. Economy and advanced each include mid-level models.
+  Mid includes every model. Keep route filtering ahead of starter selection.
   `model_for_tier` reads `Settings.{cheap,mid,premium}_model`. Settings map
   retired built-in IDs to supported replacements on load and clear any
   incompatible effort. The mid-tier default is `openai:gpt-6.2-sol`.
@@ -156,7 +157,8 @@ INVALID_ARGUMENT` before generating anything, and agno then hands back the
   Gemini 4 Carbon and Argon use `low`/`medium`/`high`. Hydrogen and Neon also
   support `xhigh`. Caching is implicit. The Generate Content adapter uses
   a one-hop ceiling of 32,768 tokens for Carbon and Argon or 65,536 for
-  Hydrogen and Neon, and a 900,000ms timeout on both routing modes.
+  Hydrogen, Neon and Helium. Helium uses `gemini-helium` and accepts
+  `minimal` through `xhigh`. The adapter uses a 900,000ms timeout on both routing modes.
   Agno 3.1.3 omits thoughts from Gemini `output_tokens`; the adapter normalizes
   candidate + thought tokens there once, keeping the reasoning detail separate.
 - **DeepSeek runs on the Responses API, and its whole request surface changed
@@ -166,7 +168,7 @@ INVALID_ARGUMENT` before generating anything, and agno then hands back the
   and `$ref`-sibling stripping. `agno.models.deepseek.DeepSeek` (Chat
   Completions) is no longer used, and the legacy `deepseek-chat` /
   `deepseek-reasoner` ids are retired. The catalog offers `deepseek-flash`
-  (V4.1 Flash) and `deepseek-v4-pro` (V4 Pro). The retired V4 Flash and Vision
+  (V4.1 Flash 1214) and `deepseek-v4-pro` (V4 Pro 0813). The retired V4 Flash and Vision
   Exp IDs temporarily route to V4.1 Flash, so historical rate rows remain for
   past usage while new selections use `deepseek-flash`. Five things ride on this:
   - **`provider = "DeepSeek"` is load-bearing, not cosmetic.**
@@ -280,7 +282,7 @@ INVALID_ARGUMENT` before generating anything, and agno then hands back the
   agents. Because `max_tokens` caps thinking **plus** response text,
   this truncated large structured outputs into the same unparsed-`str`
   symptom as the Gemini bug. `_anthropic_thinking` therefore sends
-  `{"type": "disabled"}` for non-reasoning 4.6+ ids except Sonnet 5.5, which
+  `{"type": "disabled"}` for older models that support it. Sonnet 5.5
   uses `{"type": "between_tools"}` with `output_config.effort="low"` to remove
   up-front thinking and bound effort between tool calls. It omits the setting on
   pre-4.6 ids, where
@@ -288,11 +290,14 @@ INVALID_ARGUMENT` before generating anything, and agno then hands back the
   disabled config. `_anthropic_max_tokens` replaces agno's 8192 default — clamped
   to the SDK's per-model non-streaming ceiling so a custom Opus 4/4.1 id
   cannot raise `ValueError`.
+- **Claude Opus and Sonnet 5.6** require adaptive thinking. Use low effort on
+  non-reasoning calls and medium by default for reasoning. Neither accepts
+  Sonnet 5.5's `between_tools`. Handle `schema_enforcement_failed` in both
+  streaming and non-streaming paths before trusting structured output.
 - **Haiku 5.5 is the default cheap tier.** It supports adaptive thinking and
   all five effort levels, defaulting to medium for reasoning-enabled calls.
   Non-reasoning calls explicitly disable thinking and omit effort overrides:
-  disabled thinking at xhigh/max would return HTTP 400. Keep Haiku 4.5 in the
-  catalog for saved selections. Its price boundary is 100K total prompt tokens,
+  disabled thinking at xhigh/max would return HTTP 400. Saved Haiku 4.5 selections upgrade on load. Its price boundary is 100K total prompt tokens,
   including cache reads/writes; the higher band prices the entire request.
   Reasoning-enabled Haiku calls use a fifteen-minute SDK timeout so its 32K
   non-streaming ceiling passes the SDK's default ten-minute preflight guard.

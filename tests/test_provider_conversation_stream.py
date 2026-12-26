@@ -23,7 +23,7 @@ from resume_tailor_harness.sessions.stream import (
 MODELS = {
     "openai": "openai:gpt-5.6-terra",
     "deepseek": "deepseek:deepseek-v4-pro",
-    "anthropic": "claude-sonnet-5",
+    "anthropic": "claude-sonnet-5-6",
     "gemini": "gemini:gemini-3.8-flash",
 }
 
@@ -449,8 +449,11 @@ def test_native_gateway_stream_search_reasoning_and_function_replay(
         )
 
 
-@pytest.mark.parametrize("provider", MODELS)
-@pytest.mark.parametrize("failure", ["truncated", "missing"])
+@pytest.mark.parametrize(
+    "provider,failure",
+    [(p, f) for p in MODELS for f in ("truncated", "missing")]
+    + [("anthropic", "schema_enforcement_failed")],
+)
 def test_incomplete_provider_stream_never_succeeds(provider, failure, monkeypatch):
     recorded = []
     monkeypatch.setattr(
@@ -469,7 +472,7 @@ def test_incomplete_provider_stream_never_succeeds(provider, failure, monkeypatc
             )
         if provider == "anthropic":
             return sse(
-                anthropic(False, "max_tokens" if failure == "truncated" else "missing")
+                anthropic(False, "max_tokens" if failure == "truncated" else failure)
             )
         return sse(gemini(False, "MAX_TOKENS" if failure == "truncated" else "missing"))
 
@@ -482,7 +485,7 @@ def test_incomplete_provider_stream_never_succeeds(provider, failure, monkeypatc
     )
     assert isinstance(events[-1], Failed)
     assert not any(isinstance(event, Completed) for event in events)
-    if failure == "truncated":
+    if failure != "missing":
         assert len(recorded) == 1
         assert recorded[0].metrics.input_tokens == 12
         assert recorded[0].metrics.output_tokens == 7

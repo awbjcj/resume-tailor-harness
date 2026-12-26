@@ -9728,7 +9728,7 @@ export interface components {
             midReasoningEffort?: string | null;
             /**
              * Premiummodel
-             * @default claude-opus-5-5
+             * @default claude-opus-5-6
              */
             premiumModel: string;
             /** Premiumreasoningeffort */

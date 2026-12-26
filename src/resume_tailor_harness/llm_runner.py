@@ -1099,6 +1099,8 @@ _ANTHROPIC_VERSION = re.compile(
 # Adaptive thinking, `output_config.effort`, and the dynamic-filtering
 # web-search tool all require this generation or newer.
 _ANTHROPIC_MODERN = (4, 6)
+_CLAUDE_56 = ("claude-sonnet-5-6", "claude-opus-5-6")
+_CLAUDE_MEDIUM_DEFAULT = (*_CLAUDE_56, "claude-haiku-5-5")
 # Thinking is always on for these families; an explicit disabled config is a 400.
 _ANTHROPIC_ALWAYS_THINKING = ("claude-fable-", "claude-mythos-", "claude-opus-5-5")
 
@@ -1210,7 +1212,12 @@ _GEMINI_4_OUTPUT_LIMITS = {
     "gemini-4-carbon": 32_768,
     "gemini-4-hydrogen": 65_536,
     "gemini-4-neon": 65_536,
+    "gemini-helium": 65_536,
 }
+
+
+def _uses_gemini_thinking_levels(model: str) -> bool:
+    return model in _GEMINI_4_OUTPUT_LIMITS or model.startswith(("gemini-3", "gemini-4"))
 
 
 def provider_capabilities(model_id: str) -> ProviderCapabilities:
@@ -1912,7 +1919,7 @@ def _compatible_gemini_class():
                 from agno.utils.gemini import format_function_definitions
                 from google.genai.types import ToolConfig
 
-                if not self.id.startswith(("gemini-3", "gemini-4")):
+                if not _uses_gemini_thinking_levels(self.id):
                     raise ValueError(
                         "This Gemini model cannot combine native search with function tools; select tool search mode."
                     )
@@ -1940,6 +1947,15 @@ def _compatible_claude_class():
     from agno.models.anthropic import Claude
 
     class CompatibleClaude(StreamLifecycle, Claude):
+        def _parse_provider_response(self, response, response_format=None, **kwargs):
+            parsed = super()._parse_provider_response(
+                response, response_format=response_format, **kwargs
+            )
+            if response.stop_reason == "schema_enforcement_failed":
+                parsed.provider_data = parsed.provider_data or {}
+                parsed.provider_data[INCOMPLETE_KEY] = {"reason": response.stop_reason}
+            return parsed
+
         def _parse_provider_response_delta(
             self, response, response_format=None, **kwargs
         ):
@@ -1992,6 +2008,9 @@ def _anthropic_thinking(
     if reasoning:
         return {"type": "adaptive"}, {"effort": "high"}
     folded = model.casefold()
+    if folded.startswith(_CLAUDE_56):
+        # Both require adaptive thinking. Even Sonnet rejects between_tools.
+        return {"type": "adaptive"}, {"effort": "low"}
     if folded.startswith("claude-sonnet-5-5"):
         # Sonnet 5.5 rejects `disabled`. `between_tools` removes up-front
         # thinking; low effort bounds the thinking still possible between tools.
@@ -2052,7 +2071,7 @@ def _reasoning_effort_for(model_id: str, provider: str, settings: Settings | Non
     configured = _configured_model_option(model_id, "reasoning_effort", settings)
     if configured and configured in model_reasoning_efforts(model_id):
         return configured
-    if provider == "anthropic" and split_provider(model_id)[1] == "claude-haiku-5-5":
+    if provider == "anthropic" and split_provider(model_id)[1] in _CLAUDE_MEDIUM_DEFAULT:
         return "medium"
     return "max" if provider == "deepseek" else "high"
 
@@ -2304,7 +2323,7 @@ def _build_model_from_route(
         # plain str (the error body) rather than the output_schema. Bound it
         # with thinking_level="low" instead; Gemini 4 still thinks at low.
         # Older ids require model-specific budgets where supported.
-        if model.casefold().startswith(("gemini-3", "gemini-4")):
+        if _uses_gemini_thinking_levels(model.casefold()):
             output_limit = _GEMINI_4_OUTPUT_LIMITS.get(model.casefold())
             if output_limit is not None:
                 options["max_output_tokens"] = output_limit
@@ -2339,17 +2358,18 @@ def _build_model_from_route(
         output_config = {"effort": reasoning_effort}
     options = _endpoint_kwargs("anthropic", base_url)
     options.setdefault("client_params", {})["max_retries"] = 0
+    max_tokens = _anthropic_max_tokens(model, reasoning=reasoning)
     return Claude(
         id=model,
         api_key=key,
         cache_system_prompt=cache_system_prompt,
-        max_tokens=_anthropic_max_tokens(model, reasoning=reasoning),
+        max_tokens=max_tokens,
         thinking=thinking,
         output_config=output_config,
         # The SDK's default ten-minute timeout rejects a 32K non-streaming
-        # request before sending it. Give Haiku's reasoning ceiling fifteen
+        # request before sending it. Give reasoning requests fifteen
         # minutes explicitly, retaining room for thinking plus structured output.
-        timeout=900.0 if model == "claude-haiku-5-5" and reasoning else None,
+        timeout=900.0 if reasoning and max_tokens > 16_000 else None,
         **options,
     )
 

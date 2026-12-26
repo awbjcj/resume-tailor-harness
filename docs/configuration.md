@@ -60,7 +60,7 @@ CLI accounts use the deployment's provider endpoints.
 | `DEEPSEEK_ROUTE_MODE` | `auto` | `auto`, `subscription`, or `api`; selects gateway routing when configured, forces the gateway, or forces the direct DeepSeek API. |
 | `CHEAP_MODEL` | `claude-haiku-5-5` | Model used for inexpensive extraction and classification work. |
 | `MID_MODEL` | `openai:gpt-6.2-sol` | Model used for intermediate reasoning and review work. |
-| `PREMIUM_MODEL` | `claude-opus-5-5` | Model used for the highest-quality writing and escalation paths. |
+| `PREMIUM_MODEL` | `claude-opus-5-6` | Model used for the highest-quality writing and escalation paths. |
 | `CHEAP_REASONING_EFFORT` | unset | Optional provider-specific reasoning setting for the cheap tier. |
 | `MID_REASONING_EFFORT` | unset | Optional provider-specific reasoning setting for the mid tier. |
 | `PREMIUM_REASONING_EFFORT` | unset | Optional provider-specific reasoning setting for the premium tier. |
@@ -142,17 +142,26 @@ produced a typed object, so duplicate keys and merged documents cannot bypass
 the checks. Structured streams fail instead of emitting a successful completion
 for invalid JSON; correction retries are allowed only before visible output.
 
-The model settings offer one built-in text model per provider and tier.
+### Model choices
 
-| Provider | Cheap | Mid | Premium |
+Economy (`CHEAP_MODEL`) offers economy and mid-level models. Mid (`MID_MODEL`)
+offers all models. Advanced (`PREMIUM_MODEL`) offers mid-level and advanced
+models. Availability still depends on your credentials, routing and plan.
+
+| Provider | Economy models | Mid-level models | Advanced models |
 | --- | --- | --- | --- |
-| Anthropic | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Opus 5.5 |
-| OpenAI | GPT-6 Luna | GPT-6.2 Sol | GPT-6.3 Astra |
-| Gemini | Gemini 4 Hydrogen | Gemini 4 Neon | Gemini 4 Carbon |
-| DeepSeek | DeepSeek V4.1 Flash | DeepSeek V4 Pro | DeepSeek V4 Pro |
+| Anthropic | Claude Haiku 5.5 | Claude Sonnet 5.6 | Claude Opus 5.6 |
+| OpenAI | GPT-6 Luna | GPT-6.2 Sol, GPT-6.1 Terra | GPT-6.3 Astra |
+| Gemini | Gemini 4 Hydrogen, Gemini Helium | Gemini 4 Neon | Gemini 4 Carbon |
+| DeepSeek | V4.1 Flash 1214 | V4 Pro 0813 | Uses V4 Pro 0813 for setup |
 
-Retired built-in IDs in saved settings resolve to the current model for their
-provider and tier.
+Initial provider setup prefers the first model in each column. The DeepSeek
+API uses [stable names](https://api-docs.deepseek.com/quick_start/pricing/).
+Use `deepseek:deepseek-flash` for the December 14 release. Saved V4 Flash
+and Vision Exp selections upgrade to this ID. Pro uses `deepseek:deepseek-v4-pro`.
+
+Saved Sonnet and Opus 5.5 selections keep their family and upgrade to 5.6.
+Other retired built-in IDs resolve to the current provider and tier default.
 If the replacement lacks the saved reasoning effort, the tier uses the default
 effort. Explicit custom endpoints use their configured model IDs. Historical
 usage prices remain available for billing.
@@ -168,14 +177,26 @@ accept `low`, `medium`, `high`, `xhigh`, and `max`.
 Agents without reasoning send `low`. Standard rates change above 272,000 input
 tokens. [OpenAI pricing](https://developers.openai.com/api/docs/pricing)
 
+[GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
+also supports `none`, which the harness uses for calls without reasoning.
+
+[Gemini Helium](https://aistudio.google.com/docs/models/gemini-helium)
+uses `gemini:gemini-helium` and supports `minimal` through `xhigh`.
 Gemini 4 Hydrogen and Neon accept `low`, `medium`, `high`, and `xhigh`.
 Carbon accepts `low`, `medium`, and `high`. Agents without reasoning use `low`,
 which still allows thinking. The Generate Content adapter uses a 15-minute
-timeout and a single-hop output ceiling of 65,536 tokens for Hydrogen and Neon
+timeout and a single-hop output ceiling of 65,536 tokens for Helium, Hydrogen and Neon
 or 32,768 for Carbon. Gemini 4 caching is implicit. The harness uses Google's
 Standard paid rates, including Carbon's December 1 price change.
 [Gemini thinking](https://aistudio.google.com/docs/thinking?generate-content=true)
 [Gemini pricing](https://aistudio.google.com/docs/pricing)
+
+[Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide)
+and [Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide)
+always use adaptive thinking. The harness uses `low` for non-reasoning calls
+and defaults to `medium` for reasoning calls. Both accept all five efforts
+from `low` through `max`. Opus 5.6 requires 30-day data retention unless
+your organization qualifies for zero data retention.
 
 Claude Haiku 5.5 reasoning defaults to `medium` and accepts `low`, `medium`,
 `high`, `xhigh`, and `max`. Calls without reasoning send `thinking.type=disabled`

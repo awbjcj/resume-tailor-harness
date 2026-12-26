@@ -391,7 +391,9 @@ def anthropic_delta(event, parsed):
         if state.failure is not None:
             attach(parsed, state.failure)
     reason = value(value(event, "delta"), "stop_reason")
-    if kind == "message_delta" and reason in {"max_tokens", "refusal", "pause_turn"}:
+    if kind == "message_delta" and reason in {
+        "max_tokens", "refusal", "pause_turn", "schema_enforcement_failed",
+    }:
         failure = Failed(
             f"The provider stopped the response: {reason}.", "INCOMPLETE_RESPONSE"
         )

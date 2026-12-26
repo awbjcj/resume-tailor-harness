@@ -80,7 +80,7 @@ class Settings(BaseSettings):
     db_url: str = Field(default="sqlite:///data/resume_tailor_harness.db", repr=False)
     cheap_model: str = "claude-haiku-5-5"
     mid_model: str = "openai:gpt-6.2-sol"
-    premium_model: str = "claude-opus-5-5"
+    premium_model: str = "claude-opus-5-6"
     cheap_reasoning_effort: str | None = None
     mid_reasoning_effort: str | None = None
     premium_reasoning_effort: str | None = None
